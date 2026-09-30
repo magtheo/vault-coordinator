@@ -1,0 +1,9 @@
+[Unit]
+Description=Run vault-coordinator liveness probe every 15 min (D037-B)
+
+[Timer]
+OnCalendar=*:0/15
+Persistent=true
+
+[Install]
+WantedBy=timers.target

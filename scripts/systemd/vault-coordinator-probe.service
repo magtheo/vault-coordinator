@@ -1,0 +1,6 @@
+[Unit]
+Description=vault-coordinator liveness probe (D037-B)
+
+[Service]
+Type=oneshot
+ExecStart=/home/theo/Documents/repos/vault-coordinator/scripts/coordinator_probe.sh
