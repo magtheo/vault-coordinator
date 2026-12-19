@@ -1,0 +1,44 @@
+# Agent interface in Vault Coordinator
+
+Design proposal · 19 December 2026 · No implementation or deployment approved
+
+Theo should be able to open the coordinator on a phone during a break, identify any decision that genuinely needs him, and return to the right conversation or engineering record within a minute. At a desk he should be able to check the evidence behind the same answer. An advisor should eventually be able to ask the same questions within its own permissions.
+
+## The decisions this interface supports
+
+| Question | What would help | Where the answer belongs |
+|---|---|---|
+| Does anything need me now? | Exact request, owner, consequences of waiting if supplied, source and age | Responsible lead’s queue or other explicit originating request |
+| Can I leave the work running? | Last observed runs, holds and missing coverage alongside the current mandate | Execution system and project authorization records |
+| Where was I thinking about this? | Intention, open questions, resume point and exact session links | Independent workstream and its attached sessions |
+| Who can answer this? | Responsible role, verified endpoint if any, evidence link | Project records and supported runtime |
+| Did my question get through? | Separate transport receipt and substantive response | Only a separately approved communication trial |
+
+The advisor can challenge an assumption privately before anyone acts on it. A concrete evidence request may warrant a handoff. A tentative idea remains in the conversation. Moving between those states is a human or advisory judgment within explicit permissions.
+
+## Three things can be true at once
+
+An engineering issue can be approved, its runtime can be unreachable, and the advisor can still have an unresolved product question. Show all three facts separately. An area describes engineering responsibility. A workstream preserves an intention across conversations and can cross areas or projects. Neither contains the other. An attached session identifies a place to continue, with no implied assignment or right to act.
+
+For example, the Waydown setup discussion may link to shared infrastructure and a product issue. Following either link must preserve the distinction between preparing a host and authorizing development. A proposed schedule, an available machine and a green check cannot establish permission to start.
+
+## What would justify the effort?
+
+Compare similar real interruptions with and without the proposed view. Record time to find the correct destination, wrong destinations, missed or duplicated decisions, unknown sources mistaken for clear, and minutes spent maintaining the system. Separate messages forwarded verbatim from ones Theo changed substantively and from decisions only he could make. Compare effort for comparable completed work. A quiet dashboard during a quiet week proves little.
+
+The one-minute target is a design test. Establish a baseline before setting a rollout threshold. Stop if the view conceals uncertainty, misdirects a decision or needs another recurring agent report. Keep direct links if they solve the problem.
+
+## Reading order and authority
+
+1. [Experience](experience.md) describes screens and recovery paths.
+2. [Architecture](architecture.md) describes how the same evidence could reach people and agents. [Workstream projection](../workstreams/design.md) covers the existing convention and host findings.
+3. [Communication](communication.md) bounds a separate handoff experiment.
+4. [Roadmap and acceptance cases](roadmap.md) explains what would justify each investment.
+5. [Build path](build.md) maps the optional Kodeverket view to code, tests and rollback.
+6. [Connector qualification](connector.md) traces a question and answer across clients and identifies unsafe fallbacks.
+7. [Workflow scenarios](scenarios.md) walk through interruptions and private discussion with Theo.
+8. [Tool alternatives](alternatives.md) compare Orca, Agent Mail, browser test runners and agent-driven exploration.
+9. [Authority](authority.md) separates advisor judgment from enforceable permissions.
+10. [Review and qualification](qualification.md) gives the review sequence, comparison exercises and stop conditions.
+
+[Agent-interface #21](https://github.com/magtheo/workstreams/issues/21) preserves the design conversation. [Track C](https://github.com/magtheo/dev-blueprint/issues/255) owns the investigation. [#264](https://github.com/magtheo/dev-blueprint/issues/264) and the existing [Idea 40](https://github.com/magtheo/dev-blueprint/blob/main/ideas/40-a-lean-overview-page.md) process own the investment decision. These notes describe a candidate implementation home. They create no operating rules, delivery commitment or new source of authority.
