@@ -63,6 +63,7 @@ All credentials are env-var substituted in `config.yaml` (see
 
 ## Key Documents
 
+- **[Agent interface and workstream dashboard](docs/agent-interface/vision.md)** — design proposal, pending pilot review
 - **[Invariants (frozen v0.1)](docs/design/invariants.md)** — the rules of the game
 - **[Vertical Slice Plan (frozen v0.1)](docs/design/vertical-slice-plan.md)** — phased implementation plan
 - `docs/plans/` — per-task implementation plans
