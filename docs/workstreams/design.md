@@ -4,7 +4,7 @@ Status: proposal, conditional on the workstream pilot (review on 2026-12-23). Do
 
 ## Ownership and scope
 
-[magtheo/workstreams](https://github.com/magtheo/workstreams) is the canonical convention. Its [registry pilot issue](https://github.com/magtheo/workstreams/issues/1) owns the design rationale and pilot results; [convention PR #2](https://github.com/magtheo/workstreams/pull/2) is pending owner review.
+[magtheo/workstreams](https://github.com/magtheo/workstreams) is the canonical convention. Its [registry pilot issue](https://github.com/magtheo/workstreams/issues/1) owns the design rationale and pilot results. Consult the [current convention](https://github.com/magtheo/workstreams/blob/main/skills/manage-workstreams/SKILL.md) and [projector](https://github.com/magtheo/workstreams/blob/main/src/workstreams.mjs) when evaluating the [agent interface proposal](../agent-interface/vision.md).
 
 **GitHub issues and their comments are authoritative.** This supersedes the vault-note storage and coordinator-only write proposal in [PR #1](https://github.com/magtheo/vault-coordinator/pull/1). No workstream notes folder, note CRUD, checksum locks, git synchronization, second registry, or mandatory coordinator write path. Authorized agents can maintain their records directly in GitHub. The coordinator remains an optional presentation/integration layer under the [existing ownership invariants](../design/invariants.md); engineering authority is unchanged.
 
@@ -18,6 +18,14 @@ The [original investigation, pinned at 08b172d](https://github.com/magtheo/vault
 - **Navigation:** `orca worktree activate --worktree <selector>`, terminal focus/switch and selectors were identified, not exercised. Activation can wake a workspace; navigation must be an explicit user action, not a discovery side effect. Resolve ephemeral handles on demand.
 - **Yoga:** only the local host was registered on dev-server; the remote machine entry was unreachable (V-072). Revalidate transport; no automatic pairing or recovery is implied.
 - **Vault:** historical investigation found a single-host, local-only vault without synchronization. This no longer affects workstream storage. No unrelated vault or service changes are proposed.
+
+## Projection contract
+
+Use the upstream `project(issue, comments)` result at a tested revision. Fetch the full issue including labels and all comment pages. Consume structured session history, `openAsks`, warnings and the upstream `unresolvedRecords` logic. Avoid a second parser or scraping the rendered overview. Keep source permalinks and the observed revision for diagnosis. A waiting label that disagrees with the structured asks warrants a visible warning. A free-text mention of a blocker or PR cannot create an owner request.
+
+Use repository and issue number for identity, the code for navigation and the owner's intention for context. A reference to a lead is a link only. An attachment records a session even when its runtime cannot be reached. For several sessions, offer each accepted resume point with its own timestamp. Never flatten them into one inferred instruction.
+
+An owner may include ordinary links under an optional “Related workstreams” heading with a short reason for each, such as “shared host qualification”. Show direct links only. No recursive import, automatic backlink, status inheritance or new event format. Preserve owner-authored plans and checklists as context. The [dashboard](../agent-interface/experience.md) links to them without scheduling the items.
 
 ## Conditional integration
 
@@ -33,6 +41,6 @@ The interface does not assign agent roles, automatically register workstreams, c
 
 ## Order and open checks
 
-After the pilot has demonstrated a need, propose a small read-only GitHub/Orca projection and PWA view first. Test pagination, identifier matching, restart behavior, stale sources, mobile navigation and cache reconstruction. Only then consider explicit write actions, remote yoga discovery and capture as justified. Qualify credential scope and device permissions before enabling writes.
+If [#264](https://github.com/magtheo/dev-blueprint/issues/264) selects the overview, start with a small read-only GitHub projection and PWA view. Defer live Orca discovery until qualified. Test pagination, identifier matching, restart behavior, stale sources, mobile navigation and cache reconstruction. Only then consider explicit write actions, remote yoga discovery and capture as justified. Qualify credential scope and device permissions before enabling writes.
 
 Use the existing convention and pilot results rather than creating a new schema or instruction set here. No polling frequency, new service, implementation estimate, or build commitment is established by this document.
