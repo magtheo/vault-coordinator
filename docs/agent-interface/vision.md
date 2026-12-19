@@ -34,5 +34,7 @@ The one-minute target is a design test. Establish a baseline before setting a ro
 2. [Architecture](architecture.md) describes how the same evidence could reach people and agents. [Workstream projection](../workstreams/design.md) covers the existing convention and host findings.
 3. [Communication](communication.md) bounds a separate handoff experiment.
 4. [Roadmap and acceptance cases](roadmap.md) explains what would justify each investment.
+5. [Build path](build.md) maps the optional Kodeverket view to code, tests and rollback.
+6. [Connector qualification](connector.md) traces a question and answer across clients and identifies unsafe fallbacks.
 
 [Agent-interface #21](https://github.com/magtheo/workstreams/issues/21) preserves the design conversation. [Track C](https://github.com/magtheo/dev-blueprint/issues/255) owns the investigation. [#264](https://github.com/magtheo/dev-blueprint/issues/264) and the existing [Idea 40](https://github.com/magtheo/dev-blueprint/blob/main/ideas/40-a-lean-overview-page.md) process own the investment decision. These notes describe a candidate implementation home. They create no operating rules, delivery commitment or new source of authority.
