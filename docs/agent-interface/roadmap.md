@@ -45,3 +45,7 @@ These are historical observations for fixtures. Refresh the authoritative source
 ## Beyond the review
 
 Automatic routing, browser capture, write actions and execution controls have no scheduled phase. Each would require a demonstrated need, a named authority, an independently reviewed narrow scope, failure tests and a way to disable it. Remove a failed read trial by withdrawing the view and discarding its cache. Source records remain usable throughout.
+
+## Conditional path for assisted work
+
+First compare direct links with scoped discussion and highlighting. If repeated manual transfer remains costly, evaluate editable drafts and handoff preparation. Consider one visual adapter only for a demonstrated gap. Keep confirmed actions, unattended work and any standing delegation as independent later decisions. Each step needs evidence of lower total owner effort and [boundary checks](qualification.md#assistant-and-computer-use). None is a dependency of the [Q-54 pilot](https://github.com/magtheo/vault-coordinator/pull/4).

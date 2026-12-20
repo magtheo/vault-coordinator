@@ -22,3 +22,14 @@ For each case, first show how the task is completed today. Repeat with the propo
 3. “Start Waydown now” could initiate work. The interface points to the authorized engineering process. Even an explicitly confirmed evidence request cannot be repurposed to start work.
 
 For each case, ask Theo whether the outcome is appropriate before optimizing the interaction. Mark assumptions as open in the PR. Reuse the [historical regression examples](roadmap.md#regression-examples) to challenge the design. Record the selected disposition in [#264](https://github.com/magtheo/dev-blueprint/issues/264).
+
+## Assisted workflows to review on paper
+
+| Prompt | Expected experience | Stop condition |
+| --- | --- | --- |
+| “Show me why this decision is stale.” | Highlight the queue citation and observed revision side by side. | Leave the request open without contacting the lead. |
+| “Prepare a question about that revision.” | Preview the exact audience and evidence. Change the selected project mid-draft. | Pause the draft. No disclosure or send. |
+| “Apply the reviewed change.” | In a synthetic example simulate a changed source revision, then a lost receipt. | Reject stale confirmation. Reconcile an uncertain submission without replay. |
+| “Show me the visual defect in this scene.” | Guide within a designated preview, then switch windows. | Capture and input stop before another window is observed. |
+
+Compare the [advisor](assistant.md) with opening the source directly. Keep a simpler workflow when it wins.

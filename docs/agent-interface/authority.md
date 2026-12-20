@@ -28,3 +28,9 @@ A possible first standing rule would permit one named advisor to request the sou
 This rule is disabled and unapproved. A future proposal must name the owner, project, sender, recipient, allowed fields, frequency cap, expiry, duplicate key, off switch and review date. Recheck the grant at submission. Revocation blocks pending sends. A transport timeout stops the route until reconciled. Never derive standing permission from repeated manual approvals.
 
 Any durable decision belongs in its existing project record. Link the exact revision and decision there. The workstream provides continuity. A message receipt, PR merge of these notes or typed author name carries no engineering authorization.
+
+## Visual access and action boundaries
+
+Scope observation to a named source or window. Navigation may change the local view only. Typing can autosave or trigger a workflow, so treat input as a potential write. Enforce the same source permissions across UI and tools. Keep protected engineering decisions on their existing paths.
+
+For any future permitted write, verify the authenticated actor, operation, destination, displayed change, source revision and expiry at commit time. Reject stale or replayed confirmation. Withhold the tool entirely when the host cannot enforce these limits. See [computer use](computer-use.md) for takeover and isolation.

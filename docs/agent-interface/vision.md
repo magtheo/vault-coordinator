@@ -41,5 +41,7 @@ The one-minute target is a design test. Establish a baseline before setting a ro
 9. [Authority](authority.md) separates advisor judgment from enforceable permissions.
 10. [Review and qualification](qualification.md) gives the review sequence, comparison exercises and stop conditions.
 11. [Assignments and recipient selection](assignments.md) explains how to prepare a handoff and check capabilities before considering delivery.
+12. [Conversational advisor](assistant.md) explores how to discuss a decision privately, show the relevant evidence and prepare an action for review.
+13. [Computer use](computer-use.md) distinguishes structured access, browser exploration, native guidance and isolated work.
 
 [Agent-interface #21](https://github.com/magtheo/workstreams/issues/21) preserves the design conversation. [Track C](https://github.com/magtheo/dev-blueprint/issues/255) owns the investigation. [#264](https://github.com/magtheo/dev-blueprint/issues/264) and the existing [Idea 40](https://github.com/magtheo/dev-blueprint/blob/main/ideas/40-a-lean-overview-page.md) process own the investment decision. These notes describe a candidate implementation home. They create no operating rules, delivery commitment or new source of authority.

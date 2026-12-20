@@ -44,3 +44,7 @@ Use existing source reads first. Defer a central capability database until there
 A request to review the dashboard independently needs repository read access, the exact proposed revision, original requirements and evidence of independence. Ask for prioritized findings with a reproduction or source and a correction for each. Stop after returning findings to Theo. No edits or sends are authorized. A continuation on the same workstream instead starts with unresolved design choices and the reasoning behind them.
 
 See [interaction](experience.md), [responsibilities](architecture.md) and [qualification cases](qualification.md).
+
+## When a task needs a visual environment
+
+Ask whether a record alone answers the question. Otherwise include the target application and build, host or fixture, viewport, allowed input, network scope, evidence to return and stopping condition. For example, a phone-width review requires an isolated preview. Access to a personal browser does not qualify the recipient. Use [computer use](computer-use.md) to select a method and [Workstreams #7](https://github.com/magtheo/workstreams/pull/7) to carry the constraints.

@@ -70,3 +70,9 @@ Use the [assignment view](assignments.md) to expose evidence behind recommendati
 | Enforce delivery limits and record results if separately approved | Transport checks, duplicate protection and explicit receipts |
 
 Keep generation outside the read API. A recommended recipient is never a routing instruction.
+
+## Optional advisor boundary
+
+The [assistant](assistant.md) receives selected references through a permission-filtered read. Treat its output as a proposed operation. A future application service would resolve the principal and target again, enforce policy and return a source receipt to both PWA and MCP clients. Keep credentials outside model context. The coordinator retains no authoritative transcript or mailbox.
+
+External [computer-use adapters](computer-use.md) belong to separately qualified hosts. Keep arbitrary desktop and browser commands off the coordinator API. Disabling the advisor must leave Today and source links functional.

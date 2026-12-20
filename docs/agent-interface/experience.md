@@ -64,3 +64,9 @@ Future interaction from a workstream detail page, separate from the read-only pi
 | Context depth | Standard |
 
 **Generate handoff** opens **Preview**. Review the text, evidence, intended audience and missing capabilities. **Copy** copies the reviewed text. **Open destination** is available only for a verified navigation link without activation side effects. Neither action sends anything. Editing a displayed permission cannot grant it. See [recipient selection](assignments.md).
+
+## Ask about the selected record
+
+On desktop, **Ask about this** opens a side panel beside the evidence. Keep the selected row and filters visible. On a phone, open a sheet with the record name, source age and **Back to evidence**. Preserve scroll and draft locally during the interaction. Closing the panel stops capture. Never squeeze the desktop layout onto a phone.
+
+Show the selected context, a text field and optional push-to-talk. **Show evidence** focuses the cited field. **Prepare** opens an editable preview with the recipient, disclosed content and expected effect. Offer **Return to discussion** and **Discard**. Keep the [advisor modes](assistant.md#interaction-modes) distinct from permissions. Check keyboard navigation, large text and a visible stop control at 360 CSS pixels.
