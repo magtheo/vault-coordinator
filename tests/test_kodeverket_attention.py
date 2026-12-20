@@ -13,7 +13,7 @@ NEW = "291a8d44559257b7adae5a471eff44d83c0abf95"
 OLD = "ecb74932"
 QUEUE = f"""## Owner queue
 ### Q-54 · decide · raised 2026-12-17 · [PR #416]({pilot._PR_LINK}) · item 21
-Merge on the existing reviews, or request a fresh-head re-confirmation? Both reviews in hand; all checks green at {OLD}.
+Merge PR #416 on the existing reviews, or request a fresh-head re-confirmation? Both reviews in hand; all checks green at {OLD}.
 
 ## Active handoff
 Later prose mentions a confirmation; all checks green at {NEW}.
@@ -83,6 +83,7 @@ class KodeverketAttentionTests(unittest.TestCase):
         self.assertEqual(result["confirmed_actionable"], 0)
         self.assertEqual(result["cited_sha"], OLD)
         self.assertEqual(result["observed_sha"], NEW)
+        self.assertEqual(result["recorded_question"], "Merge PR #416 on the existing reviews, or request a fresh-head re-confirmation?")
 
     def test_unavailable_head_and_closed_pr_do_not_resolve_ask(self):
         for data in [{"pr_status": 403}, {"sha": "invalid"}, {"state": "closed"}]:
@@ -101,6 +102,12 @@ class KodeverketAttentionTests(unittest.TestCase):
                 self.assertEqual(result["confirmed_actionable"], 0)
                 self.assertIsNone(result["cited_sha"])
                 self.assertEqual(result["observed_sha"], NEW)
+
+    def test_unknown_question_format_does_not_count(self):
+        result = self.check(queue=QUEUE.replace(OLD, NEW[:8]).replace("Merge PR #416 on", "Other text"))
+        self.assertEqual(result["status"], "unknown")
+        self.assertIsNone(result["recorded_question"])
+        self.assertEqual(result["confirmed_actionable"], 0)
 
     def test_default_disabled_no_upstream_fetch(self):
         with (
