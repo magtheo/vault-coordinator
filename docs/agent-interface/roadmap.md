@@ -22,7 +22,7 @@ Neither experiment depends on building the other. A high proportion of owner jud
 
 ## If the read view is selected
 
-1. Use captured fixtures first. Project the Kodeverket queue, checkpoint, explicit workstream links and source coverage into [Today](experience.md). Compare one request with its source end to end.
+1. Use captured fixtures first. Show the Kodeverket checkpoint link, explicit workstream links and coverage in [Today](experience.md). At scoping, name the [qualified queue source](build.md) or choose link-only coverage. Test a structured example separately. Only compare a live request end to end after verifying that source.
 2. Add the minimum project and area context, relevant roles, GitHub signals, existing allowed watch reads and verified navigation. Mark every unavailable source. No runtime discovery is required for a link-only prototype.
 3. Test on a phone against direct navigation and review time, correctness and maintenance cost with Theo. Require zero invented approvals, hidden source failures, misdirected links or duplicate representations of the same confirmed decision. Check the one-minute resume target on each case. Record failures even if the average improves.
 4. If the view proves useful, consider a second project to test portability. Qualify Orca identity persistence and cross-host discovery independently. A scoped agent read client can follow only if it reduces repeated lookups.
@@ -33,13 +33,13 @@ These are historical observations for fixtures. Refresh the authoritative source
 
 | Input | Expected behavior |
 |---|---|
-| [Kodeverket #12](https://github.com/magtheo/workstreams/issues/12) mentions #427 and #416 already tracked as Q-53 and Q-54 | Link back to the queue. Two mentions create zero additional owner requests. |
+| [Kodeverket #12](https://github.com/magtheo/workstreams/issues/12) mentions #427 and #416 already tracked as Q-53 and Q-54 | Link back to the queue. Two mentions create zero additional owner requests. In the 20 December fixture, Q-54 references [#416](https://github.com/magtheo/platform-core/pull/416) at `ecb74932` while the observed head is `291a8d44`. Keep it visible for reconciliation outside confirmed actionable totals. |
 | Digest names #519 and #520 without matching queue entries | Show a source discrepancy with the observation time. No inferred merge obligation. |
 | [Waydown #14](https://github.com/magtheo/workstreams/issues/14) links a product issue and shared setup work | Keep product and setup distinct. Do not infer membership in [dev-system #15](https://github.com/magtheo/workstreams/issues/15) or [Q6 #20](https://github.com/magtheo/workstreams/issues/20). |
-| [Waydown checkpoint](https://github.com/magtheo/dev-blueprint/blob/state/checkpoints/waydown.md) describes a conditional 09:00 start while [#211](https://github.com/magtheo/dev-blueprint/issues/211) records a setup-first constraint and [PR #238](https://github.com/magtheo/dev-blueprint/pull/238) discusses rollout | Flag a possible conflict. Verify current owner direction, deployed schedule and actual host scope separately. Do not infer a live timer or permission to start. |
+| [Waydown checkpoint](https://github.com/magtheo/dev-blueprint/blob/state/checkpoints/waydown.md) describes a conditional 09:00 start while [#211](https://github.com/magtheo/dev-blueprint/issues/211) records a setup-first constraint and [PR #238](https://github.com/magtheo/dev-blueprint/pull/238) discusses rollout | Show setup-first as the recorded constraint. Flag the earlier schedule for Theo and the lead to reconcile. Deployed timer and host scope remain unknown. Recheck authority before reliance. No start or timer change follows. |
 | #15 has a maintainer reference and [#20 has a non-event comment](https://github.com/magtheo/workstreams/issues/20#issuecomment-7849149547) | Neither creates an attached session. Retain the original link for inspection. |
 | [#8](https://github.com/magtheo/workstreams/issues/8) uses a local host alias or an Orca handle has changed | Require a verified host mapping. Fall back to the locator without waking a workspace. |
-| [#11](https://github.com/magtheo/workstreams/issues/11) contains conflicting answers | Preserve provenance and expose disagreement. No silent selection of a winner. |
+| [#11](https://github.com/magtheo/workstreams/issues/11) contains conflicting answers | Preserve provenance and expose disagreement even when the first answer has cleared the open question count. No silent selection of a winner. |
 | A second page fails, access is revoked or the last send times out | Show incomplete coverage, remove restricted data or show unknown delivery respectively. Never silently retry a send. |
 
 ## Beyond the review
