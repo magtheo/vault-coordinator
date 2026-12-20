@@ -2,6 +2,20 @@
 
 [Proposal](vision.md) · 19 December 2026 · This is a review aid. Record the actual disposition in the existing [Idea 40](https://github.com/magtheo/dev-blueprint/blob/main/ideas/40-a-lean-overview-page.md) and roadmap process through [#264](https://github.com/magtheo/dev-blueprint/issues/264).
 
+## Conditional milestones
+
+The [20 December decision](https://github.com/magtheo/dev-blueprint/issues/264#issuecomment-7885755024) covers one Kodeverket card in a reviewable draft. The broader review remains separate. These are investment choices, not scheduled work. M0 and M1 are independent.
+
+| Step | Smallest proof | Stop or proceed |
+| --- | --- | --- |
+| M0 · Compatibility | Check actual ChatGPT and Claude Code access to an authenticated private MCP path. Separate documented support from a permitted synthetic read and write. | If either fails, stop the hub path and retain manual relay. No installation on speculation. |
+| M1 · Visibility | Finish the [Q-54 draft](https://github.com/magtheo/vault-coordinator/pull/4) checks. Separately assess Today and Workstreams against direct links. | Correct destination within one minute, visible gaps and lower owner effort before expanding. |
+| M2 · Communication | After M0 and separate approval, prove [one synthetic round trip](messaging.md) with no manual copying. | Require attributable reply, denied unauthorized access and no duplicate or unexpected action. Record nudges separately. |
+| M3 · Integration | After M1 and M2, inspect selected conversations and [both hosts](architecture.md#two-independent-execution-hosts) in read-only views. | Verify unchanged unread state, isolated IDs, partial outages, recovery and local execution independence. |
+| M4 · Selective automation | Only after dependable manual delivery, propose one revocable rule for one templated evidence question. | Compare total owner effort with manual delivery. Stop on ambiguity, misdelivery or no savings. |
+
+Defer an embedded advisor runtime, visual control and additional orchestration. Existing ChatGPT and Claude Code sessions are the initial clients.
+
 ## First collect evidence
 
 Use [Track A #258](https://github.com/magtheo/dev-blueprint/issues/258) for queue reliability, [Track B #261](https://github.com/magtheo/dev-blueprint/issues/261) for the 23 December recovery comparison and [Track C #263](https://github.com/magtheo/dev-blueprint/issues/263) for relay counts and runtime limits. Record gaps if observations are incomplete. The review date triggers no implementation.

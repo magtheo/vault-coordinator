@@ -76,3 +76,17 @@ Keep generation outside the read API. A recommended recipient is never a routing
 The [assistant](assistant.md) receives selected references through a permission-filtered read. Treat its output as a proposed operation. A future application service would resolve the principal and target again, enforce policy and return a source receipt to both PWA and MCP clients. Keep credentials outside model context. The coordinator retains no authoritative transcript or mailbox.
 
 External [computer-use adapters](computer-use.md) belong to separately qualified hosts. Keep arbitrary desktop and browser commands off the coordinator API. Disabling the advisor must leave Today and source links functional.
+
+## Two independent execution hosts
+
+Target topology, subject to per-host qualification. Reuse [project placement](https://github.com/magtheo/dev-blueprint/blob/main/roles/projects.yaml) and existing admission rules. No second project registry.
+
+| Concern | dev-server | yoga |
+| --- | --- | --- |
+| Execution | Local Orca and Archon instance, local credentials and authoritative run store | Separate local Orca and Archon instance, credentials and run store |
+| Shared visibility | Proposed Vault Coordinator host and optional private mailbox | Scoped client over Tailscale and source of authorized observations |
+| Failure | Loss of the dashboard or hub removes visibility or delivery | Work already admitted should continue where local dependencies permit |
+
+Key runs and holds by verified host, Archon instance and native ID. Keep session and mailbox identifiers separate. Show each source’s observation time. Two equal run IDs on different hosts must produce separate rows. Test by disconnecting one fixture host and restoring it. Only that source should lose freshness. Reconcile against its own store after reconnect.
+
+The dashboard reads each authorized source independently. If a host is unreachable, mark it unknown and keep permitted last observations dated. Never redirect work, copy credentials or restart a run on the other host. A host move requires an explicit project procedure. In particular, the intended yoga placement does not open Waydown’s ordinary execution route. See [messaging](messaging.md) for the optional shared service.

@@ -2,6 +2,15 @@
 
 [Proposal](vision.md) · Illustrative screens with fictional values. No live status is implied.
 
+## Four primary views
+
+Keep Today and Workstreams useful on their own. Add Messages and Infrastructure only when the corresponding reads are qualified. Use the same destinations on phone and desktop. Keep projects, agent details, evidence and source health one level down. Preserve the user's filters on return.
+
+- **Today** leads with explicit decisions, relevant failures and a resume point. Separate notifications from requests.
+- **Workstreams** opens context, attached sessions and optional conversation links. Open a linked thread without leaving the selected workstream behind.
+- **Messages** filters selected conversations by workstream, participant and state. Distinguish “Needs me”, “Waiting for agent”, “Reply available” and “Delivery unknown”. Show the original source and last check. Follow [non-consuming read rules](messaging.md#privacy-and-display). No send button in the first view.
+- **Infrastructure** groups observations by host. Show Orca reachability, Archon runs and holds, and messaging connectivity separately. Drill into a host for agents and source health. A mailbox outage says nothing about a running job.
+
 ## Phone first
 
 Reuse Today as the entry point. Keep calendar and personal tasks available. The engineering section starts with the decision and its coverage. No charts, agent roster or machine statistics above the first request.
@@ -27,9 +36,9 @@ Keep the same identifiers and ordering. Select a row to inspect evidence without
 | Navigation | Filtered list | Selected detail |
 |---|---|---|
 | Today | Waiting for you · 1 known | Q-17 rev 2 · full question |
-| Projects | Kodeverket · Lead | Evidence and source history |
 | Workstreams | Product exploration | Related conversation |
-| Sources | Run status unavailable | Last success and failure reason |
+| Messages | Review question · reply available | Original thread and participants |
+| Infrastructure | yoga · run status unavailable | Last success and failure reason |
 
 Use a stable link for each selection. Back restores filters and selection on either device. Never place credentials, transcripts or question text in a URL.
 

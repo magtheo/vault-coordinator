@@ -1,6 +1,6 @@
 # Agent interface in Vault Coordinator
 
-Design proposal · 19 December 2026 · No implementation or deployment approved
+Design proposal · Updated 20 December 2026 · Only the separate [Q-54 read-only draft](https://github.com/magtheo/dev-blueprint/issues/264#issuecomment-7885755024) has implementation scope.
 
 Theo should be able to open the coordinator on a phone during a break, identify any decision that genuinely needs him, and return to the right conversation or engineering record within a minute. At a desk he should be able to check the evidence behind the same answer. An advisor should eventually be able to ask the same questions within its own permissions.
 
@@ -43,5 +43,6 @@ The one-minute target is a design test. Establish a baseline before setting a ro
 11. [Assignments and recipient selection](assignments.md) explains how to prepare a handoff and check capabilities before considering delivery.
 12. [Conversational advisor](assistant.md) explores how to discuss a decision privately, show the relevant evidence and prepare an action for review.
 13. [Computer use](computer-use.md) distinguishes structured access, browser exploration, native guidance and isolated work.
+14. [Private messaging](messaging.md) describes one possible cross-platform route across [two independent hosts](architecture.md#two-independent-execution-hosts).
 
 [Agent-interface #21](https://github.com/magtheo/workstreams/issues/21) preserves the design conversation. [Track C](https://github.com/magtheo/dev-blueprint/issues/255) owns the investigation. [#264](https://github.com/magtheo/dev-blueprint/issues/264) and the existing [Idea 40](https://github.com/magtheo/dev-blueprint/blob/main/ideas/40-a-lean-overview-page.md) process own the investment decision. These notes describe a candidate implementation home. They create no operating rules, delivery commitment or new source of authority.
