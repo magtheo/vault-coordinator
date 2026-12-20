@@ -20,16 +20,18 @@ _PR_LINK = "https://github.com/magtheo/platform-core/pull/416"
 _REPO_URL = "https://api.github.com/repos/magtheo/platform-core"
 
 
-def queue_revision(checkpoint: str) -> str | None:
-    """Trust only the explicit Q-54 entry in the owner queue, not later prose."""
+def queue_entry(checkpoint: str) -> tuple[str | None, str | None]:
+    """Return only the Q-54 decision and evidence citation, not later prose."""
     queue = re.findall(r"(?ms)^## Owner queue[ \t]*\r?\n(.*?)(?=^## |\Z)", checkpoint)
     if len(queue) != 1:
-        return None
+        return None, None
     entries = re.findall(r"(?ms)^(### Q-54[ \t].*?)(?=^### |\Z)", queue[0])
     if len(entries) != 1 or f"[PR #416]({_PR_LINK})" not in entries[0].splitlines()[0]:
-        return None
+        return None, None
     revisions = re.findall(r"\ball checks green at ([0-9a-f]{8,40})\.", entries[0], re.IGNORECASE)
-    return revisions[0].lower() if len(revisions) == 1 else None
+    question = re.search(r"(?m)^(Merge PR #416 on [^\r\n?]{1,220}\?)", entries[0])
+    return (revisions[0].lower() if len(revisions) == 1 else None,
+            question[1] if question else None)
 
 
 def observed_head(pr: dict) -> str | None:
@@ -49,8 +51,8 @@ def observed_head(pr: dict) -> str | None:
     return sha.lower()
 
 
-async def _read_sources(client: httpx.AsyncClient) -> tuple[str | None, str | None]:
-    async def read(path: str, raw: bool = False) -> str | None:
+async def _read_sources(client: httpx.AsyncClient) -> tuple[str | None, str | None, str | None]:
+    async def read(path: str, raw: bool = False) -> httpx.Response | None:
         try:
             response = await client.get(
                 path,
@@ -58,15 +60,18 @@ async def _read_sources(client: httpx.AsyncClient) -> tuple[str | None, str | No
                 headers={"Accept": "application/vnd.github.raw+json"} if raw else None,
             )
             response.raise_for_status()
-            if raw:
-                return queue_revision(response.text)
-            result = response.json()
-            return observed_head(result) if isinstance(result, dict) else None
-        except (httpx.HTTPError, ValueError):
+            return response
+        except httpx.HTTPError:
             return None
 
-    cited, observed = await asyncio.gather(read(_CHECKPOINT, raw=True), read(_PR))
-    return cited, observed
+    checkpoint, pr = await asyncio.gather(read(_CHECKPOINT, raw=True), read(_PR))
+    cited, question = queue_entry(checkpoint.text) if checkpoint is not None else (None, None)
+    try:
+        result = pr.json() if pr is not None else None
+    except ValueError:
+        result = None
+    observed = observed_head(result) if isinstance(result, dict) else None
+    return cited, question, observed
 
 
 @router.get("/pilots/kodeverket-attention")
@@ -86,17 +91,18 @@ async def kodeverket_attention(request: Request) -> JSONResponse:
         headers={"Authorization": f"Bearer {token}", "Cache-Control": "no-cache"},
     ) as client:
         try:
-            cited, observed = await asyncio.wait_for(_read_sources(client), 6)
+            cited, question, observed = await asyncio.wait_for(_read_sources(client), 6)
         except asyncio.TimeoutError:
-            cited, observed = None, None
+            cited, question, observed = None, None
     status = "unknown"
-    if cited and observed:
+    if cited and question and observed:
         status = "matches" if observed.startswith(cited) else "changed"
     return JSONResponse(
         {
             "status": status,
             "confirmed_actionable": int(status == "matches"),
             "cited_sha": cited,
+            "recorded_question": question,
             "observed_sha": observed,
             "checked_at": datetime.now(timezone.utc).isoformat(),
             "checkpoint_url": _SOURCE_LINK,
