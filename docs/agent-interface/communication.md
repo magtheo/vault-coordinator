@@ -25,6 +25,8 @@ The advisor judges relevance and drafts the minimum useful context. Deterministi
 
 An advisor without send access can prepare or suggest. Receipt establishes no new authority. A manual copy is outside transport tracking. Keep it unconfirmed. The evidence trial below does not permit arbitrary assignment delivery.
 
+A web advisor may have GitHub access without being individually authenticated to a messaging service or reachable from Orca. Keep web handoffs on preview, manual copy and navigation until the [endpoint checks](connector.md) pass. Host isolation evidence alone cannot establish an advisor identity.
+
 ## Smallest useful trial
 
 If explicitly selected, try one manually initiated, read-only evidence request from one advisor to the Kodeverket lead. Example using the historical [queue discrepancy](https://github.com/magtheo/dev-blueprint/issues/258):
