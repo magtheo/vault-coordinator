@@ -17,7 +17,7 @@ Keep one application. Within Vault Coordinator, put source adapters behind a rea
 | `frontend/src/components/WorkstreamOverview.tsx` | Render [Today and detail](experience.md) from one response. Integrate in [App.tsx](../../frontend/src/App.tsx). | React Query keys include identity and scope. Clear on sign-out or revocation. Exclude private data from offline caches. |
 | Later, `src/agents/directory.py` | Match an attached session to a qualified host observation. | Never activate, rebind or message a session during a read. |
 
-Keep the queue reader in its owning project or reuse its existing export. Verify the source format and stable request identifiers before writing an adapter. If there is only an unstructured checkpoint, show a source link and mark structured coverage unavailable. Never build a queue from prose. Dev Blueprint retains policy and the investment decision. Workstreams retains event semantics. Archon continues to own engineering execution.
+Keep the queue reader in its owning project or reuse its existing export. Verify the source format and stable request identifiers before writing an adapter. If there is only an unstructured checkpoint, show a source link and mark structured coverage unavailable. Never build a queue from prose. The [Kodeverket checkpoint](https://github.com/magtheo/dev-blueprint/blob/state/checkpoints/kodeverket.md) alone qualifies only for link mode. For request cards, first verify a structured source maintained by the queue owner with stable IDs, revision, disposition and evidence links. No new export is assigned by this proposal. Dev Blueprint retains policy and the investment decision. Workstreams retains event semantics. Archon continues to own engineering execution.
 
 ## Small changes that can be reviewed separately
 
@@ -31,13 +31,13 @@ Check sessions, openAsks, warnings, collaborators and source links against upstr
 
 ### 2. Add one authenticated read
 
-Proposed first route is `GET /v1/workstreams/overview?project=kodeverket`. Resolve the project through server configuration. Require explicit read permission plus project membership. Fail closed if auth is unconfigured. Use a consistent denial for inaccessible and unknown projects. Return partial coverage for an authorized source outage. Never expose inaccessible items in totals or error messages.
+Proposed first route is `GET /v1/workstreams/overview?project=kodeverket`. Resolve the project through server configuration. Reject missing principals before checking permissions, including in development. Require explicit read permission and a server-side principal-to-project allowlist that denies by default. Test that a device with only `project.read` cannot read the project. Fail closed if auth is unconfigured. Use a consistent denial for inaccessible and unknown projects. Return partial coverage for an authorized source outage. Never expose inaccessible items in totals or error messages.
 
 Start with request-scoped reads. If necessary, add reconstructible caching following [projects_overview.py](../../src/routers/projects_overview.py). Test unauthenticated, wrong project, revoked device, provider denial, timeout and a cold rebuild. Confirm zero outbound mutations. A source with uncertain access must withhold cached private fields.
 
 ### 3. Put the result on Today
 
-Start with the first decision, source health and one verified resume link. Expand details in place. Use a narrow phone viewport, large text and keyboard navigation. Exercise partial coverage, a changed queue revision on return and a detached conversation. No automatic refresh may open an external application.
+Start with source health and a verified resume link. Without the structured source, show the checkpoint link and “Queue coverage unavailable”, with no inferred count. Test this fallback separately from the first-decision card. Expand details in place. Use a narrow phone viewport, large text and keyboard navigation. Exercise partial coverage, a changed queue revision on return and a detached conversation. No automatic refresh may open an external application.
 
 Compare direct links and the proposed view on matched recovery tasks. Record elapsed time, wrong turns, correct final destination and upkeep per completed task. Retain individual failures. Stop if direct links work as well. Disable the view and route, withdraw its credentials and discard any cache to roll back.
 
