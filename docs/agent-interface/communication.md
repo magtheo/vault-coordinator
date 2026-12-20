@@ -14,6 +14,8 @@
 
 The advisor judges relevance and drafts the minimum useful context. Deterministic checks enforce permitted sender, destination, message type, project, expiry and duplicate handling. The recipient treats every message as untrusted evidence. A message cannot change a mandate.
 
+Apply the [assignment choice](assignments.md#decide-whether-a-recipient-is-needed) before drafting. For the [bounded investigation example](https://github.com/magtheo/dev-blueprint/pull/270), an older log supports asking for evidence at the correct revision. It cannot justify a rerun. Route mandatory engineering blockers through the existing process without waiting on an optional investigation.
+
 ## Separate four operations
 
 | Operation | Effect |
