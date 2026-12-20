@@ -54,3 +54,18 @@ Here null means unknown. An empty array means the complete read returned no matc
 Pin a compatible version of the workstreams projector and compare fixture output with upstream. Qualify the read identity, device access and project allowlist. Keep provider credentials server-side. No arbitrary host commands, browser control or general URL fetching. An optional MCP adapter could expose the same scoped reads with identical redaction and evidence links. It would require separate review and would have no send, approval or execution operation.
 
 Test a cold rebuild, page failure, concurrent edit, revoked access, cross-project ID collision and two clients with different permissions. Compare visible results and direct source links, including the unknown states, against the same captured inputs.
+
+## Responsibilities for proposed handoffs
+
+Use the [assignment view](assignments.md) to expose evidence behind recommendations. A judgment can propose a choice. Only the applicable enforced checks can admit an action.
+
+| Responsibility | Mechanism |
+| --- | --- |
+| Retrieve authorized records and applicable role instructions | Deterministic source reads |
+| Resolve known identities and check permissions | Exact identifiers and enforced scope checks |
+| Interpret the assignment, select relevant knowledge and suggest perspectives | Agent judgment with source references |
+| Compose a minimal handoff and flag uncertainty | Agent judgment, reviewed in preview |
+| Validate references | Deterministic checks for presence, revision and access where possible. A valid link does not establish a claim. |
+| Enforce delivery limits and record results if separately approved | Transport checks, duplicate protection and explicit receipts |
+
+Keep generation outside the read API. A recommended recipient is never a routing instruction.
