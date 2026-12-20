@@ -15,8 +15,7 @@ export function KodeverketAttentionPilot() {
     : undefined;
 
   return (
-    <section className="today-section" aria-labelledby="kodeverket-attention-title"
-      style={{ maxWidth: "100%", overflowWrap: "anywhere" }}>
+    <section className="today-section kodeverket-pilot" aria-labelledby="kodeverket-attention-title">
       <h2 id="kodeverket-attention-title">Kodeverket · Q-54</h2>
       <p>Owner decision on Platform Core PR #416</p>
       <div aria-live="polite">
@@ -24,10 +23,10 @@ export function KodeverketAttentionPilot() {
           : check.isError ? <p>Could not check the source. Do not treat this ask as cleared.</p>
           : result?.status === "disabled" ? <p>This review pilot is not enabled.</p>
           : observed && <>
-            {observed.recorded_question && <p><strong>Recorded ask:</strong> {observed.recorded_question}</p>}
             <p><strong>{observed.status === "matches" ? "Cited revision matches"
               : observed.status === "changed" ? "PR head differs from queue citation; recheck"
               : "Evidence revision unverified; check the source"}</strong></p>
+            {observed.recorded_question && <p><strong>Recorded ask:</strong> {observed.recorded_question}</p>}
             <p>{observed.confirmed_actionable} confirmed actionable in this pilot</p>
             <dl>
               <dt>Queue citation</dt><dd>{observed.cited_sha ?? "Unavailable"}</dd>
