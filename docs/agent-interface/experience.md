@@ -6,6 +6,8 @@
 
 Reuse Today as the entry point. Keep calendar and personal tasks available. The engineering section starts with the decision and its coverage. No charts, agent roster or machine statistics above the first request.
 
+Without a [qualified queue source](build.md), replace the first two rows with “Queue coverage unavailable · Open lead checkpoint”. Keep known advisor questions in their own section. Never display zero for unread decisions. The example below assumes a structured queue fixture.
+
 | Today · Kodeverket | Action |
 |---|---|
 | **Waiting for you · 1 known** · checked 10:42 · partial coverage | Check sources |
