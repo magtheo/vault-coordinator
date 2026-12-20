@@ -12,6 +12,10 @@ Use the [Workstreams handoff proposal](https://github.com/magtheo/workstreams/pu
 4. Show the exact draft for editing and copying. With no suitable recipient, provide a portable draft and explain what is missing. Do not guess a destination.
 5. Treat [delivery](communication.md) as a separate operation. Recheck identity, grants and the exact preview at the point of any approved send.
 
+## Decide whether a recipient is needed
+
+Show the recommended next step and its reason before asking for a destination. The current session may continue from known evidence or recommend a bounded investigation. Otherwise distinguish a request for missing evidence, an independent review and a decision reserved for Theo. Link the specific uncertainty and authority record. A recommendation cannot launch an investigation or change roles. See [Idea 63](https://github.com/magtheo/dev-blueprint/pull/270).
+
 ## Prefer the simplest eligible destination
 
 Consider the current session, then the responsible agent, then another qualified existing session, then a fresh session with applicable instructions. Seek additional expertise when justified. A persistent role requires a recurring ownership need and separate review. No choice creates a session or installs a tool.
