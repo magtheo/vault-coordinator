@@ -20,6 +20,8 @@ For example, a design author can continue exploring the owner's priorities. That
 
 ## Inspect capabilities only as needed
 
+Here, assess tool access and session suitability. A [Dev Blueprint verification capability](https://github.com/magtheo/dev-blueprint/blob/main/blueprint.md) is a catalog check with explicit limits.
+
 | Question | Candidate evidence |
 | --- | --- |
 | Who owns this work? | Current project records and Dev Blueprint role cards |
