@@ -80,6 +80,20 @@ export function getTasks(source?: string, scheduled?: boolean): Promise<TasksRes
   return fetchJson<TasksResponse>(`${API}/tasks${qs ? `?${qs}` : ""}`);
 }
 
+export type KodeverketAttention =
+  | { status: "disabled" }
+  | {
+    status: "matches" | "changed" | "unknown";
+    confirmed_actionable: number;
+    cited_sha: string | null;
+    observed_sha: string | null;
+    checked_at: string;
+  };
+
+export function getKodeverketAttention(): Promise<KodeverketAttention> {
+  return fetchJson<KodeverketAttention>(`${API}/pilots/kodeverket-attention`, { cache: "no-store" });
+}
+
 export function getToday(): Promise<TodayResponse> {
   return fetchJson<TodayResponse>(`${API}/schedule/today`);
 }
