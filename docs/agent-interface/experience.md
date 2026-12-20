@@ -45,3 +45,20 @@ Use a stable link for each selection. Back restores filters and selection on eit
 At 360 CSS pixels and with large text, keep the request and destination readable without horizontal scrolling. Use generous touch targets, keyboard focus, descriptive links, text status labels and high contrast. Allow reduced motion and low-refresh displays. Never rely on a color or pulsing dot. Show absolute timestamps with timezone alongside relative ages on detail.
 
 Test leaving the PWA for a signed-out browser, a private link denied on a second device, a deep link that cannot open, and a refresh while reading a selected row. Preserve a safe way back. Hide inaccessible content when permissions change. Do not silently open a similar chat or mark an item complete.
+
+## Prepare handoff
+
+Future interaction from a workstream detail page, separate from the read-only pilot. Accept a conversational request such as “Prepare an independent review of the dashboard” and show editable suggestions. Keep a simple question and link compact.
+
+| Field | Example |
+| --- | --- |
+| Workstream | Agent Interface |
+| Assignment and purpose | Review the proposed interface independently |
+| Perspectives | Architecture, reuse, usability and authority |
+| Recipient | Recommend an eligible recipient and explain why |
+| Required tools | GitHub read access |
+| Independence | Required, verify prior involvement |
+| Authority | Read-only, linked to its source |
+| Context depth | Standard |
+
+**Generate handoff** opens **Preview**. Review the text, evidence, intended audience and missing capabilities. **Copy** copies the reviewed text. **Open destination** is available only for a verified navigation link without activation side effects. Neither action sends anything. Editing a displayed permission cannot grant it. See [recipient selection](assignments.md).
