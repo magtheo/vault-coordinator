@@ -24,7 +24,7 @@ export function KodeverketAttentionPilot() {
           : check.isError ? <p>Could not check the source. Do not treat this ask as cleared.</p>
           : result?.status === "disabled" ? <p>This review pilot is not enabled.</p>
           : observed && <>
-            {observed.cited_sha && <p><strong>Recorded ask:</strong> Merge on the recorded reviews and main-only changes, or request confirmation on the current head first?</p>}
+            {observed.recorded_question && <p><strong>Recorded ask:</strong> {observed.recorded_question}</p>}
             <p><strong>{observed.status === "matches" ? "Cited revision matches"
               : observed.status === "changed" ? "PR head differs from queue citation; recheck"
               : "Evidence revision unverified; check the source"}</strong></p>
