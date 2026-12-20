@@ -12,6 +12,7 @@ from pathlib import Path
 
 from src.config import load_config
 from src.database import init_database
+from src.routers import kodeverket_attention
 from src.routers import health, machines, projects_overview, schedule, sync, tasks
 from src.routers import v1 as v1_router
 from src.routers import events as events_router
@@ -231,6 +232,7 @@ async def token_auth(request: Request, call_next):
     return await call_next(request)
 
 
+app.include_router(kodeverket_attention.router, prefix="/api", tags=["pilots"])
 app.include_router(health.router, prefix="/api", tags=["health"])
 app.include_router(v1_router.router, prefix="/v1", tags=["kompakt-v1"])
 app.include_router(events_router.router, prefix="/v1", tags=["kompakt-events"])
