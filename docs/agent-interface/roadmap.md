@@ -2,19 +2,21 @@
 
 [Proposal](vision.md) · 19 December 2026 · This is a review aid. Record the actual disposition in the existing [Idea 40](https://github.com/magtheo/dev-blueprint/blob/main/ideas/40-a-lean-overview-page.md) and roadmap process through [#264](https://github.com/magtheo/dev-blueprint/issues/264).
 
-## Conditional milestones
+## Conditional milestones for messaging outside Orca
+
+These milestones concern a hub for participants outside Orca ([messaging](messaging.md)). Native automatic routing between each project's lead and its Orca advisor is proposed separately in [Dev Blueprint #264](https://github.com/magtheo/dev-blueprint/issues/264). It does not wait for M0–M4 and uses none of their infrastructure.
 
 The [20 December decision](https://github.com/magtheo/dev-blueprint/issues/264#issuecomment-7885755024) covers one Kodeverket card in a reviewable draft. The broader review remains separate. These are investment choices, not scheduled work. M0 and M1 are independent.
 
 | Step | Smallest proof | Stop or proceed |
 | --- | --- | --- |
-| M0 · Compatibility | Check actual ChatGPT and Claude Code access to an authenticated private MCP path. Separate documented support from a permitted synthetic read and write. | If either fails, stop the hub path and retain manual relay. No installation on speculation. |
+| M0 · Compatibility | Check actual ChatGPT access to an authenticated private MCP path, and the Orca counterpart through its actual runtime. Separate documented support from a permitted synthetic read and write. | If either fails, stop the hub path and retain manual relay. No installation on speculation. |
 | M1 · Visibility | Finish the [Q-54 draft](https://github.com/magtheo/vault-coordinator/pull/4) checks. Separately assess Today and Workstreams against direct links. | Correct destination within one minute, visible gaps and lower owner effort before expanding. |
 | M2 · Communication | After M0 and separate approval, prove [one synthetic round trip](messaging.md) with no manual copying. | Require attributable reply, denied unauthorized access and no duplicate or unexpected action. Record nudges separately. |
 | M3 · Integration | After M1 and M2, inspect selected conversations and [both hosts](architecture.md#two-independent-execution-hosts) in read-only views. | Verify unchanged unread state, isolated IDs, partial outages, recovery and local execution independence. |
-| M4 · Selective automation | Only after dependable manual delivery, propose one revocable rule for one templated evidence question. | Compare total owner effort with manual delivery. Stop on ambiguity, misdelivery or no savings. |
+| M4 · Selective automation | Only after dependable manual delivery, propose one revocable rule for one templated evidence question from an outside participant. | Compare total owner effort with manual delivery. Stop on ambiguity, misdelivery or no savings. |
 
-Defer an embedded advisor runtime, visual control and additional orchestration. Existing ChatGPT and Claude Code sessions are the initial clients.
+Defer an embedded advisor runtime, visual control and additional orchestration. An existing ChatGPT conversation and one Orca participant are the initial clients. Claude Code compatibility is a future requirement, not an assumption about current leads.
 
 ## First collect evidence
 

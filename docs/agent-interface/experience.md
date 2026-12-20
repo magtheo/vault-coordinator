@@ -2,14 +2,15 @@
 
 [Proposal](vision.md) · Illustrative screens with fictional values. No live status is implied.
 
-## Four primary views
+## Primary views
 
-Keep Today and Workstreams useful on their own. Add Messages and Infrastructure only when the corresponding reads are qualified. Use the same destinations on phone and desktop. Keep projects, agent details, evidence and source health one level down. Preserve the user's filters on return.
+Start with the existing navigation: Today and Projects, plus Workstreams. Keep each useful on its own. Add Messages and Infrastructure only when the corresponding reads are qualified. Use the same destinations on phone and desktop. Keep agent details, evidence and source health one level down. Preserve the user's filters on return.
 
 - **Today** leads with explicit decisions, relevant failures and a resume point. Separate notifications from requests.
+- **Projects** keeps its current role: each project with its areas, lead and evidence. Revisit its place only after the added views have shown their value.
 - **Workstreams** opens context, attached sessions and optional conversation links. Open a linked thread without leaving the selected workstream behind.
-- **Messages** filters selected conversations by workstream, participant and state. Distinguish “Needs me”, “Waiting for agent”, “Reply available” and “Delivery unknown”. Show the original source and last check. Follow [non-consuming read rules](messaging.md#privacy-and-display). No send button in the first view.
-- **Infrastructure** groups observations by host. Show Orca reachability, Archon runs and holds, and messaging connectivity separately. Drill into a host for agents and source health. A mailbox outage says nothing about a running job.
+- **Messages** (later) filters selected conversations by workstream, participant and state. Distinguish “Needs me”, “Waiting for agent”, “Reply available” and “Delivery unknown”. Show the original source and last check. Follow [non-consuming read rules](messaging.md#privacy-and-display). No send button in the first view.
+- **Infrastructure** (later) groups observations by host. Show Orca reachability, Archon runs and holds, and messaging connectivity separately. Drill into a host for agents and source health. A mailbox outage says nothing about a running job.
 
 ## Phone first
 
@@ -36,6 +37,7 @@ Keep the same identifiers and ordering. Select a row to inspect evidence without
 | Navigation | Filtered list | Selected detail |
 |---|---|---|
 | Today | Waiting for you · 1 known | Q-17 rev 2 · full question |
+| Projects | Kodeverket · Lead | Evidence and source history |
 | Workstreams | Product exploration | Related conversation |
 | Messages | Review question · reply available | Original thread and participants |
 | Infrastructure | yoga · run status unavailable | Last success and failure reason |

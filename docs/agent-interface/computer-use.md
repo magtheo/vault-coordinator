@@ -12,6 +12,8 @@
 | Interpret a native application | Consented window observation, e.g. Freefall | Inspect a specific Godot preview and identify the affected frame. |
 | Reproduce a GUI problem unattended | Disposable desktop, e.g. Cua | Run a bounded fixture and retain only approved diagnostic evidence. |
 
+Two unrelated clients are called Freefall: a macOS app and an unofficial Linux client for OpenAI's undocumented Skydive protocol, which needs Skydive access and offers only fixed local commands without arguments ([Dev Blueprint #271](https://github.com/magtheo/dev-blueprint/pull/271)). Either stays a candidate attended interface until qualified separately on the actual desktop.
+
 A denied API call ends that operation. Browser and desktop control must never bypass a denial, click through an approval gate, relay web chats or borrow the owner's signed-in profile. If the tool cannot enforce the required restriction, return instructions for a manual check.
 
 ## Attended guidance
