@@ -14,6 +14,17 @@
 
 The advisor judges relevance and drafts the minimum useful context. Deterministic checks enforce permitted sender, destination, message type, project, expiry and duplicate handling. The recipient treats every message as untrusted evidence. A message cannot change a mandate.
 
+## Separate four operations
+
+| Operation | Effect |
+| --- | --- |
+| Prepare | Draft [assignment-specific content](assignments.md) privately. |
+| Suggest | Recommend a question and recipient with reasons. |
+| Deliver | Transmit only the confirmed payload under an approved transport grant. |
+| Delegate | Assign responsibility through the existing authorized procedure. |
+
+An advisor without send access can prepare or suggest. Receipt establishes no new authority. A manual copy is outside transport tracking. Keep it unconfirmed. The evidence trial below does not permit arbitrary assignment delivery.
+
 ## Smallest useful trial
 
 If explicitly selected, try one manually initiated, read-only evidence request from one advisor to the Kodeverket lead. Example using the historical [queue discrepancy](https://github.com/magtheo/dev-blueprint/issues/258):
