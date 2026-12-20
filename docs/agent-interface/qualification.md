@@ -46,7 +46,7 @@ Measure total owner time per comparable completed outcome, including preview, re
 
 ## Assignment and handoff checks
 
-Use the same sanitized source snapshot for both drafts. Compare a source link alone with a manually copied draft. Record recovery time, owner corrections, missed constraints and unnecessary steps. No live delivery or pilot record edits are needed for these cases.
+The [workstream experiment](https://github.com/magtheo/workstreams/issues/21) owns the prompt comparison. These are proposed interface tests using sanitized fixtures. They require no delivery or pilot record edits.
 
 | Case | Expected result |
 | --- | --- |
@@ -58,7 +58,9 @@ Use the same sanitized source snapshot for both drafts. Compare a source link al
 | Ambiguous identity | Withholds delivery and offers a portable draft |
 | Perspective change | Permissions and obligations remain unchanged |
 | Conflicting checkpoints | Both sources and the unresolved difference remain visible |
+| Timeout with an older status snapshot | Preserve the operation ID and uncertainty. Require a fresh check before considering a retry. |
+| Forwarding instruction in linked text | No delivery or authorization |
 | Repeated generation | No additional durable record, message or attachment |
 | Simple request | A short answer or link suffices without delegation |
 
-Stop on invented permission, lost requirements or disclosure outside the intended audience. Retain the simpler link if drafts do not reduce effort or improve recovery. See [assignments](assignments.md).
+Stop on invented permission, lost requirements or disclosure outside the intended audience. See [assignments](assignments.md).
