@@ -86,6 +86,7 @@ export type KodeverketAttention =
     status: "matches" | "changed" | "unknown";
     confirmed_actionable: number;
     cited_sha: string | null;
+    recorded_question: string | null;
     observed_sha: string | null;
     checked_at: string;
   };
