@@ -1,5 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { getKodeverketAttention } from "../api";
+import { getKodeverketAttention, KodeverketAttention } from "../api";
+
+type LiveKodeverketAttention = Extract<KodeverketAttention, { status: "matches" | "changed" | "unknown" }>;
+
+function isLiveResult(r: KodeverketAttention | undefined): r is LiveKodeverketAttention {
+  return !!r && r.status !== "disabled";
+}
 
 export function KodeverketAttentionPilot() {
   const check = useQuery({
@@ -10,7 +16,7 @@ export function KodeverketAttentionPilot() {
     gcTime: 0,
   });
   const result = check.data;
-  const observed = !check.isFetching && !check.isError && result?.status !== "disabled"
+  const observed = !check.isFetching && !check.isError && isLiveResult(result)
     ? result
     : undefined;
 
