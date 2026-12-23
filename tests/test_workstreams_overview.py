@@ -315,3 +315,47 @@ class EndpointTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FixtureModeTests(unittest.TestCase):
+    """The contract's first environment: the fixture/local preview projects
+    the sanitized document offline — no credential, no live read."""
+
+    def setUp(self):
+        self.fx = load_fixture()
+        self.fixture_path = str(FIXTURE)
+
+    def test_fixture_mode_projects_the_sanitized_document(self):
+        from src.workstreams_overview import WorkstreamsOverviewReader
+
+        reader = WorkstreamsOverviewReader(
+            repo="magtheo/workstreams", issue_number=12,
+            token=None, node_path="/usr/bin/node", fixture_path=self.fixture_path,
+        )
+        snapshot = reader.read()
+        self.assertEqual(snapshot.coverage, "complete")
+        self.assertIn("fixture", snapshot.reason)
+        self.assertEqual(snapshot.projection["title"],
+                         "kodeverket — the teaching platform workstream")
+        self.assertEqual(len(snapshot.projection["openAsks"]), 0)
+
+    def test_fixture_mode_is_labelled_in_the_snapshot(self):
+        from src.workstreams_overview import WorkstreamsOverviewReader
+
+        reader = WorkstreamsOverviewReader(
+            repo="magtheo/workstreams", issue_number=12,
+            token=None, node_path="/usr/bin/node", fixture_path=self.fixture_path,
+        )
+        snapshot = reader.read()
+        self.assertIn("fixture", snapshot.reason)
+        self.assertIn("not live GitHub data", snapshot.reason)
+
+    def test_fixture_mode_unreadable_refuses(self):
+        from src.workstreams_overview import WorkstreamsOverviewReader
+
+        reader = WorkstreamsOverviewReader(
+            repo="magtheo/workstreams", issue_number=12,
+            token=None, node_path="/usr/bin/node", fixture_path="/nonexistent/fixture.json",
+        )
+        with self.assertRaises(ValueError):
+            reader.read()

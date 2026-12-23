@@ -75,6 +75,7 @@ async def workstreams_overview(
         issue_number=cfg.issue_number,
         token=cfg.github_token,
         node_path=cfg.node_path,
+        fixture_path=cfg.fixture_path or None,
     )
     snapshot = await read_overview_async(reader)
     return snapshot.to_dict()

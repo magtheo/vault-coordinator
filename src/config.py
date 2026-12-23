@@ -219,6 +219,11 @@ class WorkstreamsOverviewProject(BaseModel):
     issue_number: int              # the canonical workstream issue (e.g. 12)
     github_token: str = ""         # empty → reads fail closed (unauthenticated upstream)
     node_path: str = "/usr/bin/node"
+    # Fixture/local-preview mode (the contract's first environment): when set,
+    # the reader projects this sanitized fixture document instead of fetching
+    # from GitHub — no credential, no live private-source read. Live reads
+    # are a later, separately authorized environment.
+    fixture_path: str = ""
 
 
 class WorkstreamsOverviewConfig(BaseModel):

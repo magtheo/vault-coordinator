@@ -97,12 +97,17 @@ class WorkstreamsOverviewReader:
         token: str | None,
         node_path: str,
         base_url: str = "https://api.github.com",
+        fixture_path: str | None = None,
     ):
         self.repo = repo
         self.issue_number = issue_number
         self.token = token or ""
         self.node_path = node_path
         self.base_url = base_url.rstrip("/")
+        # Fixture/local-preview mode (the contract's first environment): a
+        # sanitized document is projected offline — no credential, no live
+        # private-source read. The snapshot reason is labelled fixture.
+        self.fixture_path = fixture_path or None
 
     # --- upstream reads (bounded, request-scoped) -------------------------
 
@@ -125,11 +130,27 @@ class WorkstreamsOverviewReader:
                 return resp.status_code, None, resp
         return resp.status_code, None, resp
 
+    def load_fixture(self) -> tuple[dict[str, Any], list[dict[str, Any]], str | None]:
+        path = Path(self.fixture_path or "")
+        try:
+            document = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as err:
+            raise ValueError(f"fixture unreadable: {err}") from err
+        issue = document.get("issue")
+        comments = document.get("comments")
+        if not isinstance(issue, dict) or not isinstance(comments, list):
+            raise ValueError("fixture document must carry issue and comments")
+        return issue, comments, "fixture preview: sanitized offline document (not live GitHub data)"
+
     def fetch_issue_and_comments(
         self,
     ) -> tuple[dict[str, Any] | None, list[dict[str, Any]] | None, str | None]:
         """Returns (issue, comments, error). comments is None when the read
-        is incomplete; [] when the source genuinely has none."""
+        is incomplete; [] when the source genuinely has none. In fixture mode
+        the sanitized document is returned and labelled in the reason."""
+        if self.fixture_path:
+            issue, comments, label = self.load_fixture()
+            return issue, comments, label
         deadline = time.monotonic() + OVERALL_DEADLINE_SECONDS
         issue: dict[str, Any] | None = None
         comments: list[dict[str, Any]] = []
