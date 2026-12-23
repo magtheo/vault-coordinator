@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Task } from "../types";
 import { getToday, getTasks } from "../api";
+import { KodeverketAttentionPilot } from "./KodeverketAttentionPilot";
 import { CaptureBox, lastUsedLabelIds } from "./CaptureBox";
 import { useCompleteWithUndo, UndoBanner } from "./CompleteWithUndo";
 
@@ -77,6 +78,9 @@ export function TodaySchedule({ onSelectTask, onToast }: Props) {
         <button className="sync-btn" onClick={refresh}>↻</button>
       </div>
 
+      {new URLSearchParams(window.location.search).get("pilot") === "kodeverket" && (
+        <KodeverketAttentionPilot />
+      )}
       <CaptureBox onToast={onToast} defaultLabelIds={defaults} />
 
       {loading && <div className="loading">Loading…</div>}
