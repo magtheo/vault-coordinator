@@ -1,8 +1,18 @@
 # Agent interface in Vault Coordinator
 
-Design proposal · Updated 20 December 2026 · Only the separate [Q-54 read-only draft](https://github.com/magtheo/dev-blueprint/issues/264#issuecomment-7885755024) has implementation scope.
+Design proposal · Updated 23 December 2026 · Only the separate [Q-54 read-only draft](https://github.com/magtheo/dev-blueprint/issues/264#issuecomment-7885755024) has implementation scope.
 
 Theo should be able to open the coordinator on a phone during a break, identify any decision that genuinely needs him, and return to the right conversation or engineering record within a minute. At a desk he should be able to check the evidence behind the same answer. An advisor should eventually be able to ask the same questions within its own permissions.
+
+## Workstream-first operation
+
+The owner should normally enter a continuing collaboration through its workstream, then open the right lead, builder or advisor and the owning engineering record. Today is the interruption/decision inbox; Workstreams is the continuity workspace; Projects remains the engineering map. Orca remains the place where local agents actually work. GitHub and the existing Dev Blueprint procedures remain the source of truth. An ordinary issue or run does not need a workstream.
+
+The desired experience is to start or resume a meaningful line of work once, recover its intention and collaborators regardless of chat or host, discuss a choice in a suitable agent conversation, and return to the owning record to authorize or review the outcome. Acknowledging an observation does not resolve a request. Agents may eventually use the same scoped read model, propose a handoff or guide the owner through the interface; execution and delivery remain independently qualified.
+
+Use the [working-pattern proposal](https://github.com/magtheo/workstreams/pull/7) to choose the lightest useful organization: investigation, individual delivery, coordinated team or autonomous batch under an existing mandate. These are optional ways to organize collaboration, not new roles, fields or execution grants.
+
+Start with [Cockpit v0 — Operational visibility](build.md#cockpit-v0--operational-visibility): one Kodeverket collaboration, one read view, existing conversations and evidence links. It must reduce owner coordination minutes per useful product outcome. No new orchestration layer, parallel backlog or implementation prerequisite for ordinary product work.
 
 ## The decisions this interface supports
 

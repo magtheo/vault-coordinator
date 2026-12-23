@@ -12,9 +12,37 @@ Start with the existing navigation: Today and Projects, plus Workstreams. Keep e
 - **Messages** (later) filters selected conversations by workstream, participant and state. Distinguish “Needs me”, “Waiting for agent”, “Reply available” and “Delivery unknown”. Show the original source and last check. Follow [non-consuming read rules](messaging.md#privacy-and-display). No send button in the first view.
 - **Infrastructure** (later) groups observations by host. Show Orca reachability, Archon runs and holds, and messaging connectivity separately. Drill into a host for agents and source health. A mailbox outage says nothing about a running job.
 
+## Workstream-centered journeys
+
+The following describes the target experience. The first slice supports inspection, resume navigation and direct source links only. Actions in later columns use existing tools/procedures outside the dashboard until separately authorized and qualified.
+
+| User intention | Cockpit v0 | Later experience, subject to evidence and separate scope |
+| --- | --- | --- |
+| Start a new line of work | Open the existing Workstreams registration instructions; no creation in this view. | Choose an optional working pattern, prepare a workstream definition and attach/start a suitable agent after explicit owner initiation. |
+| Resume a collaboration | Open Workstreams, select its code, read intention, last accepted checkpoint, resume and sources; reopen the exact recorded chat or copy the locator. | Supply current context to an eligible new or existing session through a qualified launch/resume path. |
+| Direct or supervise work | See referenced lead, attached collaborators, engineering links, unknown or explicitly observed state. Use the current lead/Orca conversation to give direction. | Draft a scoped assignment or handoff with exact recipient, evidence, authority and preview; send only over a qualified route. |
+| Discuss a choice | Read the originating request and open the recorded advisor conversation without forwarding anything. | “Ask about this” in the selected context; private exploration remains private until a separate reviewed handoff. |
+| Review or decide | From Today, open the authoritative ask or candidate revision; decide in the existing owner procedure. Refresh on return, never dismiss by viewing. | A narrow verified action only if its command enforces the same authority and stale-state checks. |
+| Close or move on | Read the outcome and resume/remaining questions; follow the issue or existing workstream management instructions. | Propose closure when the intention has been achieved; only the owner changes lifecycle. |
+
+Primary navigation uses **Today · Workstreams · Projects** alongside the existing personal features. A Workstreams list/detail is the working surface; it is not an issue board. Desktop can show list and detail side by side. Phone uses a list followed by a detail page with a reliable back path. The existing Projects view is not replaced.
+
+### Workstream detail ordering
+
+| Section | First useful content |
+| --- | --- |
+| Intention | Owner-authored objective, stable workstream code, lifecycle and canonical source link. |
+| Needs you | Actual independent unresolved Ask records from the accepted projection; engineering requests link to their authoritative home. Neither a label nor a mention counts. |
+| Continue | Full most recent accepted Resume per attached session, checkpoint timestamp and source; identify conflicting or missing accounts. |
+| People and agents | Persistent collaborator references (including lead if explicitly recorded), attached sessions and detached history separated. No inference of a primary contact from activity or author name. |
+| Linked work and outcomes | Explicit safe links to project areas, issues, PRs and material findings/decisions from accepted checkpoints, with provenance and freshness. Labels on dated checkpoints are not live engineering verdicts. |
+| Source health | What was read, latest attempt, last success if known, and unavailable runtime or queue coverage. A running health endpoint does not establish launcher integrity. Do not infer that work is safe to continue. |
+
+For the coordinated-team pattern, the owner contacts the existing lead for contracts, allocation, reviews and integration; named builders remain responsible for their distinct scopes. The detail uses links to the relevant authority records rather than inventing a workstream-level chain of command. For a solo advisor investigation, the same surface can be just one conversation and a resume point.
+
 ## Phone first
 
-Reuse Today as the entry point. Keep calendar and personal tasks available. The engineering section starts with the decision and its coverage. No charts, agent roster or machine statistics above the first request.
+Reuse Today as the interruption entry point; Workstreams is the usual entry point for continuing an intention. Keep calendar and personal tasks available. The engineering section starts with the decision and its coverage. No charts, agent roster or machine statistics above the first request.
 
 Without a [qualified queue source](build.md), replace the first two rows with “Queue coverage unavailable · Open lead checkpoint”. Keep known advisor questions in their own section. Never display zero for unread decisions. The example below assumes a structured queue fixture.
 
@@ -61,7 +89,7 @@ Test leaving the PWA for a signed-out browser, a private link denied on a second
 
 ## Prepare handoff
 
-Future interaction from a workstream detail page, separate from the read-only pilot. Accept a conversational request such as “Prepare an independent review of the dashboard” and show editable suggestions. Keep a simple question and link compact.
+Future interaction (outside Cockpit v0) from a workstream detail page, separate from the read-only pilot. Accept a conversational request such as “Prepare an independent review of the dashboard” and show editable suggestions. Keep a simple question and link compact.
 
 | Field | Example |
 | --- | --- |

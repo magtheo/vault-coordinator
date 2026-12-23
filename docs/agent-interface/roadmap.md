@@ -2,6 +2,20 @@
 
 [Proposal](vision.md) · 19 December 2026 · This is a review aid. Record the actual disposition in the existing [Idea 40](https://github.com/magtheo/dev-blueprint/blob/main/ideas/40-a-lean-overview-page.md) and roadmap process through [#264](https://github.com/magtheo/dev-blueprint/issues/264).
 
+## Workstream-first delivery path (proposed, 23 December)
+
+The owner-facing path is separate from the external-messaging M0–M4 numbering and from Trial 10/11. [#264](https://github.com/magtheo/dev-blueprint/issues/264) remains the investment authority. No implementation beyond Q-54 is authorized by this design.
+
+| Increment | Outcome | Gate before going further |
+| --- | --- | --- |
+| Current Q-54 pilot | Finish the separately scoped card and its owner review ([#4](https://github.com/magtheo/vault-coordinator/pull/4)). | Preserve narrow authority and live-test/phone evidence. |
+| Cockpit v0 — Operational visibility | [Bounded implementation contract](build.md#cockpit-v0--operational-visibility): Today and one Kodeverket workstream, real resume point and authoritative links, read-only. | Compare owner time and correctness against direct GitHub/Orca navigation. No extra reporting or ongoing setup burden. |
+| Portable operation | Only if v0 pays off, add one other project or workstream, then optional qualified runtime observation and agent read access. | Prove portability and separation of independent hosts; no assumed session identity or remote execution. |
+| Deliberate collaboration | Only for measured manual friction, prepare an assignment/registration/continuation through existing owner procedures and test one qualified manual handoff. | Separate choice to allow a command or send, verify effect and rollback. |
+| Selective automation | Independent scoped routing/launch/agent interaction trials where evidence justifies them. | Existing project admission and authority, never dependent on a live dashboard. |
+
+Use the system for real product work throughout; this path is not a delivery gate. Cut features that fail the owner-time test. Workstream patterns are defined as proposals in [Workstreams #7](https://github.com/magtheo/workstreams/pull/7), not here.
+
 ## Conditional milestones for messaging outside Orca
 
 These milestones concern a hub for participants outside Orca ([messaging](messaging.md)). Native automatic routing between each project's lead and its Orca advisor is proposed separately in [Dev Blueprint #264](https://github.com/magtheo/dev-blueprint/issues/264). It does not wait for M0–M4 and uses none of their infrastructure.
@@ -37,6 +51,8 @@ For each interruption record project, question, elapsed time, sources opened, co
 Neither experiment depends on building the other. A high proportion of owner judgment is a reason to preserve the conversation. No choice blocks product work.
 
 ## If the read view is selected
+
+The [Cockpit v0 contract](build.md#cockpit-v0--operational-visibility) is the proposed first slice. The broader inputs below are conditional follow-ons, not v0 requirements.
 
 1. Use captured fixtures first. Show the Kodeverket checkpoint link, explicit workstream links and coverage in [Today](experience.md). At scoping, name the [qualified queue source](build.md) or choose link-only coverage. Test a structured example separately. Only compare a live request end to end after verifying that source.
 2. Add the minimum project and area context, relevant roles, GitHub signals, existing allowed watch reads and verified navigation. Mark every unavailable source. No runtime discovery is required for a link-only prototype.
