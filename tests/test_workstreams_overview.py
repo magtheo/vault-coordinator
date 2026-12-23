@@ -150,18 +150,25 @@ class WrapperTests(unittest.TestCase):
                 self.calls = 0
 
             def get(self, client, url):
-                self.calls += 1
+                # Deterministic pagination keyed off the requested page, not
+                # a call counter: page 1 = 100 comments (a full page), any
+                # later comments page = refused.
+                if "/comments" in url:
+                    import re as _re
+                    m = _re.search(r"[?&]page=(\d+)", url)
+                    page = int(m.group(1)) if m else 1
+                    if page == 1:
+                        page_data = [
+                            {"id": 5000 + i, "created_at": "2026-12-01T00:00:00Z",
+                             "updated_at": None, "user": {"login": "magtheo"},
+                             "body": ("## checkpoint:\nSession: `s%d`\nPlatform: Fixture\n"
+                                      "Resume: step %d" % (i, i))}
+                            for i in range(100)
+                        ]
+                        return 200, page_data, None
+                    return 500, None, None
                 if url.endswith(f"/issues/{fx['issue']['number']}"):
                     return 200, fx["issue"], None
-                if "/comments" in url and self.calls == 2:
-                    page = [
-                        {"id": 5000 + i, "created_at": "2026-12-01T00:00:00Z",
-                         "updated_at": None, "user": {"login": "magtheo"},
-                         "body": ("## checkpoint:\nSession: `s%d`\nPlatform: Fixture\n"
-                                  "Resume: step %d" % (i, i))}
-                        for i in range(100)
-                    ]
-                    return 200, page, None
                 return 500, None, None
 
         reader = WorkstreamsOverviewReader(
@@ -176,6 +183,49 @@ class WrapperTests(unittest.TestCase):
         self.assertIn("comments page 2 read failed", snapshot.reason)
         self.assertTrue(snapshot.projection, "partial with data in hand must still project")
         self.assertGreaterEqual(len(snapshot.projection.get("sessions", [])), 100)
+        snapshot = reader.read()
+        self.assertEqual(snapshot.coverage, "partial")
+        self.assertIn("comments page 2 read failed", snapshot.reason)
+        self.assertTrue(snapshot.projection, "partial with data in hand must still project")
+        self.assertGreaterEqual(len(snapshot.projection.get("sessions", [])), 100)
+
+    def test_p3_mid_read_change_is_detected_and_counts_withheld(self):
+        """The source changed during the comment walk: coverage is labelled
+        incomplete and confirmed counts are withheld (the contract forbids
+        serving coverage-complete counts on an unverified read)."""
+        from src.workstreams_overview import WorkstreamsOverviewReader
+
+        fx = load_fixture()
+        moved = dict(fx["issue"])
+        moved["updated_at"] = "2026-12-22T23:59:59Z"
+        original = dict(fx["issue"])
+
+        class ChangedMidRead:
+            """The first issue GET returns the original; every later issue
+            GET (the mid-read recheck) returns the moved document."""
+
+            def __init__(self):
+                self.issue_reads = 0
+
+            def get(self, client, url):
+                if "/issues/" in url and "/comments" not in url:
+                    self.issue_reads += 1
+                    return 200, (original if self.issue_reads == 1 else moved), None
+                if "/comments" in url:
+                    return 200, [], None
+                return 500, None, None
+
+        reader = WorkstreamsOverviewReader(
+            repo="magtheo/workstreams",
+            issue_number=fx["issue"]["number"],
+            token="t",
+            node_path=os.environ.get("TRIAL11_NODE", "/usr/bin/node"),
+        )
+        reader._get = ChangedMidRead().get  # noqa: SLF001 — the test seam
+        snapshot = reader.read()
+        self.assertEqual(snapshot.coverage, "incomplete")
+        self.assertIn("source changed during read", snapshot.reason)
+        self.assertNotEqual(snapshot.coverage, "complete")
 
     def test_p3_malformed_wrapper_output_is_refused(self):
         """The output validator refuses anything that is not a schema-1,

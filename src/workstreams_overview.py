@@ -144,17 +144,19 @@ class WorkstreamsOverviewReader:
 
     def fetch_issue_and_comments(
         self,
-    ) -> tuple[dict[str, Any] | None, list[dict[str, Any]] | None, str | None]:
-        """Returns (issue, comments, error). comments is None when the read
-        is incomplete; [] when the source genuinely has none. In fixture mode
-        the sanitized document is returned and labelled in the reason."""
+    ) -> tuple[dict[str, Any] | None, list[dict[str, Any]] | None, str | None, bool]:
+        """Returns (issue, comments, partial_reason, changed). comments is
+        None when the read is incomplete; [] when the source genuinely has
+        none. In fixture mode the sanitized document is returned and labelled
+        in the reason; changed is always False there (no live source)."""
         if self.fixture_path:
             issue, comments, label = self.load_fixture()
-            return issue, comments, label
+            return issue, comments, label, False
         deadline = time.monotonic() + OVERALL_DEADLINE_SECONDS
         issue: dict[str, Any] | None = None
         comments: list[dict[str, Any]] = []
         partial_reason: str | None = None
+        changed = False
         with httpx.Client(base_url=self.base_url) as client:
             code, data, resp = self._get(client, f"/repos/{self.repo}/issues/{self.issue_number}")
             if code == 404:
@@ -187,13 +189,36 @@ class WorkstreamsOverviewReader:
                     f"comment bound reached ({COMMENT_PAGES_MAX} pages × "
                     f"{COMMENTS_PER_PAGE}) without proving completeness"
                 )
+            # Mid-read change detection (P3): the source must not have moved
+            # while the comments were walked. One bounded re-read; a moved
+            # issue — or a recheck that cannot verify — withholds confirmed
+            # counts (the contract: an unverifiable read is not a confirmed
+            # one).
+            if issue is not None and not partial_reason:
+                if time.monotonic() > deadline:
+                    changed = True
+                    partial_reason = "overall time budget reached before the mid-read recheck"
+                else:
+                    code, reread, resp = self._get(
+                        client, f"/repos/{self.repo}/issues/{self.issue_number}")
+                    if code == 200 and isinstance(reread, dict):
+                        if reread.get("updated_at") != issue.get("updated_at"):
+                            changed = True
+                            partial_reason = (
+                                "source changed during read (issue.updated_at moved); "
+                                "confirmed counts withheld"
+                            )
+                    else:
+                        changed = True
+                        partial_reason = f"mid-read recheck failed (HTTP {code})"
         if issue is None:
-            return None, None, partial_reason or "upstream: issue read failed"
+            return None, None, partial_reason or "upstream: issue read failed", changed
         if partial_reason:
-            # partial: keep every comment read so far — the projection is
-            # computed over partial data and labelled partial, never empty.
-            return issue, comments, partial_reason
-        return issue, comments, None
+            # partial/incomplete: keep every comment read so far — the
+            # projection is computed over the data read so far and labelled
+            # partial or incomplete, never empty, never silently confirmed.
+            return issue, comments, partial_reason, changed
+        return issue, comments, None, changed
 
     # --- projector invocation (fixed executable, bounded, validated) ------
 
@@ -246,11 +271,11 @@ class WorkstreamsOverviewReader:
     def read(self) -> Snapshot:
         snapshot = Snapshot(project=self._project_name(), fetched_at=_now())
         try:
-            issue, comments, error = self.fetch_issue_and_comments()
+            issue, comments, error, changed = self.fetch_issue_and_comments()
         except httpx.TimeoutException:
-            error = "upstream: read timed out"
+            error, changed = "upstream: read timed out", False
         except httpx.HTTPError as err:
-            error = f"upstream: {err.__class__.__name__}"
+            error, changed = f"upstream: {err.__class__.__name__}", False
         if issue is None:
             snapshot.reason = error or "upstream: read failed"
             return snapshot
@@ -269,9 +294,18 @@ class WorkstreamsOverviewReader:
         if self.fixture_path:
             snapshot.coverage = "complete"
             snapshot.reason = error or "fixture preview"
+        elif changed:
+            # the source moved mid-read or the walk could not be re-verified:
+            # confirmed counts are withheld (the contract: an unverifiable
+            # read is never a confirmed one).
+            snapshot.coverage = "incomplete"
+            snapshot.reason = error or "source changed during read"
+        elif error:
+            snapshot.coverage = "partial"
+            snapshot.reason = error
         else:
-            snapshot.coverage = "complete" if not error else "partial"
-            snapshot.reason = error or ""
+            snapshot.coverage = "complete"
+            snapshot.reason = ""
         return snapshot
 
     def _project_name(self) -> str:
