@@ -8,6 +8,7 @@ import { MachinesView } from "./components/MachinesView";
 import { ProjectsView } from "./components/ProjectsView";
 import { CalendarView } from "./components/CalendarView";
 import { getTasks, getToday, getMachines, getProjectsOverview, getLabels } from "./api";
+import { WorkstreamsPanel } from "./components/WorkstreamsPanel";
 
 export default function App() {
   const [view, setView] = useState<View>("today");
@@ -54,6 +55,17 @@ export default function App() {
     queryFn: getMachines,
     refetchInterval: 60_000,
   });
+  const capabilitiesQuery = useQuery({
+    queryKey: ["capabilities"],
+    queryFn: async () => {
+      const resp = await fetch("/v1/capabilities", {
+        headers: { Authorization: `Bearer ${localStorage.getItem("vault_token") ?? ""}` },
+      });
+      if (!resp.ok) throw new Error("capabilities unavailable");
+      return (await resp.json()) as { features: Record<string, boolean> };
+    },
+    staleTime: 300_000,
+  });
   const fleetOk = (machinesQuery.data?.machines ?? []).every((m) => m.reachable);
 
   return (
@@ -71,10 +83,27 @@ export default function App() {
       </header>
 
       {view === "today" && (
-        <TodaySchedule
-          onSelectTask={setSelectedTask}
-          onToast={handleToast}
-        />
+        <>
+          <TodaySchedule
+            onSelectTask={setSelectedTask}
+            onToast={handleToast}
+          />
+          {capabilitiesQuery.data?.features.workstreams_overview && (
+            <section className="ws-today-section">
+              <h3>Workstreams</h3>
+              <WorkstreamsPanel compact />
+              <p className="ws-today-links">
+                <a
+                  href="https://github.com/magtheo/dev-blueprint/blob/state/checkpoints/kodeverket.md"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Checkpoint (source of record)
+                </a>
+              </p>
+            </section>
+          )}
+        </>
       )}
 
       {view === "tasks" && (

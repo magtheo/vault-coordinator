@@ -1,5 +1,32 @@
 // ─── Types matching coordinator enriched API responses ─────────────────
 
+export interface WorkstreamsOverview {
+  schema: number;
+  project: string;
+  coverage: "complete" | "partial" | "unavailable";
+  reason: string;
+  fetched_at: string;
+  projector: { repo: string; commit: string; path: string };
+  projection: {
+    issueUrl: string;
+    title: string;
+    intention: string | null;
+    status: string;
+    collaborators: Array<{ name: string; url: string; purpose?: string }>;
+    collaboratorWarnings?: unknown[];
+    sessions: Array<Record<string, unknown>>;
+    history?: unknown[];
+    questions: Array<{ url: string; text: string; answers: unknown[]; resolvedBy?: unknown }>;
+    openAsks: Array<Record<string, unknown>>;
+    warnings: Array<{ id?: number; url?: string; message: string }>;
+    ignored?: number;
+    valid?: number;
+    asOf?: string;
+    waitingLabel?: boolean;
+  };
+  engineering_queue: { coverage: string; text: string; link: string };
+}
+
 export interface Capabilities {
   edit: boolean;
   complete: boolean;

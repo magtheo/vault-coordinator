@@ -12,7 +12,7 @@ from pathlib import Path
 
 from src.config import load_config
 from src.database import init_database
-from src.routers import health, machines, projects_overview, schedule, sync, tasks
+from src.routers import health, machines, projects_overview, schedule, sync, tasks, workstreams
 from src.routers import v1 as v1_router
 from src.routers import events as events_router
 from src.routers import agents as agents_router
@@ -136,6 +136,20 @@ async def lifespan(app: FastAPI):
             from src.agents.watcher import start_watcher
 
             start_watcher(app)
+
+    # Cockpit v0 (trial 11): the workstreams overview read model.
+    # Disabled by default: without config the endpoint answers 501.
+    from src.routers import workstreams as workstreams_router
+
+    ws_cfg = getattr(config, "workstreams_overview", None)
+    if ws_cfg is not None and ws_cfg.enabled and ws_cfg.projects:
+        workstreams_router.configure(ws_cfg.projects)
+        app.include_router(workstreams_router.router, prefix="/v1", tags=["workstreams"])
+        _v1.FEATURES["workstreams_overview"] = True
+        logging.getLogger("vault").info(
+            "Workstreams overview enabled: projects=%s",
+            sorted(ws_cfg.projects),
+        )
 
     logging.getLogger("vault").info(
         "Restored %d reminders, reconciled %d orphaned schedules, %d ICS sync jobs, %d notes sweeps",

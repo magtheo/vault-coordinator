@@ -206,6 +206,33 @@ class AgentsProjectMapping(BaseModel):
     opencode_directory: str = ""   # absolute path; empty = not bound
 
 
+class WorkstreamsOverviewProject(BaseModel):
+    """One allowlisted project → the canonical Workstreams issue.
+
+    Server-configured only: the client names the project and nothing else.
+    `github_token` is the dedicated server-side read credential scoped to
+    the Workstreams repository (Issues: read; the metadata header GitHub
+    requires) — never a token with broader scope, never in the repository.
+    """
+
+    repo: str                      # e.g. "magtheo/workstreams"
+    issue_number: int              # the canonical workstream issue (e.g. 12)
+    github_token: str = ""         # empty → reads fail closed (unauthenticated upstream)
+    node_path: str = "/usr/bin/node"
+
+
+class WorkstreamsOverviewConfig(BaseModel):
+    """Cockpit v0 (trial 11): the workstreams overview read model.
+
+    enabled=False keeps GET /v1/workstreams/overview fail-closed (501),
+    exactly like /v1/agents before V-052 flipped its flag. Flipping the
+    flag plus the project mapping is the whole deployment.
+    """
+
+    enabled: bool = False
+    projects: dict[str, WorkstreamsOverviewProject] = {}
+
+
 class AgentsConfig(BaseModel):
     """Phase 8: agent dispatch surface (V-052).
 
@@ -256,6 +283,7 @@ class AppConfig(BaseModel):
     chat: ChatConfig = ChatConfig()
     voice: VoiceConfig = VoiceConfig()
     agents: AgentsConfig = AgentsConfig()
+    workstreams_overview: WorkstreamsOverviewConfig = WorkstreamsOverviewConfig()
     workspaces: WorkspacesConfig = WorkspacesConfig()
     auth_token: str = ""           # bearer token; empty disables auth (dev)
     sync_interval_seconds: int = 300
