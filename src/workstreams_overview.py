@@ -264,8 +264,14 @@ class WorkstreamsOverviewReader:
         # error is set exactly when the read was partial (the issue is in
         # hand, the comment set is not proven complete): partial is never
         # empty — the projection is computed over the data read so far.
-        snapshot.coverage = "complete" if not error else "partial"
-        snapshot.reason = error or ""
+        # Fixture mode is complete by document: the sanitized offline
+        # document is the whole source, labelled in the reason.
+        if self.fixture_path:
+            snapshot.coverage = "complete"
+            snapshot.reason = error or "fixture preview"
+        else:
+            snapshot.coverage = "complete" if not error else "partial"
+            snapshot.reason = error or ""
         return snapshot
 
     def _project_name(self) -> str:
