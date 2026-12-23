@@ -1,0 +1,61 @@
+/*
+ * Scoped ws-* styles — Cockpit v0 (trial 11), WorkstreamsPanel.
+ * 360px-first: single-column flow, no fixed-width panes; enlarged-text
+ * tolerant (rem-based sizes, no fixed heights, overflow-wrap everywhere);
+ * 44px minimum interactive targets; visible keyboard focus.
+ */
+
+.ws-panel,
+.ws-today-section {
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.ws-panel p,
+.ws-panel h4,
+.ws-today-section p,
+.ws-today-section h3 {
+  margin: 0.35rem 0;
+  overflow-wrap: anywhere;
+}
+
+/* Interactive targets: at least 44px tall, inline-flex so links and
+   buttons align with the text baseline. */
+.ws-panel a,
+.ws-panel button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.75rem;
+}
+
+.ws-panel button {
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.ws-panel a:focus-visible,
+.ws-panel button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.ws-warning {
+  color: #8a6d3b;
+}
+
+/* 360 CSS px and below: full-width targets, tighter padding. */
+@media (max-width: 360px) {
+  .ws-panel {
+    padding: 0.25rem;
+  }
+
+  .ws-panel a,
+  .ws-panel button {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
