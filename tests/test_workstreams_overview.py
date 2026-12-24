@@ -444,6 +444,44 @@ class EndpointTests(unittest.TestCase):
         self.assertEqual(resp.json()["project"], "a-fourth-workstream")
 
 
+class StrictRegistryValidationTests(unittest.TestCase):
+    """A misspelled registry field fails loudly at startup instead of
+    silently dropping the linked source (B's addendum, item 5)."""
+
+    def test_project_rejects_misspelled_fields(self):
+        from pydantic import ValidationError
+        from src.config import WorkstreamsOverviewProject
+
+        with self.assertRaises(ValidationError):
+            WorkstreamsOverviewProject(
+                repo="magtheo/workstreams", issue_number=12,
+                engin_queue={"link": "https://x", "label": "L"},  # misspelled
+            )
+
+    def test_feature_config_rejects_misspelled_fields(self):
+        from pydantic import ValidationError
+        from src.config import WorkstreamsOverviewConfig
+
+        with self.assertRaises(ValidationError):
+            WorkstreamsOverviewConfig(enabled=True, home_defaul="workstreams")  # misspelled
+
+    def test_well_formed_entries_still_load(self):
+        from src.config import WorkstreamsOverviewConfig
+
+        cfg = WorkstreamsOverviewConfig(
+            enabled=True, home_default="workstreams",
+            projects={
+                "kodeverket": {
+                    "repo": "magtheo/workstreams", "issue_number": 12,
+                    "fixture_path": "tests/fixtures/workstreams/fixture-kodeverket-12.json",
+                    "engineering_queue": {"link": "https://example.invalid/q", "label": "Lead checkpoint"},
+                },
+            },
+        )
+        eq = cfg.projects["kodeverket"].engineering_queue
+        self.assertEqual(eq.link, "https://example.invalid/q")
+
+
 if __name__ == "__main__":
     unittest.main()
 

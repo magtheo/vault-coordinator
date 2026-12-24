@@ -250,6 +250,59 @@ describe("the addressable conversation query", () => {
   });
 });
 
+describe("a detached locator in the query is ignored (item 6)", () => {
+  it("never auto-selects a detached contact; the default applies without error", async () => {
+    const keys = ["kodeverket", "agent-interface"];
+    const attached = [
+      { session: "https://chat.example/agent-interface/adapter-session", attached: true,
+        metadata: { Platform: "Orca", Workspace: "agent-interface" },
+        latest: { createdAt: "2026-12-02T09:00:00Z", resume: "adapter resume" } },
+      { session: "https://chat.example/agent-interface/review-desk", attached: true,
+        metadata: { Platform: "Claude Web", Workspace: "agent-interface-review" },
+        latest: { createdAt: "2026-12-08T09:00:00Z", resume: "review resume" } },
+    ];
+    const detached = { session: "https://chat.example/agent-interface/cleanup-crew", attached: false,
+                       metadata: { Platform: "Orca", Workspace: "agent-interface-cleanup" },
+                       latest: { createdAt: "2026-12-10T09:00:00Z", resume: "detached resume" },
+                       detachedAt: "2026-12-11T09:00:00Z" };
+    vi.stubGlobal("fetch", vi.fn((url: string) => {
+      const u = String(url);
+      if (u.endsWith("/workstreams")) {
+        return Promise.resolve(Response.json({ projects: keys, home_default: "today", registration_url: "" }));
+      }
+      const key = decodeURIComponent(u.match(/project=([^&]+)/)?.[1] ?? "");
+      if (key !== "agent-interface") return Promise.resolve(new Response(null, { status: 404 }));
+      return Promise.resolve(Response.json({
+        schema: 1, project: key, coverage: "complete", reason: "", fetched_at: "t",
+        projector: { repo: "r", commit: "c", path: "p" },
+        projection: { title: "agent-interface", sessions: [...attached, detached], openAsks: [], questions: [],
+                      warnings: [], collaborators: [], intention: "i", status: "Active",
+                      issueUrl: "https://github.com/magtheo/workstreams/issues/21" },
+        engineering_queue: { coverage: "unavailable", text: "", link: "" },
+      }));
+    }));
+    // the query names the DETACHED conversation — it must be ignored
+    window.history.replaceState(null, "",
+      "/workstreams/agent-interface?conversation=https%3A%2F%2Fchat.example%2Fagent-interface%2Fcleanup-crew");
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <RouterProvider>
+          <WorkstreamsProvider enabled>
+            <Probe />
+          </WorkstreamsProvider>
+        </RouterProvider>
+      </QueryClientProvider>,
+    );
+    await vi.waitFor(() => {
+      // the default applies instead (most recent with questions / most recent attached)
+      expect(document.body.textContent).toContain("chosen:");
+      expect(document.body.textContent).not.toContain("chosen:detached resume");
+    });
+    vi.unstubAllGlobals();
+  });
+});
+
 describe("developer notes are not in the product UI", () => {
   it("the Workstreams list carries no implementation footnote", () => {
     const s = snap();

@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class CoordinatorConfig(BaseModel):
@@ -207,6 +207,11 @@ class AgentsProjectMapping(BaseModel):
 
 
 class WorkstreamsOverviewProject(BaseModel):
+    # Strict registry validation: a misspelled field (for example
+    # "engin_queue") fails loudly at startup instead of silently dropping
+    # the linked source.
+    model_config = ConfigDict(extra="forbid")
+
     """One allowlisted project → the canonical Workstreams issue.
 
     Server-configured only: the client names the project and nothing else.
@@ -237,6 +242,9 @@ class EngineeringQueueLink(BaseModel):
 
 
 class WorkstreamsOverviewConfig(BaseModel):
+    # Strict registry validation (see WorkstreamsOverviewProject).
+    model_config = ConfigDict(extra="forbid")
+
     """Cockpit v0 (trial 11): the workstreams overview read model.
 
     enabled=False keeps GET /v1/workstreams/overview fail-closed (501),
