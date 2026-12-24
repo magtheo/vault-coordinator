@@ -187,11 +187,6 @@ export function WorkstreamsList({ compact }: { compact?: boolean }) {
               </Ext>
             </div>
           )}
-          <p className="muted" style={{ padding: "8px 0 0", margin: 0 }}>
-            One row per collaboration: what it is, the next step, how many
-            questions wait for you. v0 reads one registered workstream; the
-            list keeps this shape when there are more.
-          </p>
         </>
       )}
     </>

@@ -325,7 +325,7 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 6px 10px;
-  min-height: 36px;
+  min-height: 44px;
   background: none;
   cursor: pointer;
   font-family: inherit;
@@ -527,7 +527,7 @@ button.row {
   color: var(--text-dim);
   background: none;
   cursor: pointer;
-  min-height: 32px;
+  min-height: 44px;
   font-family: inherit;
 }
 

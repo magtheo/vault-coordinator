@@ -118,9 +118,20 @@ export function copyText(text: string, onDone: () => void): void {
   void navigator.clipboard?.writeText(text).then(onDone, () => undefined);
 }
 
+/** Initials from WORDS only — punctuation and dashes never contribute
+ * (the workspace title with its em-dash showed "K—" before). */
 export function initialsOf(name: string): string {
-  const parts = name.split(/[-_:\s]+/).filter(Boolean);
-  return (parts.slice(0, 2).map((p) => p[0]).join("") || name.slice(0, 2)).toUpperCase();
+  const words = name
+    .split(/[\s—–\-_:.,;!?()\[\]#]+/)
+    .map((w) => w.replace(/[^\p{L}\p{N}]/gu, ""))
+    .filter((w) => w.length > 0);
+  if (words.length === 0) return name.slice(0, 2).toUpperCase();
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return words
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase();
 }
 
 export type WsData = {

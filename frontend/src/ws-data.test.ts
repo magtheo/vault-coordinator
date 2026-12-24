@@ -121,6 +121,18 @@ describe("deriveWsData", () => {
   });
 });
 
+describe("initialsOf (words only, punctuation never contributes)", () => {
+  it("drops the em-dash phrase from a title and takes word initials", async () => {
+    const { initialsOf } = await import("./ws-data");
+    expect(initialsOf("kodeverket — the teaching platform workstream")).toBe("KT");
+    expect(initialsOf("kodeverket")).toBe("KO");
+    expect(initialsOf("kodeverket-review")).toBe("KR");
+    expect(initialsOf("hermes dual-bot")).toBe("HD");
+    expect(initialsOf("a.b. c")).toBe("AB"); // words a, b — first two words win
+    expect(initialsOf("...")).toBe("..");
+  });
+});
+
 describe("uiState persistence", () => {
   it("list state and section state survive a remount (Back)", async () => {
     const { loadUi, saveUi, sectionOpen, setSectionOpen } = await import("./uiState");

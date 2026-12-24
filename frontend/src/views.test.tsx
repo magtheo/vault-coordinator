@@ -150,6 +150,37 @@ describe("TodayView coverage states", () => {
   });
 });
 
+describe("developer notes are not in the product UI", () => {
+  it("the Workstreams list carries no implementation footnote", () => {
+    const s = snap();
+    ui(
+      <WsContext.Provider value={wsValue(s)}>
+        <WorkstreamsList />
+      </WsContext.Provider>,
+    );
+    const text = document.body.textContent ?? "";
+    expect(text).not.toContain("v0 reads one registered workstream");
+    expect(text).not.toContain("the list keeps this shape");
+  });
+
+  it("Today's personal section is a plain label without meta text", () => {
+    const s = snap();
+    ui(
+      <WsContext.Provider value={wsValue(s)}>
+        <TodayView />
+      </WsContext.Provider>,
+    );
+    const text = document.body.textContent ?? "";
+    expect(text).toContain("Personal");
+    expect(text).not.toContain("existing, unchanged");
+  });
+
+  it("initials come from words (the avatar never shows a dash)", async () => {
+    const { initialsOf } = await import("./ws-data");
+    expect(initialsOf("kodeverket — the teaching platform workstream")).not.toContain("—");
+  });
+});
+
 describe("WorkstreamsList", () => {
   it("unavailable coverage: no badge count and the honest fallback", () => {
     const s = snap({ coverage: "unavailable", reason: "fixture preview: read failed" });

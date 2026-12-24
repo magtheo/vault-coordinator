@@ -225,7 +225,7 @@ export function TodayView() {
 
         <div className="today-personal">
           <div className="sh" style={{ marginTop: 12 }}>
-            Personal <span className="muted" style={{ textTransform: "none", letterSpacing: 0 }}>· existing, unchanged</span>
+            Personal
           </div>
           <div className="card">
             <details

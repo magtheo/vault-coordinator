@@ -164,12 +164,8 @@ export function Workspace({ project }: { project: string }) {
         <BackChevronIcon /> Workstreams
       </button>
       <div className="code">
-        {(ws.title || project).toUpperCase()} {issue ? `· #${issue}` : ""}
-        {ws.status ? (
-          <span className="pill" style={{ marginLeft: 6 }}>
-            {ws.status}
-          </span>
-        ) : null}
+        {issue ? `#${issue}` : ""}
+        {ws.status ? ` · ${ws.status}` : ""}
       </div>
       <h1 className="pt" style={{ padding: "2px 0" }}>{ws.title || project}</h1>
       <div style={{ fontSize: "0.90625rem", marginTop: 2 }}>

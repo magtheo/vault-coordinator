@@ -4,6 +4,7 @@ import type { Task, Label } from "../types";
 import { getTasks } from "../api";
 import { CaptureBox, lastUsedLabelIds } from "./CaptureBox";
 import { useCompleteWithUndo, UndoBanner } from "./CompleteWithUndo";
+import { TasksIcon } from "../icons";
 
 interface Props {
   onSelectTask: (task: Task) => void;
@@ -100,7 +101,7 @@ export function TaskList({ onSelectTask, onToast }: Props) {
   return (
     <div>
       <div className="app-header">
-        <h1>📋 Tasks</h1>
+        <h1 className="page-h"><TasksIcon size={20} /> Tasks</h1>
         <div className="task-count">{filtered.length}</div>
       </div>
 
