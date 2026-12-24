@@ -85,15 +85,15 @@ export default function App() {
 
       {view === "today" && (
         <>
-          <TodaySchedule
-            onSelectTask={setSelectedTask}
-            onToast={handleToast}
-          />
           {capabilitiesQuery.data?.features.workstreams_overview && (
             <section className="ws-today-section">
               <WorkstreamsPanel compact />
             </section>
           )}
+          <TodaySchedule
+            onSelectTask={setSelectedTask}
+            onToast={handleToast}
+          />
         </>
       )}
 

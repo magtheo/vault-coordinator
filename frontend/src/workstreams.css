@@ -224,3 +224,23 @@
     justify-content: flex-start;
   }
 }
+
+/* ── UX fixture round: action affordances ─────────────────────── */
+
+.ws-primary {
+  font-weight: 600;
+  border: 1px solid currentColor;
+}
+
+.ws-secondary {
+  min-height: 36px;
+  font-size: 0.9rem;
+  color: #57606a;
+}
+
+.ws-resume-fallback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}

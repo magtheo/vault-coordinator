@@ -68,14 +68,14 @@ class WrapperTests(unittest.TestCase):
         # the review session referenced-then-attached, planning later detached
         sessions = {s["session"]: s for s in p["sessions"]}
         self.assertIn("orca:dev-server:kodeverket-planning", sessions)
-        self.assertIn("claude:web:kodeverket-review", sessions)
+        self.assertIn("https://chat.example/kodeverket/review-42", sessions)
         planning = sessions["orca:dev-server:kodeverket-planning"]
         self.assertFalse(planning["attached"], "planning session was detached")
-        review = sessions["claude:web:kodeverket-review"]
+        review = sessions["https://chat.example/kodeverket/review-42"]
         self.assertTrue(review["attached"])
-        # latest accepted Resume (the pointer advisory must not swallow it):
-        # the answer checkpoint (1010) is now the latest accepted resume
-        self.assertIn("Merge the staging migration", review["latest"]["resume"])
+        # latest accepted Resume: the newest checkpoint (1012) on the
+        # session, whose locator is an https chat permalink (UX fixture round)
+        self.assertIn("Pricing-model confirmation still open", review["latest"]["resume"])
 
     def test_p1_no_invented_attachment_or_ask_from_noise(self):
         p = self.out["projection"]
@@ -93,8 +93,9 @@ class WrapperTests(unittest.TestCase):
         self.assertIn("malformed", kinds)
         generated_ignored = p["ignored"]
         self.assertGreaterEqual(generated_ignored, 1)
-        # exactly one Ask: the owner pricing question (never a second from noise)
-        self.assertEqual(len(p["questions"]), 1)
+        # three asks total: the answered owner pricing question plus the two
+        # open asks added by the UX fixture round (never a fourth from noise)
+        self.assertEqual(len(p["questions"]), 3)
         ask = p["questions"][0]
         self.assertTrue(ask["text"].endswith("#issuecomment-1005"), ask["text"])
         # ... and it is answered: resolved with one recorded answer
@@ -106,7 +107,11 @@ class WrapperTests(unittest.TestCase):
 
     def test_p2_answer_clears_exactly_the_linked_ask(self):
         p = self.out["projection"]
-        self.assertEqual(len(p["openAsks"]), 0)
+        # the answered ask (1005) is cleared; the two UX-round asks stay open
+        self.assertEqual(len(p["openAsks"]), 2)
+        self.assertEqual(
+            {a["author"] for a in p["openAsks"]}, {"kodeverket-lead", "plan-runner"}
+        )
         ask = p["questions"][0]
         self.assertEqual(len(ask["answers"]), 1)
         self.assertIsNotNone(ask["resolvedBy"])
@@ -382,7 +387,8 @@ class FixtureModeTests(unittest.TestCase):
         self.assertIn("fixture", snapshot.reason)
         self.assertEqual(snapshot.projection["title"],
                          "kodeverket — the teaching platform workstream")
-        self.assertEqual(len(snapshot.projection["openAsks"]), 0)
+        # the fixture carries two open asks (UX fixture round)
+        self.assertEqual(len(snapshot.projection["openAsks"]), 2)
 
     def test_fixture_mode_is_labelled_in_the_snapshot(self):
         from src.workstreams_overview import WorkstreamsOverviewReader

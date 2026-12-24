@@ -1,117 +1,137 @@
 {
-  "issue": {
-    "html_url": "https://github.com/magtheo/workstreams/issues/12",
-    "number": 12,
-    "title": "kodeverket — the teaching platform workstream",
-    "state": "open",
-    "state_reason": null,
-    "labels": [
-      {
-        "name": "paused"
-      }
-    ],
-    "body": "## Intention\n\nTeach Kompakt to deliver one lesson end to end; the owner stays the decision maker.\n\n## Motivation and context\n\nThe pilot that produced the workstream protocol.\n\n## Initial references\n\n- platform-core #481"
+ "issue": {
+  "html_url": "https://github.com/magtheo/workstreams/issues/12",
+  "number": 12,
+  "title": "kodeverket — the teaching platform workstream",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+   {
+    "name": "paused"
+   }
+  ],
+  "body": "## Intention\n\nTeach Kompakt to deliver one lesson end to end; the owner stays the decision maker.\n\n## Motivation and context\n\nThe pilot that produced the workstream protocol.\n\n## Initial references\n\n- platform-core #481"
+ },
+ "comments": [
+  {
+   "id": 1001,
+   "html_url": "https://github.com/magtheo/workstreams/issues/12#issuecomment-1001",
+   "created_at": "2026-11-01T09:00:00Z",
+   "updated_at": "2026-11-01T09:00:00Z",
+   "user": {
+    "login": "magtheo"
+   },
+   "body": "## attach:\nSession: `orca:dev-server:kodeverket-planning`\nPlatform: Orca\nHost: dev-server\nWorkspace: kodeverket\nWorkspace ID: ws-12\nLocation: dev-server:/home/theo/kodeverket\nPurpose: planning and coordination"
   },
-  "comments": [
-    {
-      "id": 1001,
-      "html_url": "https://github.com/magtheo/workstreams/issues/12#issuecomment-1001",
-      "created_at": "2026-11-01T09:00:00Z",
-      "updated_at": "2026-11-01T09:00:00Z",
-      "user": {
-        "login": "magtheo"
-      },
-      "body": "## attach:\nSession: `orca:dev-server:kodeverket-planning`\nPlatform: Orca\nHost: dev-server\nWorkspace: kodeverket\nWorkspace ID: ws-12\nLocation: dev-server:/home/theo/kodeverket\nPurpose: planning and coordination"
-    },
-    {
-      "id": 1002,
-      "html_url": "https://github.com/magtheo/workstreams/issues/12#issuecomment-1002",
-      "created_at": "2026-11-02T10:00:00Z",
-      "updated_at": "2026-11-02T10:00:00Z",
-      "user": {
-        "login": "magtheo"
-      },
-      "body": "## checkpoint:\nSession: `orca:dev-server:kodeverket-planning`\nResume: Schedule the first curriculum review with the teacher; the platform is deployed on dev-server.\nFindings: Curriculum draft reviewed; two lessons ready.\nDecisions: The teacher stays in the loop for every lesson."
-    },
-    {
-      "id": 1003,
-      "html_url": "https://github.com/magtheo/workstreams/issues/12#issuecomment-1003",
-      "created_at": "2026-11-03T11:00:00Z",
-      "updated_at": "2026-11-03T11:00:00Z",
-      "user": {
-        "login": "magtheo"
-      },
-      "body": "## checkpoint:\nSession: `orca:dev-server:kodeverket-planning`\nResume: unchanged from the previous checkpoint\nFindings: nothing new"
-    },
-    {
-      "id": 1004,
-      "html_url": "https://github.com/magtheo/workstreams/issues/12#issuecomment-1004",
-      "created_at": "2026-11-04T12:00:00Z",
-      "updated_at": "2026-11-04T12:00:00Z",
-      "user": {
-        "login": "magtheo"
-      },
-      "body": "## checkpoint:\nSession: `claude:web:kodeverket-review`\nPlatform: Claude Web\nEnvironment: browser\nWorkspace: kodeverket-review\nResume: Review the materialized view migration on staging before the teacher demo."
-    },
-    {
-      "id": 1005,
-      "html_url": "https://github.com/magtheo/workstreams/issues/12#issuecomment-1005",
-      "created_at": "2026-11-05T13:00:00Z",
-      "updated_at": "2026-11-05T13:00:00Z",
-      "user": {
-        "login": "magtheo"
-      },
-      "body": "## checkpoint:\nSession: `claude:web:kodeverket-review`\nPlatform: Claude Web\nEnvironment: browser\nWorkspace: kodeverket-review\nResume: Ship the migration; report back with the staging URL.\nAsk: https://github.com/magtheo/workstreams/issues/12#issuecomment-1005\nDecisions: The owner must confirm the pricing model before launch."
-    },
-    {
-      "id": 1006,
-      "html_url": "https://github.com/magtheo/workstreams/issues/12#issuecomment-1006",
-      "created_at": "2026-11-06T14:00:00Z",
-      "updated_at": "2026-11-06T14:00:00Z",
-      "user": {
-        "login": "magtheo"
-      },
-      "body": "🤖 *Generated overview* — this comment is maintained by automation and is never an input event.\n\n<!-- workstream-overview:v1 -->\n## Workstream overview\n(stale generated content)"
-    },
-    {
-      "id": 1007,
-      "html_url": "https://github.com/magtheo/workstreams/issues/12#issuecomment-1007",
-      "created_at": "2026-11-07T15:00:00Z",
-      "updated_at": "2026-11-07T15:00:00Z",
-      "user": {
-        "login": "magtheo"
-      },
-      "body": "## checkpoint:\nSession: `legacy-session-without-attachment`\nResume: This legacy checkpoint references a session that was never attached."
-    },
-    {
-      "id": 1008,
-      "html_url": "https://github.com/magtheo/workstreams/issues/12#issuecomment-1008",
-      "created_at": "2026-11-08T16:00:00Z",
-      "updated_at": "2026-11-08T16:00:00Z",
-      "user": {
-        "login": "magtheo"
-      },
-      "body": "## checkpoint:\nSession: `broken session name`\nResume: This malformed checkpoint has a Session field that is not one inline-code identifier."
-    },
-    {
-      "id": 1009,
-      "html_url": "https://github.com/magtheo/workstreams/issues/12#issuecomment-1009",
-      "created_at": "2026-11-09T17:00:00Z",
-      "updated_at": "2026-11-09T17:00:00Z",
-      "user": {
-        "login": "magtheo"
-      },
-      "body": "## detach:\nSession: `orca:dev-server:kodeverket-planning`\nReason: The school term ended; the workstream pauses until the next term."
-    },
-    {
-      "id": 1010,
-      "html_url": "https://github.com/magtheo/workstreams/issues/12#issuecomment-1010",
-      "created_at": "2026-11-10T09:00:00Z",
-      "updated_at": "2026-11-10T09:00:00Z",
-      "user": {
-        "login": "magtheo"
-      },
-      "body": "## checkpoint:\nSession: `claude:web:kodeverket-review`\nPlatform: Claude Web\nEnvironment: browser\nWorkspace: kodeverket-review\nResume: Merge the staging migration; publish the pricing page.\nAnswers: https://github.com/magtheo/workstreams/issues/12#issuecomment-1005\nDecisions: Pricing stays manual until volume justifies automation; launch without the pricing page."
-    }
-  ]
+  {
+   "id": 1002,
+   "html_url": "https://github.com/magtheo/workstreams/issues/12#issuecomment-1002",
+   "created_at": "2026-11-02T10:00:00Z",
+   "updated_at": "2026-11-02T10:00:00Z",
+   "user": {
+    "login": "magtheo"
+   },
+   "body": "## checkpoint:\nSession: `orca:dev-server:kodeverket-planning`\nResume: Schedule the first curriculum review with the teacher; the platform is deployed on dev-server.\nFindings: Curriculum draft reviewed; two lessons ready.\nDecisions: The teacher stays in the loop for every lesson."
+  },
+  {
+   "id": 1003,
+   "html_url": "https://github.com/magtheo/workstreams/issues/12#issuecomment-1003",
+   "created_at": "2026-11-03T11:00:00Z",
+   "updated_at": "2026-11-03T11:00:00Z",
+   "user": {
+    "login": "magtheo"
+   },
+   "body": "## checkpoint:\nSession: `orca:dev-server:kodeverket-planning`\nResume: unchanged from the previous checkpoint\nFindings: nothing new"
+  },
+  {
+   "id": 1004,
+   "html_url": "https://github.com/magtheo/workstreams/issues/12#issuecomment-1004",
+   "created_at": "2026-11-04T12:00:00Z",
+   "updated_at": "2026-11-04T12:00:00Z",
+   "user": {
+    "login": "magtheo"
+   },
+   "body": "## checkpoint:\nSession: `https://chat.example/kodeverket/review-42`\nPlatform: Claude Web\nEnvironment: browser\nWorkspace: kodeverket-review\nResume: Review the materialized view migration on staging before the teacher demo."
+  },
+  {
+   "id": 1005,
+   "html_url": "https://github.com/magtheo/workstreams/issues/12#issuecomment-1005",
+   "created_at": "2026-11-05T13:00:00Z",
+   "updated_at": "2026-11-05T13:00:00Z",
+   "user": {
+    "login": "magtheo"
+   },
+   "body": "## checkpoint:\nSession: `https://chat.example/kodeverket/review-42`\nPlatform: Claude Web\nEnvironment: browser\nWorkspace: kodeverket-review\nResume: Ship the migration; report back with the staging URL.\nAsk: https://github.com/magtheo/workstreams/issues/12#issuecomment-1005\nDecisions: The owner must confirm the pricing model before launch."
+  },
+  {
+   "id": 1006,
+   "html_url": "https://github.com/magtheo/workstreams/issues/12#issuecomment-1006",
+   "created_at": "2026-11-06T14:00:00Z",
+   "updated_at": "2026-11-06T14:00:00Z",
+   "user": {
+    "login": "magtheo"
+   },
+   "body": "🤖 *Generated overview* — this comment is maintained by automation and is never an input event.\n\n<!-- workstream-overview:v1 -->\n## Workstream overview\n(stale generated content)"
+  },
+  {
+   "id": 1007,
+   "html_url": "https://github.com/magtheo/workstreams/issues/12#issuecomment-1007",
+   "created_at": "2026-11-07T15:00:00Z",
+   "updated_at": "2026-11-07T15:00:00Z",
+   "user": {
+    "login": "magtheo"
+   },
+   "body": "## checkpoint:\nSession: `legacy-session-without-attachment`\nResume: This legacy checkpoint references a session that was never attached."
+  },
+  {
+   "id": 1008,
+   "html_url": "https://github.com/magtheo/workstreams/issues/12#issuecomment-1008",
+   "created_at": "2026-11-08T16:00:00Z",
+   "updated_at": "2026-11-08T16:00:00Z",
+   "user": {
+    "login": "magtheo"
+   },
+   "body": "## checkpoint:\nSession: `broken session name`\nResume: This malformed checkpoint has a Session field that is not one inline-code identifier."
+  },
+  {
+   "id": 1009,
+   "html_url": "https://github.com/magtheo/workstreams/issues/12#issuecomment-1009",
+   "created_at": "2026-11-09T17:00:00Z",
+   "updated_at": "2026-11-09T17:00:00Z",
+   "user": {
+    "login": "magtheo"
+   },
+   "body": "## detach:\nSession: `orca:dev-server:kodeverket-planning`\nReason: The school term ended; the workstream pauses until the next term."
+  },
+  {
+   "id": 1010,
+   "html_url": "https://github.com/magtheo/workstreams/issues/12#issuecomment-1010",
+   "created_at": "2026-11-10T09:00:00Z",
+   "updated_at": "2026-11-10T09:00:00Z",
+   "user": {
+    "login": "magtheo"
+   },
+   "body": "## checkpoint:\nSession: `https://chat.example/kodeverket/review-42`\nPlatform: Claude Web\nEnvironment: browser\nWorkspace: kodeverket-review\nResume: Merge the staging migration; publish the pricing page.\nAnswers: https://github.com/magtheo/workstreams/issues/12#issuecomment-1005\nDecisions: Pricing stays manual until volume justifies automation; launch without the pricing page."
+  },
+  {
+   "id": 1011,
+   "html_url": "https://github.com/magtheo/workstreams/issues/12#issuecomment-1011",
+   "created_at": "2026-11-11T09:00:00Z",
+   "updated_at": "2026-11-11T09:00:00Z",
+   "user": {
+    "login": "kodeverket-lead"
+   },
+   "body": "## checkpoint:\nSession: `https://chat.example/kodeverket/review-42`\nPlatform: Claude Web\nEnvironment: browser\nWorkspace: kodeverket-review\nResume: Awaiting the review-scope decision; staging prep paused.\nAsk: Choose the review scope for the pricing migration: staging-only, or include production reads?\nDecisions: Scope decision needed from the owner before staging work resumes."
+  },
+  {
+   "id": 1012,
+   "html_url": "https://github.com/magtheo/workstreams/issues/12#issuecomment-1012",
+   "created_at": "2026-11-12T10:00:00Z",
+   "updated_at": "2026-11-12T10:00:00Z",
+   "user": {
+    "login": "plan-runner"
+   },
+   "body": "## checkpoint:\nSession: `https://chat.example/kodeverket/review-42`\nPlatform: Claude Web\nEnvironment: browser\nWorkspace: kodeverket-review\nResume: Pricing-model confirmation still open; draft v3 updated with the new tiers.\nAsk: Confirm the pricing model before launch, or say what the draft should change."
+  }
+ ]
 }

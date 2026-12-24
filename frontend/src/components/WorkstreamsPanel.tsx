@@ -110,14 +110,20 @@ function copyLocator(text: string, onDone: () => void): void {
   void navigator.clipboard?.writeText(text).then(onDone, () => undefined);
 }
 
-function CopyLocatorButton({ text }: { text: string }): JSX.Element {
+function CopyLocatorButton({
+  text,
+  label,
+}: {
+  text: string;
+  label: string;
+}): JSX.Element {
   const [copied, setCopied] = useState(false);
   return (
     <button
-      className="ws-action"
+      className="ws-action ws-secondary"
       onClick={() => copyLocator(text, () => setCopied(true))}
     >
-      {copied ? "Copied" : "Copy locator"}
+      {copied ? "Copied" : label}
     </button>
   );
 }
@@ -126,18 +132,23 @@ function ResumeAction({ locator }: { locator: string }): JSX.Element {
   const [copied, setCopied] = useState(false);
   if (isHttp(locator)) {
     return (
-      <a className="ws-action" href={locator} target="_blank" rel="noreferrer">
+      <a className="ws-action ws-primary" href={locator} target="_blank" rel="noopener noreferrer">
         Open chat
       </a>
     );
   }
   return (
-    <button
-      className="ws-action"
-      onClick={() => copyLocator(locator, () => setCopied(true))}
-    >
-      {copied ? "Copied" : "Copy locator"}
-    </button>
+    <span className="ws-resume-fallback">
+      <span className="ws-muted">
+        {locator} — paste into Orca to resume
+      </span>
+      <button
+        className="ws-action ws-secondary"
+        onClick={() => copyLocator(locator, () => setCopied(true))}
+      >
+        {copied ? "Copied" : "Copy resume link"}
+      </button>
+    </span>
   );
 }
 
@@ -463,7 +474,7 @@ function WorkstreamDetail({
       </details>
 
       <p className="ws-actions">
-        <CopyLocatorButton text={locator} />
+        <CopyLocatorButton text={locator} label="Copy overview locator" />
       </p>
     </div>
   );
