@@ -266,13 +266,13 @@ class EndpointTests(unittest.TestCase):
 
         self.ws = ws
         self.app = FastAPI()
-        ws.configure({
+        self.app.state.workstreams_projects = {
             "kodeverket-fixture": type(
                 "C", (),
                 {"repo": "magtheo/workstreams", "issue_number": 12,
                  "github_token": "t", "node_path": "/usr/bin/node"},
             )(),
-        })
+        }
         self.app.include_router(ws.router, prefix="/v1", tags=["workstreams"])
 
         principal_holder = {"principal": None}
@@ -310,14 +310,9 @@ class EndpointTests(unittest.TestCase):
         from src.routers import workstreams as wsm
 
         wsm.WorkstreamsOverviewReader = self.saved_reader
-        from src.routers import workstreams as ws
-
-        ws.configure({})
 
     def test_p4_disabled_is_501(self):
-        from src.routers import workstreams as ws
-
-        ws.configure({})
+        self.app.state.workstreams_projects = None
         resp = self.client.get("/v1/workstreams/overview?project=kodeverket-fixture")
         self.assertEqual(resp.status_code, 501)
 
