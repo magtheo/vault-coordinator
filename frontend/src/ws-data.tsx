@@ -274,21 +274,56 @@ export function selectConversation(
   return { locator: attached[0].session, automatic: true, autoLabel: "most recent" };
 }
 
+/** The selection priority, pure and testable: an addressable
+ * ?conversation= locator on the workspace route wins over this
+ * session's in-app choice — an in-app choice writes the query, so the
+ * two agree after a choice, but an opened link with a different locator
+ * must not be ignored. A query locator that is not a currently attached
+ * conversation is ignored entirely (never a detached contact) and the
+ * default applies. The default never writes the query; only an explicit
+ * choice does. */
+export function resolveConversation(opts: {
+  routeName: string;
+  search: string;
+  sessionChoice: string | undefined;
+  attached: SessionRec[];
+  asksIn: (locator: string) => number;
+}): { selected: SessionRec | undefined; automatic: boolean; autoLabel: string } {
+  const { routeName, search, sessionChoice, attached, asksIn } = opts;
+  const queryLocator = routeName === "workspace"
+    ? new URLSearchParams(search).get("conversation") ?? undefined : undefined;
+  // "currently attached" is part of the addressability contract: a
+  // detached locator in the query never selects anything.
+  const queryValid = queryLocator
+    ? attached.find(s => s.session === queryLocator && s.attached === true)
+    : undefined;
+  const explicit = queryLocator
+    ? (queryValid ? queryLocator : undefined)
+    : sessionChoice ?? undefined;
+  // The session choice is honoured only when it is still a currently
+  // attached conversation; a locator whose conversation detached since
+  // falls back to the default.
+  const valid = explicit
+    ? attached.find(s => s.session === explicit && s.attached === true)
+    : undefined;
+  const attachedOnly = attached.filter(s => s.attached === true);
+  const fallback = selectConversation(attachedOnly, asksIn);
+  const selected = valid ?? (fallback.locator ? attached.find(s => s.session === fallback.locator) : undefined);
+  const automatic = Boolean(!valid && fallback.automatic && selected);
+  const autoLabel = automatic ? fallback.autoLabel : "";
+  return { selected, automatic, autoLabel };
+}
+
 export function useContact(ws: WsData) {
   const { choices, choose } = useContext(Contacts);
   const { route } = useRouter();
-  // Priority: an explicit ?conversation= locator on the workspace route
-  // (addressable, survives reload) > this session's in-app choice > the
-  // default rule. The default never writes the query; only an explicit
-  // choice does.
-  const queryLocator = route.name === "workspace"
-    ? new URLSearchParams(window.location.search).get("conversation") : null;
-  const explicit = choices.get(ws.project) ?? (queryLocator ?? undefined);
-  const valid = explicit ? ws.attached.find(s => s.session === explicit) : undefined;
-  const fallback = selectConversation(ws.attached, (l) => ws.asksIn(l).length);
-  const selected = valid ?? (fallback.locator ? ws.attached.find(s => s.session === fallback.locator) : undefined);
-  const automatic = Boolean(!valid && fallback.automatic && selected);
-  const autoLabel = automatic ? fallback.autoLabel : "";
+  const { selected, automatic, autoLabel } = resolveConversation({
+    routeName: route.name,
+    search: typeof window === "undefined" ? "" : window.location.search,
+    sessionChoice: choices.get(ws.project),
+    attached: ws.attached,
+    asksIn: (l) => ws.asksIn(l).length,
+  });
   return {
     selected: ws.coverage === "complete" ? selected : undefined,
     automatic: ws.coverage === "complete" ? automatic : false,

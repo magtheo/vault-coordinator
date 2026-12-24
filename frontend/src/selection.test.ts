@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { selectConversation, type SessionRec } from "./ws-data";
+import { resolveConversation, selectConversation, type SessionRec } from "./ws-data";
 
 /**
  * The default-conversation rule (B's review, item 3): with several
@@ -60,27 +60,83 @@ describe("selectConversation", () => {
   });
 });
 
-/** The explicit choice overrides the default (useContact priority):
- * an explicit locator matching an attached session always wins, and an
- * explicit choice never carries the automatic label. */
-describe("useContact priority", () => {
-  it("explicit > default — verified through the selection inputs", async () => {
-    const { deriveWsData } = await import("./ws-data");
-    const attached = [s("a", "2026-12-01T09:00:00Z"), s("b", "2026-12-02T09:00:00Z")];
-    const proj = { sessions: attached, openAsks: [], questions: [], warnings: [], collaborators: [] };
-    const wsData = deriveWsData({
-      schema: 1, project: "p", coverage: "complete", reason: "", fetched_at: "t",
-      projector: { repo: "r", commit: "c", path: "p" },
-      projection: proj,
-      engineering_queue: { coverage: "unavailable", text: "", link: "" },
-    } as never, null, "p");
-    // the default would pick b (most recent); the explicit choice is a:
-    const explicit = wsData.attached.find(x => x.session === "a");
-    expect(explicit).toBeTruthy();
-    const def = selectConversation(wsData.attached, () => 0);
-    expect(def.locator).toBe("b");
-    expect(explicit!.session).toBe("a");
-    // the priority rule lives in useContact: valid ?? fallback — a
-    // matching explicit locator wins over the fallback locator.
+describe("resolveConversation priority (B's addendum)", () => {
+  const attached = [s("a", "2026-12-01T09:00:00Z"), s("b", "2026-12-02T09:00:00Z")];
+  const detached = { ...s("d", "2026-12-10T09:00:00Z"), attached: false };
+
+  it("an addressable URL wins over the session's in-app choice", () => {
+    const r = resolveConversation({
+      routeName: "workspace",
+      search: "?conversation=b",
+      sessionChoice: "a", // an in-app choice exists for a
+      attached,
+      asksIn: () => 0,
+    });
+    expect(r.selected?.session).toBe("b");
+    expect(r.automatic).toBe(false);
+  });
+
+  it("an opened link naming a DETACHED conversation is ignored: the default applies", () => {
+    // useContact passes ws.attached (attached sessions only); the query
+    // names a locator that is not among them — the detached record —
+    // so the locator is ignored and the default applies.
+    const r = resolveConversation({
+      routeName: "workspace",
+      search: "?conversation=" + encodeURIComponent(detached.session),
+      sessionChoice: undefined,
+      attached,
+      asksIn: () => 0,
+    });
+    expect(r.selected?.session).toBe("b"); // the default (most recent ATTACHED)
+    expect(r.selected?.session).not.toBe(detached.session);
+    expect(r.automatic).toBe(true);
+    expect(r.autoLabel).toBe("most recent");
+  });
+
+  it("a non-attached record can never be selected, even if present", () => {
+    const r = resolveConversation({
+      routeName: "workspace",
+      search: "?conversation=" + encodeURIComponent(detached.session),
+      sessionChoice: detached.session,
+      attached: [attached[0], attached[1], detached],
+      asksIn: () => 0,
+    });
+    expect(r.selected?.session).not.toBe(detached.session);
+    expect(r.selected?.attached).not.toBe(false);
+  });
+
+  it("no query: the session's in-app choice applies", () => {
+    const r = resolveConversation({
+      routeName: "workspace",
+      search: "",
+      sessionChoice: "a",
+      attached,
+      asksIn: () => 0,
+    });
+    expect(r.selected?.session).toBe("a");
+    expect(r.automatic).toBe(false);
+  });
+
+  it("no query and no choice: the default rule with its automatic label", () => {
+    const r = resolveConversation({
+      routeName: "workspace",
+      search: "",
+      sessionChoice: undefined,
+      attached,
+      asksIn: asksFor("a"),
+    });
+    expect(r.selected?.session).toBe("a");
+    expect(r.autoLabel).toBe("has your questions");
+  });
+
+  it("off the workspace route the query never applies", () => {
+    const r = resolveConversation({
+      routeName: "today",
+      search: "?conversation=b",
+      sessionChoice: "a",
+      attached,
+      asksIn: () => 0,
+    });
+    expect(r.selected?.session).toBe("a");
   });
 });
