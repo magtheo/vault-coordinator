@@ -18,7 +18,11 @@ if ("serviceWorker" in navigator) {
       window.location.reload();
     }
   });
-  void navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => undefined);
+  // updateViaCache "none": the sw.js update check must bypass the HTTP
+  // cache, or a heuristic-cached worker file delays updates indefinitely.
+  void navigator.serviceWorker
+    .register("/sw.js", { scope: "/", updateViaCache: "none" })
+    .catch(() => undefined);
 }
 
 export const queryClient = new QueryClient({
