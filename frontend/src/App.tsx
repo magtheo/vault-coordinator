@@ -91,17 +91,7 @@ export default function App() {
           />
           {capabilitiesQuery.data?.features.workstreams_overview && (
             <section className="ws-today-section">
-              <h3>Workstreams</h3>
               <WorkstreamsPanel compact />
-              <p className="ws-today-links">
-                <a
-                  href="https://github.com/magtheo/dev-blueprint/blob/state/checkpoints/kodeverket.md"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Checkpoint (source of record)
-                </a>
-              </p>
             </section>
           )}
         </>
