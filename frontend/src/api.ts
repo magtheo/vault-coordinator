@@ -15,19 +15,20 @@ import type {
   Label,
 } from "./types";
 
+import { clearToken, getToken, hasToken, setToken } from "./token";
+
 const API = "/api";
-const TOKEN_KEY = "vault_token";
 
 function authHeaders(): Record<string, string> {
-  const token = localStorage.getItem(TOKEN_KEY);
+  const token = getToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 function ensureToken(): boolean {
-  if (localStorage.getItem(TOKEN_KEY)) return true;
+  if (hasToken()) return true;
   const t = window.prompt("Vault access token");
   if (t) {
-    localStorage.setItem(TOKEN_KEY, t);
+    setToken(t);
     return true;
   }
   return false;
@@ -42,7 +43,7 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   let resp = await doFetch();
   if (resp.status === 401 && !url.includes("retry")) {
     // token missing/rejected → prompt once and retry
-    localStorage.removeItem(TOKEN_KEY);
+    clearToken();
     if (ensureToken()) resp = await doFetch();
   }
   if (!resp.ok) {

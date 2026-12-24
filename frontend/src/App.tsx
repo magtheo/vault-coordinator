@@ -8,6 +8,7 @@ import { MachinesView } from "./components/MachinesView";
 import { ProjectsView } from "./components/ProjectsView";
 import { CalendarView } from "./components/CalendarView";
 import { getTasks, getToday, getMachines, getProjectsOverview, getLabels } from "./api";
+import { getToken } from "./token";
 import { WorkstreamsPanel } from "./components/WorkstreamsPanel";
 
 export default function App() {
@@ -59,7 +60,7 @@ export default function App() {
     queryKey: ["capabilities"],
     queryFn: async () => {
       const resp = await fetch("/v1/capabilities", {
-        headers: { Authorization: `Bearer ${localStorage.getItem("vault_token") ?? ""}` },
+        headers: { Authorization: `Bearer ${getToken()}` },
       });
       if (!resp.ok) throw new Error("capabilities unavailable");
       return (await resp.json()) as { features: Record<string, boolean> };
