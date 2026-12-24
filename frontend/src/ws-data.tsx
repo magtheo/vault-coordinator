@@ -250,19 +250,60 @@ export function usePortfolio() {
 
 // The choice lives only in this signed-in session. A detached contact
 // must never cause another participant to inherit the shortcut.
-const Contacts = createContext<{
+export const Contacts = createContext<{
   choices: Map<string, string>;
   choose: (project: string, locator: string) => void;
 }>({ choices: new Map(), choose: () => {} });
 
+/** The default conversation when several are attached and none was
+ * chosen: the one with open questions for the owner; if several or none
+ * have them, the most recent accepted checkpoint. Pure, so the rule is
+ * testable without a provider. */
+export function selectConversation(
+  attached: SessionRec[],
+  asksIn: (locator: string) => number,
+): { locator: string | null; automatic: boolean; autoLabel: string } {
+  if (attached.length === 0) return { locator: null, automatic: false, autoLabel: "" };
+  if (attached.length === 1) return { locator: attached[0].session, automatic: false, autoLabel: "" };
+  const byRecency = [...attached]
+    .filter(s => s.latest?.createdAt)
+    .sort((a, b) => new Date(b.latest!.createdAt!).getTime() - new Date(a.latest!.createdAt!).getTime());
+  const withAsks = byRecency.filter(s => asksIn(s.session) > 0);
+  if (withAsks.length) return { locator: withAsks[0].session, automatic: true, autoLabel: "has your questions" };
+  if (byRecency.length) return { locator: byRecency[0].session, automatic: true, autoLabel: "most recent" };
+  return { locator: attached[0].session, automatic: true, autoLabel: "most recent" };
+}
+
 export function useContact(ws: WsData) {
   const { choices, choose } = useContext(Contacts);
-  const locator = choices.get(ws.project);
-  const selected = locator ? ws.attached.find(s => s.session === locator)
-    : ws.attached.length === 1 ? ws.attached[0] : undefined;
+  const { route } = useRouter();
+  // Priority: an explicit ?conversation= locator on the workspace route
+  // (addressable, survives reload) > this session's in-app choice > the
+  // default rule. The default never writes the query; only an explicit
+  // choice does.
+  const queryLocator = route.name === "workspace"
+    ? new URLSearchParams(window.location.search).get("conversation") : null;
+  const explicit = choices.get(ws.project) ?? (queryLocator ?? undefined);
+  const valid = explicit ? ws.attached.find(s => s.session === explicit) : undefined;
+  const fallback = selectConversation(ws.attached, (l) => ws.asksIn(l).length);
+  const selected = valid ?? (fallback.locator ? ws.attached.find(s => s.session === fallback.locator) : undefined);
+  const automatic = Boolean(!valid && fallback.automatic && selected);
+  const autoLabel = automatic ? fallback.autoLabel : "";
   return {
     selected: ws.coverage === "complete" ? selected : undefined,
-    choose: (value: string) => choose(ws.project, value),
+    automatic: ws.coverage === "complete" ? automatic : false,
+    autoLabel,
+    attachedCount: ws.attached.length,
+    // An explicit choice writes the addressable query; the default never does.
+    choose: (value: string) => {
+      choose(ws.project, value);
+      if (route.name === "workspace") {
+        const url = new URL(window.location.href);
+        url.searchParams.set("conversation", value);
+        // push, not replace: Back and forward follow the explicit choice
+        window.history.pushState(null, "", url.toString());
+      }
+    },
   };
 }
 

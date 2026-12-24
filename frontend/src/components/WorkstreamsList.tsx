@@ -12,7 +12,7 @@ import {
   type SessionRec,
 } from "../ws-data";
 import { useRouter, Ext } from "../router";
-import { ExtGlyph, RefreshIcon, SearchIcon, ChevronIcon } from "../icons";
+import { ExtGlyph, RefreshIcon, SearchIcon, ChevronIcon, PinIcon } from "../icons";
 import { loadUi, saveUi } from "../uiState";
 
 /**
@@ -151,7 +151,7 @@ export function WorkstreamsList({ compact }: { compact?: boolean }) {
           </div>
 
           {visible.length ? visible.map(ws => (
-            <div className="card" key={ws.project} style={{ display: "flex", alignItems: "center" }}>
+            <div className="card ws-card-row" key={ws.project}>
               <button
                 className="wsrow" style={{ flex: 1, minWidth: 0 }}
                 onClick={() => navigate(`/workstreams/${encodeURIComponent(ws.project)}`)}
@@ -184,9 +184,14 @@ export function WorkstreamsList({ compact }: { compact?: boolean }) {
                 </span>
               </button>
               {all.length > 1 && ws.coverage === "complete" &&
-                <button className="btn-s" style={{ minWidth: 44, minHeight: 44 }}
-                  aria-label={`Pin ${ws.title}`} aria-pressed={pins.includes(ws.project)}
-                  onClick={() => pin(ws.project)}>{pins.includes(ws.project) ? "Unpin" : "Pin"}</button>}
+                <button
+                  className={`ws-pin${pins.includes(ws.project) ? " on" : ""}`}
+                  aria-label={pins.includes(ws.project) ? `Unpin ${ws.title}` : `Pin ${ws.title}`}
+                  aria-pressed={pins.includes(ws.project)}
+                  onClick={() => pin(ws.project)}
+                >
+                  <PinIcon />
+                </button>}
             </div>
           )) : (
             <div className="card">

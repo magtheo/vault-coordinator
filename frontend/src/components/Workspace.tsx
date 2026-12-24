@@ -93,7 +93,7 @@ export function Workspace({ project }: { project: string }) {
   }, []);
 
   const issue = ws.issueUrl ? /issues\/(\d+)/.exec(ws.issueUrl)?.[1] : undefined;
-  const { selected } = useContact(ws);
+  const { selected, automatic, autoLabel, attachedCount } = useContact(ws);
   const conv = selected ? { locator: selected.session, latest: selected.latest ?? {} } : null;
   const convLinkable = conv ? isHttp(conv.locator) : false;
   const openInConv = conv ? ws.asksIn(conv.locator).length : 0;
@@ -127,8 +127,20 @@ export function Workspace({ project }: { project: string }) {
       <div className="convo">
         <span className="av round">{initialsOf(ws.convName(conv.locator))}</span>
         <span className="main">
-          <span className="cname" style={{ display: "block" }}>{ws.convName(conv.locator)}</span>
+          <span className="cname" style={{ display: "block" }}>
+            {ws.convName(conv.locator)}
+            {automatic && attachedCount > 1 && (
+              <button
+                className="btn-s"
+                style={{ marginLeft: 8, minHeight: 32 }}
+                onClick={() => navigate(`/workstreams/${encodeURIComponent(project)}/conversations`)}
+              >
+                Switch conversation ({attachedCount})
+              </button>
+            )}
+          </span>
           <span className="rm" style={{ margin: 0 }}>
+            {automatic && autoLabel ? `automatic · ${autoLabel} · ` : ""}
             {ws.convPlatform(conv.locator) || "Recorded session"} · attached conversation ·{" "}
             {openInConv} open question{openInConv === 1 ? "" : "s"} asked here
           </span>
