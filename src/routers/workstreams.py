@@ -27,17 +27,13 @@ from src.workstreams_overview import WorkstreamsOverviewReader, read_overview_as
 
 router = APIRouter()
 
-# Server-configured mapping: the ONLY project the client may name, mapped to
-# the canonical Workstreams issue. Nothing else is reachable, even for admin.
-PROJECT_ALLOWLIST: dict[str, WorkstreamsOverviewConfig] = {}
-
 CAPABILITY_REQUIRED = "workstream.read"
 
 
 def configure(projects: dict[str, WorkstreamsOverviewConfig]) -> None:
-    """Called from main() at startup with the config block (or {})."""
-    global PROJECT_ALLOWLIST
-    PROJECT_ALLOWLIST = dict(projects)
+    """Kept for symmetry with the agents router; the live gate is
+    request.app.state.workstreams_projects set in main()'s lifespan."""
+    return None
 
 
 def _deny(detail: str) -> HTTPException:
@@ -51,12 +47,13 @@ async def workstreams_overview(
     request: Request,
     project: str = Query(description="the allowlisted project name"),
 ):
-    if not PROJECT_ALLOWLIST:
+    projects = getattr(request.app.state, "workstreams_projects", None)
+    if not projects:
         # Feature-disabled: no configuration → not deployed (501, like
         # /v1/agents before V-052 flipped its flag).
         raise HTTPException(status_code=501, detail="workstreams overview not deployed")
 
-    cfg = PROJECT_ALLOWLIST.get(project)
+    cfg = projects.get(project)
     if cfg is None:
         raise _deny("unknown project")
 

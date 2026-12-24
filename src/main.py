@@ -138,18 +138,21 @@ async def lifespan(app: FastAPI):
             start_watcher(app)
 
     # Cockpit v0 (trial 11): the workstreams overview read model.
-    # Disabled by default: without config the endpoint answers 501.
+    # Disabled by default: without config the endpoint answers 501 (the
+    # route itself is registered at module level, before the SPA fallback).
     from src.routers import workstreams as workstreams_router
 
     ws_cfg = getattr(config, "workstreams_overview", None)
     if ws_cfg is not None and ws_cfg.enabled and ws_cfg.projects:
         workstreams_router.configure(ws_cfg.projects)
-        app.include_router(workstreams_router.router, prefix="/v1", tags=["workstreams"])
+        app.state.workstreams_projects = ws_cfg.projects
         _v1.FEATURES["workstreams_overview"] = True
         logging.getLogger("vault").info(
             "Workstreams overview enabled: projects=%s",
             sorted(ws_cfg.projects),
         )
+    else:
+        app.state.workstreams_projects = None
 
     logging.getLogger("vault").info(
         "Restored %d reminders, reconciled %d orphaned schedules, %d ICS sync jobs, %d notes sweeps",
@@ -257,6 +260,9 @@ app.include_router(machines.router, prefix="/api", tags=["machines"])
 app.include_router(projects_overview.router, prefix="/api", tags=["projects"])
 app.include_router(vault_router.router, prefix="/api", tags=["vault"])
 app.include_router(ai_router.router, prefix="/api", tags=["ai"])
+# Cockpit v0 (trial 11): registered at module level so the route precedes
+# the SPA fallback; the config gate lives in the lifespan + the endpoint.
+app.include_router(workstreams_router.router, prefix="/v1", tags=["workstreams"])
 
 # ── Serve PWA static files (must be after API routes) ──────────────────
 _frontend_dist = Path(__file__).parent.parent / "frontend" / "dist"
