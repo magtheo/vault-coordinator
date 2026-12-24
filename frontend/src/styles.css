@@ -148,6 +148,8 @@ html, body {
   color: var(--text);
   font-size: 0.95rem;
   outline: none;
+
+  min-height: 44px;
 }
 
 .search-bar input:focus {
@@ -448,7 +450,8 @@ html, body {
   color: var(--text-dim);
   font-size: 0.8rem;
   cursor: pointer;
-  min-height: 36px;
+  min-height: 44px;
+  min-width: 44px;
 }
 
 .sync-btn:active {
@@ -905,6 +908,10 @@ html, body {
   padding: 4px 12px;
   font-size: 0.78rem;
   cursor: pointer;
+
+  min-height: 44px;
+
+  min-width: 44px;
 }
 
 .filter-chip.active {
