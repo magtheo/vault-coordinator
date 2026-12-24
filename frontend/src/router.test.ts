@@ -7,8 +7,8 @@ import { parsePath, routePath } from "./router";
  */
 
 describe("parsePath", () => {
-  it("opens Today for / and /today", () => {
-    expect(parsePath("/")).toEqual({ name: "today" });
+  it("selects the configured home and keeps /today stable", () => {
+    expect(parsePath("/")).toEqual({ name: import.meta.env.VITE_WORKSTREAM_TRIAL === "true" ? "ws" : "today" });
     expect(parsePath("/today")).toEqual({ name: "today" });
   });
 
@@ -63,4 +63,9 @@ describe("routePath", () => {
       "/workstreams/a%20b",
     );
   });
+});
+
+it("preserves the workstream identity on a question deep link", () => {
+  const route = { name: "ask" as const, project: "terrain-assets", id: 1011 };
+  expect(parsePath(routePath(route))).toEqual(route);
 });

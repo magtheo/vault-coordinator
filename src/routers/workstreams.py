@@ -75,4 +75,7 @@ async def workstreams_overview(
         fixture_path=getattr(cfg, 'fixture_path', '') or None,
     )
     snapshot = await read_overview_async(reader)
+    # The existing engineering checkpoint belongs only to Workstreams #12.
+    if (cfg.repo, cfg.issue_number) != ("magtheo/workstreams", 12):
+        snapshot.engineering_queue["link"] = ""
     return snapshot.to_dict()

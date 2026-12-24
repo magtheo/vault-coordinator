@@ -316,6 +316,14 @@ class EndpointTests(unittest.TestCase):
 
         wsm.WorkstreamsOverviewReader = self.saved_reader
 
+    def test_other_workstream_has_no_kodeverket_checkpoint(self):
+        self.principal_holder["principal"] = {"type": "admin"}
+        cfg = self.app.state.workstreams_projects["kodeverket-fixture"]
+        cfg.issue_number = 21
+        self.app.state.workstreams_projects["agent-interface"] = cfg
+        response = self.client.get("/v1/workstreams/overview?project=agent-interface")
+        self.assertEqual(response.json()["engineering_queue"]["link"], "")
+
     def test_p4_disabled_is_501(self):
         self.app.state.workstreams_projects = None
         resp = self.client.get("/v1/workstreams/overview?project=kodeverket-fixture")
@@ -380,7 +388,7 @@ class FixtureModeTests(unittest.TestCase):
 
         reader = WorkstreamsOverviewReader(
             repo="magtheo/workstreams", issue_number=12,
-            token=None, node_path="/usr/bin/node", fixture_path=self.fixture_path,
+            token=None, node_path=os.environ.get("TRIAL11_NODE", "/usr/bin/node"), fixture_path=self.fixture_path,
         )
         snapshot = reader.read()
         self.assertEqual(snapshot.coverage, "complete")
@@ -395,7 +403,7 @@ class FixtureModeTests(unittest.TestCase):
 
         reader = WorkstreamsOverviewReader(
             repo="magtheo/workstreams", issue_number=12,
-            token=None, node_path="/usr/bin/node", fixture_path=self.fixture_path,
+            token=None, node_path=os.environ.get("TRIAL11_NODE", "/usr/bin/node"), fixture_path=self.fixture_path,
         )
         snapshot = reader.read()
         self.assertIn("fixture", snapshot.reason)
@@ -406,7 +414,7 @@ class FixtureModeTests(unittest.TestCase):
 
         reader = WorkstreamsOverviewReader(
             repo="magtheo/workstreams", issue_number=12,
-            token=None, node_path="/usr/bin/node", fixture_path="/nonexistent/fixture.json",
+            token=None, node_path=os.environ.get("TRIAL11_NODE", "/usr/bin/node"), fixture_path="/nonexistent/fixture.json",
         )
         with self.assertRaises(ValueError):
             reader.read()

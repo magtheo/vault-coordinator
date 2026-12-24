@@ -2,11 +2,13 @@ import {
   createContext,
   useContext,
   useEffect,
-  useMemo,
+  useCallback,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 import { getWorkstreamsOverview } from "./workstreams-api";
+import { useRouter } from "./router";
 import type { WorkstreamsOverview } from "./types";
 
 /**
@@ -142,7 +144,7 @@ export type WsData = {
   refresh: () => void;
   /** fixture mode: reason starts with "fixture preview" (never a typed field) */
   demo: boolean;
-  coverage: "complete" | "partial" | "unavailable" | "unknown";
+  coverage: WsSnapshot["coverage"] | "unknown";
   project: string;
   title: string;
   status: string;
@@ -166,7 +168,9 @@ export const WsContext = createContext<WsData | null>(null);
 export function deriveWsData(
   snap: WsSnapshot | null,
   error: string | null = null,
+  project = PROJECT,
 ): Omit<WsData, "snap" | "error" | "loading" | "refresh"> {
+  if (error) snap = null;
   const projection = (snap?.projection ?? {}) as Record<string, unknown>;
   const sessions = Array.isArray(projection.sessions)
     ? (projection.sessions as SessionRec[])
@@ -200,7 +204,7 @@ export function deriveWsData(
     coverage,
     failedMessage: error ?? "",
     // the routing slug (the allowlist key), not the response display field
-    project: PROJECT,
+    project,
     title: asText(projection.title),
     status: asText(projection.status),
     intention: asText(projection.intention),
@@ -226,43 +230,96 @@ export function deriveWsData(
   };
 }
 
-export function WorkstreamsProvider({ children }: { children: ReactNode }) {
-  const [snap, setSnap] = useState<WsSnapshot | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+const trial = import.meta.env.VITE_WORKSTREAM_TRIAL === "true";
+const records: Record<string, number> = { kodeverket: 12, "agent-interface": 21, "terrain-assets": 8 };
+const projects = trial ? Object.keys(records) : [PROJECT];
+export const Portfolio = createContext<WsData[] | null>(null);
 
-  const refresh = useMemo(
-    () =>
-      () => {
-        setError(null);
-        getWorkstreamsOverview(PROJECT)
-          .then((s) => {
-            setSnap(s);
-            setError(null);
-          })
-          .catch((e: Error) => setError(e.message || "read failed"))
-          .finally(() => setLoading(false));
-      },
-    [],
-  );
+export function usePortfolio() {
+  const selected = useWs();
+  return useContext(Portfolio) ?? [selected];
+}
 
-  // On entry + whenever the window regains focus (return from an
-  // external link re-reads the source).
-  useEffect(() => {
-    refresh();
-    const onFocus = () => refresh();
-    window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
-  }, [refresh]);
+// The choice lives only in this signed-in session. A detached contact
+// must never cause another participant to inherit the shortcut.
+const Contacts = createContext<{
+  choices: Map<string, string>;
+  choose: (project: string, locator: string) => void;
+}>({ choices: new Map(), choose: () => {} });
 
-  const value: WsData = {
-    snap,
-    error,
-    loading,
-    refresh,
-    ...deriveWsData(snap, error),
+export function useContact(ws: WsData) {
+  const { choices, choose } = useContext(Contacts);
+  const locator = choices.get(ws.project);
+  const selected = locator ? ws.attached.find(s => s.session === locator)
+    : ws.attached.length === 1 ? ws.attached[0] : undefined;
+  return {
+    selected: ws.coverage === "complete" ? selected : undefined,
+    choose: (value: string) => choose(ws.project, value),
   };
-  return <WsContext.Provider value={value}>{children}</WsContext.Provider>;
+}
+
+export function WorkstreamsProvider({ children, enabled }: { children: ReactNode; enabled: boolean }) {
+  const { route } = useRouter();
+  const [choices, setChoices] = useState(new Map<string, string>());
+  const [reads, setReads] = useState<Record<string, { snap: WsSnapshot | null; error: string | null }>>({});
+  const generation = useRef(0);
+  const refresh = useCallback(() => {
+    if (!enabled) return;
+    const current = ++generation.current;
+    for (const project of projects) {
+      const save = (snap: WsSnapshot | null, error: string | null) => {
+        if (generation.current === current)
+          setReads(prev => ({ ...prev, [project]: { snap, error } }));
+      };
+      getWorkstreamsOverview(project)
+        .then(snap => {
+          if (snap.coverage === "unavailable") {
+            save(null, "Source unavailable");
+            return;
+          }
+          if (
+              snap.projection.issueUrl !== `https://github.com/magtheo/workstreams/issues/${records[project]}`) {
+            save(null, "Workstream identity mismatch");
+            return;
+          }
+          save(snap, null);
+        })
+        .catch(() => save(null, "Read failed"));
+    }
+  }, [enabled]);
+
+  useEffect(() => {
+    if (!enabled) {
+      setReads({});
+      setChoices(new Map());
+      return;
+    }
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => {
+      generation.current++;
+      window.removeEventListener("focus", refresh);
+    };
+  }, [refresh, enabled]);
+
+  const all = projects.map(project => {
+    const read = enabled ? reads[project] : undefined;
+    const { snap, error } = read ?? { snap: null, error: null };
+    return { snap, error, loading: !read, refresh, ...deriveWsData(snap, error, project) };
+  });
+  const key = "project" in route ? route.project ?? PROJECT : PROJECT;
+  const selected = all.find(ws => ws.project === key);
+  const choose = (project: string, locator: string) =>
+    setChoices(prev => new Map(prev).set(project, locator));
+  return (
+    <Portfolio.Provider value={all}>
+      <Contacts.Provider value={{ choices, choose }}>
+        <WsContext.Provider value={selected ?? all[0]}>
+          {selected || !enabled ? children : <a href="/workstreams">Unknown workstream · Back to Workstreams</a>}
+        </WsContext.Provider>
+      </Contacts.Provider>
+    </Portfolio.Provider>
+  );
 }
 
 export function useWs(): WsData {

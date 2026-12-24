@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement } from "react";
-import { WsContext, deriveWsData, type WsData, type WsSnapshot } from "./ws-data";
+import { WorkstreamsProvider, useWs, Portfolio, WsContext, deriveWsData, type WsData, type WsSnapshot } from "./ws-data";
 import type { WorkstreamsOverview } from "./types";
 import { TodayView } from "./components/TodayView";
 import { AskDetail } from "./components/AskDetail";
@@ -212,7 +212,7 @@ describe("WorkstreamsList", () => {
         <WorkstreamsList />
       </WsContext.Provider>,
     );
-    expect(screen.getByText(/Next:/)).toBeTruthy();
+    expect(screen.getByText(/Last recorded:/)).toBeTruthy();
     expect(screen.getByText(/\? 1 for you/)).toBeTruthy();
     expect(screen.getByText(/Paused/)).toBeTruthy();
   });
@@ -321,7 +321,7 @@ describe("AskDetail (conversation first)", () => {
         "Choose the review scope for the pricing migration: staging-only, or include production reads?",
       ),
     ).toBeTruthy();
-    expect(screen.getByText(/Where the conversation stands/)).toBeTruthy();
+    expect(screen.getByText(/Last recorded context/)).toBeTruthy();
     expect(screen.getByText(/Also waiting in this conversation/)).toBeTruthy();
     expect(screen.getByText(/Earlier answer here/)).toBeTruthy();
     expect(screen.getByText(/Pricing stays manual until volume justifies automation/)).toBeTruthy();
@@ -360,4 +360,62 @@ describe("AskDetail (conversation first)", () => {
       screen.getByText(/no longer in the open set|source is unavailable/),
     ).toBeTruthy();
   });
+});
+
+describe("operational workstreams", () => {
+  it.each(["partial", "incomplete"] as const)("shows a gap alongside a healthy stream (%s)", coverage => {
+    const gap = snap({ coverage });
+    gap.projection.openAsks = [{ id: 44, text: "Unconfirmed question" }];
+    const good = snap();
+    good.projection.openAsks = [{ id: 44, text: "Select material", session: "orca:art" }];
+    good.projection.sessions = [{ session: "orca:art", metadata: { Workspace: "Art advisor" } }];
+    const first = wsValue(gap);
+    const second = wsValue(good, { project: "terrain-assets" });
+    ui(<Portfolio.Provider value={[first, second]}>
+      <WsContext.Provider value={first}><TodayView /></WsContext.Provider>
+    </Portfolio.Provider>);
+    expect(screen.queryByText("Unconfirmed question")).toBeNull();
+    expect(screen.getByText(/questions unknown/)).toBeTruthy();
+    expect(screen.getByText(/Art advisor/)).toBeTruthy();
+    expect(document.body.textContent).not.toContain("0 questions");
+    fireEvent.click(screen.getByText("Select material"));
+    expect(location.pathname).toBe("/workstreams/terrain-assets/ask/44");
+    history.replaceState(null, "", "/");
+  });
+
+  it("pins a workstream without treating its last checkpoint as a new request", () => {
+    const first = wsValue(snap());
+    const second = wsValue(snap(), { project: "terrain-assets", title: "Terrain assets" });
+    ui(<Portfolio.Provider value={[first, second]}>
+      <WsContext.Provider value={first}><WorkstreamsList /></WsContext.Provider>
+    </Portfolio.Provider>);
+    fireEvent.click(screen.getByRole("button", { name: "Pin Terrain assets" }));
+    expect(document.querySelector(".wsrow")?.textContent).toContain("Terrain assets");
+    expect(document.body.textContent).not.toContain("Next:");
+    sessionStorage.removeItem("vc-ui:ws-pins");
+  });
+});
+
+it("rejects a misconfigured workstream and drops the old projection on refresh", async () => {
+  function Probe() {
+    const ws = useWs();
+    return <button onClick={ws.refresh}>{ws.error || ws.title || "Loading"}</button>;
+  }
+  const read = vi.spyOn(globalThis, "fetch").mockImplementation(async input => {
+    const data = snap();
+    if (!String(input).endsWith("=kodeverket")) return new Response(null, { status: 404 });
+    return Response.json(data);
+  });
+  try {
+    ui(<WorkstreamsProvider enabled><Probe /></WorkstreamsProvider>);
+    const old = await screen.findByText(/teaching platform/);
+    const wrong = snap();
+    wrong.projection.issueUrl = "https://github.com/magtheo/workstreams/issues/21";
+    read.mockImplementation(async () => Response.json(wrong));
+    fireEvent.click(old);
+    expect(await screen.findByText("Workstream identity mismatch")).toBeTruthy();
+    expect(screen.queryByText(/teaching platform/)).toBeNull();
+  } finally {
+    read.mockRestore();
+  }
 });

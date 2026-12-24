@@ -7,7 +7,7 @@ import {
   initialsOf,
   isHttp,
   copyText,
-  CHECKPOINT_LINK,
+  useContact,
   type Ask,
   type SessionRec,
 } from "../ws-data";
@@ -41,7 +41,8 @@ function SummarySection({
   children: React.ReactNode;
   onJump?: () => void;
 }) {
-  const [open, setOpen] = useState(() => loadUi<{ [k: string]: boolean }>(SEC_KEY, {})[id] ?? false);
+  const sectionKey = SEC_KEY + "-" + useWs().project;
+  const [open, setOpen] = useState(() => loadUi<{ [k: string]: boolean }>(sectionKey, {})[id] ?? false);
   return (
     <details
       className="sec"
@@ -50,7 +51,7 @@ function SummarySection({
         const now = (e.target as HTMLDetailsElement).open;
         if (now !== open) {
           setOpen(now);
-          saveUi(SEC_KEY, { [id]: now });
+          saveUi(sectionKey, { [id]: now });
         }
       }}
     >
@@ -87,12 +88,13 @@ export function Workspace({ project }: { project: string }) {
   // Scroll restoration on return (Back from a conversation or question);
   // the position is saved when the workspace unmounts.
   useEffect(() => {
-    restoreScroll("workspace");
-    return () => saveScroll("workspace");
+    restoreScroll("workspace-" + project);
+    return () => saveScroll("workspace-" + project);
   }, []);
 
   const issue = ws.issueUrl ? /issues\/(\d+)/.exec(ws.issueUrl)?.[1] : undefined;
-  const conv = ws.latestResume;
+  const { selected } = useContact(ws);
+  const conv = selected ? { locator: selected.session, latest: selected.latest ?? {} } : null;
   const convLinkable = conv ? isHttp(conv.locator) : false;
   const openInConv = conv ? ws.asksIn(conv.locator).length : 0;
   const checkedAt = ws.snap ? fmtTime(ws.snap.fetched_at) : "";
@@ -102,16 +104,16 @@ export function Workspace({ project }: { project: string }) {
   const datedRecords = ws.attached.filter((s) => s.latest?.decisions || s.latest?.findings).length;
 
   function saveScrollAndGo(fn: () => void): void {
-    saveScroll("workspace");
+    saveScroll("workspace-" + project);
     fn();
   }
 
   const hero = conv ? (
     <div className="hero">
-      <div className="lbl">Next unresolved thought</div>
-      <div className="thought">{conv.latest.resume}</div>
+      <div className="lbl">Recorded context · verify before acting</div>
+      <div className="thought">{conv.latest.resume || "No checkpoint recorded yet."}</div>
       <div className="rm">
-        latest checkpoint · {conv.latest.createdAt ? absTime(conv.latest.createdAt) : "date unknown"}
+        recorded · {conv.latest.createdAt ? absTime(conv.latest.createdAt) : "date unknown"}
         {conv.latest.createdAt ? ` · ${fmtAge(conv.latest.createdAt)}` : ""}
         {conv.latest.url ? (
           <>
@@ -146,16 +148,14 @@ export function Workspace({ project }: { project: string }) {
         </button>
       )}
     </div>
-  ) : ws.coverage === "unavailable" ? (
-    <div className="off">
-      The source is unavailable — the next unresolved thought is unknown, not
-      zero.{" "}
-      <Ext href={CHECKPOINT_LINK} className="l">
-        Lead checkpoint <ExtGlyph />
-      </Ext>
-    </div>
+  ) : ws.coverage !== "complete" ? (
+    <div className="off">Coverage incomplete · verify the original record before continuing.</div>
+  ) : ws.attached.length ? (
+    <button className="bigbtn" onClick={() => navigate(`/workstreams/${project}/conversations`)}>
+      Choose a conversation
+    </button>
   ) : (
-    <div className="off">No accepted checkpoint recorded yet.</div>
+    <div className="off">No attached conversation recorded.</div>
   );
 
   return (
@@ -176,27 +176,19 @@ export function Workspace({ project }: { project: string }) {
       </div>
 
       <div style={{ height: 12 }} />
-      {hero}
 
       <div className="sh">
         Needs you ·{" "}
-        {ws.coverage === "complete" || ws.coverage === "partial"
+        {ws.coverage === "complete"
           ? `${ws.asks.length} question${ws.asks.length === 1 ? "" : "s"}`
           : "unknown"}
       </div>
-      {ws.coverage !== "complete" && ws.coverage !== "partial" ? (
-        <div className="card">
-          <div className="row" style={{ minHeight: 48 }}>
-            <span className="k dec">◆</span>
-            <span className="main">
-              <span className="rm" style={{ margin: 0, color: "var(--text)" }}>
-                Engineering decisions: not connected, unknown
-              </span>
-            </span>
-            <Ext href={asTextQueue(queue?.link)} className="act sec">
-              Checkpoint <ExtGlyph />
-            </Ext>
-          </div>
+      {ws.coverage !== "complete" ? (
+        <div className="off">
+          Questions unconfirmed · {ws.coverage}
+          {ws.issueUrl && <Ext href={ws.issueUrl} className="act sec">Inspect source <ExtGlyph /></Ext>}
+          {ws.coverage === "partial" && ws.asks.map(a =>
+            <p key={a.url}><Ext href={a.url} className="l">{a.text}</Ext> · status unknown</p>)}
         </div>
       ) : ws.asks.length === 0 ? (
         <div className="card">
@@ -218,7 +210,7 @@ export function Workspace({ project }: { project: string }) {
               project={project}
               onOpen={() =>
                 a.id != null
-                  ? saveScrollAndGo(() => navigate(`/today/ask/${a.id!}`))
+                  ? saveScrollAndGo(() => navigate(`/workstreams/${project}/ask/${a.id!}`))
                   : undefined
               }
             />
@@ -226,6 +218,7 @@ export function Workspace({ project }: { project: string }) {
         </div>
       )}
 
+      {hero}
       <div className="sh">More</div>
       <div className="card">
         <SummarySection
@@ -246,12 +239,12 @@ export function Workspace({ project }: { project: string }) {
           value={`${datedRecords} dated record${datedRecords === 1 ? "" : "s"}`}
         >
           <div style={{ padding: "0 12px 12px" }}>
-            <p style={{ margin: "8px 0" }}>
-              <Ext href={CHECKPOINT_LINK} className="l">
+            {queue?.link && <p style={{ margin: "8px 0" }}>
+              <Ext href={queue.link} className="l">
                 Engineering checkpoint <ExtGlyph />
               </Ext>{" "}
               <span className="muted">(owner-maintained plan)</span>
-            </p>
+            </p>}
             {ws.issueUrl ? (
               <p style={{ margin: "8px 0" }}>
                 <Ext href={ws.issueUrl} className="l">
@@ -260,9 +253,10 @@ export function Workspace({ project }: { project: string }) {
               </p>
             ) : null}
             {ws.attached.map((s: SessionRec) =>
-              s.latest?.decisions ? (
+              s.latest?.decisions || s.latest?.findings ? (
                 <div className="blk" key={s.session} style={{ marginTop: 8 }}>
-                  <b>Recorded:</b> {s.latest.decisions}
+                  <b>Recorded:</b> {s.latest.decisions} {s.latest.findings}
+                  {s.latest.url && <Ext href={s.latest.url} className="l">Source <ExtGlyph /></Ext>}
                   <div className="rm">
                     {s.latest.createdAt ? absTime(s.latest.createdAt) : ""} ·{" "}
                     <span className="muted">dated record, not a live verdict</span>
@@ -272,8 +266,7 @@ export function Workspace({ project }: { project: string }) {
             )}
             {datedRecords === 0 && (
               <p className="muted" style={{ margin: "8px 0 0" }}>
-                The checkpoints carry no issue or PR links; that empty state is
-                shown as it is.
+                No dated findings or decisions recorded.
               </p>
             )}
           </div>
@@ -304,9 +297,9 @@ export function Workspace({ project }: { project: string }) {
                 ? "not connected"
                 : asTextQueue(queue?.coverage) || "unknown"}{" "}
               ·{" "}
-              <Ext href={asTextQueue(queue?.link) || CHECKPOINT_LINK} className="l">
+              {queue?.link && <Ext href={queue.link} className="l">
                 checkpoint <ExtGlyph />
-              </Ext>
+              </Ext>}
             </p>
             {(ws.snap?.projection.warnings ?? []).length > 0 && (
               <>

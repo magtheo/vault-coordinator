@@ -18,7 +18,7 @@ import {
 
 export type Route =
   | { name: "today" }
-  | { name: "ask"; id: number }
+  | { name: "ask"; id: number; project?: string }
   | { name: "ws" }
   | { name: "workspace"; project: string }
   | { name: "conversations"; project: string }
@@ -28,7 +28,10 @@ export type Route =
 
 export function parsePath(pathname: string): Route {
   const p = pathname.replace(/\/+$/, "") || "/";
+  if (p === "/" && import.meta.env.VITE_WORKSTREAM_TRIAL === "true") return { name: "ws" };
   if (p === "/" || p === "/today") return { name: "today" };
+  const scoped = /^\/workstreams\/([a-z0-9-]+)\/ask\/(\d+)$/.exec(p);
+  if (scoped) return { name: "ask", project: scoped[1], id: Number(scoped[2]) };
   const ask = /^\/today\/ask\/(\d+)$/.exec(p);
   if (ask) return { name: "ask", id: Number(ask[1]) };
   if (p === "/workstreams") return { name: "ws" };
@@ -47,7 +50,7 @@ export function routePath(r: Route): string {
     case "today":
       return "/today";
     case "ask":
-      return `/today/ask/${r.id}`;
+      return r.project ? `/workstreams/${encodeURIComponent(r.project)}/ask/${r.id}` : `/today/ask/${r.id}`;
     case "ws":
       return "/workstreams";
     case "workspace":
