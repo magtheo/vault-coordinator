@@ -7,7 +7,7 @@ import {
   isHttp,
   usePortfolio,
   useContact,
-  REGISTER_LINK,
+  useRegistry,
   type Ask,
   type SessionRec,
 } from "../ws-data";
@@ -39,6 +39,22 @@ function rowMatches(
   if (s.fContinue && !canContinue) return false;
   if (s.status && status !== s.status) return false;
   return true;
+}
+
+/** Registration stays outside the app; the link is configuration. */
+function RegistrationRow() {
+  const { registrationUrl } = useRegistry();
+  if (!registrationUrl) return null;
+  return (
+    <div className="card" style={{ marginTop: 12 }}>
+      <div className="summary-row">
+        <span className="muted">Start a new workstream</span>
+        <Ext href={registrationUrl} className="cv summary-cv">
+          How to register <ExtGlyph />
+        </Ext>
+      </div>
+    </div>
+  );
 }
 
 export function WorkstreamsList({ compact }: { compact?: boolean }) {
@@ -74,6 +90,13 @@ export function WorkstreamsList({ compact }: { compact?: boolean }) {
         <span>
           {missing.length ? "coverage unavailable or incomplete" : "All workstreams checked"}
         </span>
+        <button
+          className="btn-s"
+          onClick={() => saveUi("vc-home", { mode: "workstreams" })}
+          title="Make Workstreams the screen the app opens on"
+        >
+          Set as home
+        </button>
         <button className="btn-s" onClick={all[0].refresh} aria-label="Refresh workstreams">
           <RefreshIcon /> Refresh
         </button>
@@ -165,14 +188,7 @@ export function WorkstreamsList({ compact }: { compact?: boolean }) {
             </div>
           )}
 
-          <div className="card" style={{ marginTop: 12 }}>
-            <div className="summary-row">
-              <span className="muted">Start a new workstream</span>
-              <Ext href={REGISTER_LINK} className="cv summary-cv">
-                How to register <ExtGlyph />
-              </Ext>
-            </div>
-          </div>
+          <RegistrationRow />
 
           {missing.length > 0 && (
             <div className="off">

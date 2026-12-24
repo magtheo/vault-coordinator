@@ -7,9 +7,12 @@ import { parsePath, routePath } from "./router";
  */
 
 describe("parsePath", () => {
-  it("selects the configured home and keeps /today stable", () => {
-    expect(parsePath("/")).toEqual({ name: import.meta.env.VITE_WORKSTREAM_TRIAL === "true" ? "ws" : "today" });
+  it("/ is the home route; the preference resolves it at runtime", () => {
+    expect(parsePath("/")).toEqual({ name: "home" });
     expect(parsePath("/today")).toEqual({ name: "today" });
+    // the per-device setting and the server default both resolve to the
+    // same two destinations; one build serves both
+    expect(parsePath("/workstreams")).toEqual({ name: "ws" });
   });
 
   it("parses the ask route from an id only", () => {
@@ -44,6 +47,7 @@ describe("parsePath", () => {
 describe("routePath", () => {
   it("round-trips every route", () => {
     const routes = [
+      { name: "home" },
       { name: "today" },
       { name: "ask", id: 1011 },
       { name: "ws" },

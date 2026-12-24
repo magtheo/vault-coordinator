@@ -136,3 +136,31 @@ Future interaction (outside Cockpit v0) from a workstream detail page, separate 
 On desktop, **Ask about this** opens a side panel beside the evidence. Keep the selected row and filters visible. On a phone, open a sheet with the record name, source age and **Back to evidence**. Preserve scroll and draft locally during the interaction. Closing the panel stops capture. Never squeeze the desktop layout onto a phone.
 
 Show the selected context, a text field and optional push-to-talk. **Show evidence** focuses the cited field. **Prepare** opens an editable preview with the recipient, disclosed content and expected effect. Offer **Return to discussion** and **Discard**. Keep the [advisor modes](assistant.md#interaction-modes) distinct from permissions. Check keyboard navigation, large text and a visible stop control at 360 CSS pixels.
+
+## Registry, list endpoint and home preference (rework, 24 December 2026)
+
+Appended, not rewritten: the approved design above is unchanged. This
+section records the registry-driven rework of the first slice.
+
+- **The registry is the only source.** Each entry in
+  `workstreams_overview.projects` holds only what the app cannot read
+  from the workstream itself: the key, the source (repo and issue),
+  credentials or a fixture path, and an optional linked source
+  (`engineering_queue: {link, label}`). The title, intention,
+  conversations and questions keep coming from the issue through the
+  pinned projector. Adding a workstream is one configuration entry: no
+  code change, no new build. No project keys, repo names, issue numbers
+  or source URLs are hard-coded.
+- **Linked sources live on the entry.** Where an entry configures a
+  linked source, its snapshot carries the link and label; where none is
+  configured, the queue is reported as not connected, with no link.
+- **The server says which workstreams exist.** `GET /v1/workstreams`
+  lists the keys — and only the keys — the calling principal may read,
+  under the overview's existing rules and feature flag; unknown and
+  inaccessible keys stay indistinguishable. The optional server defaults
+  for the home screen and the registration link ride on this endpoint.
+  The frontend fetches the list, then requests each overview by key.
+- **The home screen is a preference.** Workstreams-first or
+  Today-first is a per-device setting the owner can change in the app
+  ("Set as home" on either screen); an optional server default applies
+  when the device has not chosen. One build serves both.

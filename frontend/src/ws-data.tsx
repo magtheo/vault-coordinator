@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { getWorkstreamsOverview } from "./workstreams-api";
+import { getWorkstreamsList, getWorkstreamsOverview } from "./workstreams-api";
 import { useRouter } from "./router";
 import type { WorkstreamsOverview } from "./types";
 
@@ -57,12 +57,6 @@ export type SessionRec = {
 };
 
 export type WsSnapshot = WorkstreamsOverview;
-
-const PROJECT = "kodeverket";
-
-export const CHECKPOINT_LINK =
-  "https://github.com/magtheo/dev-blueprint/blob/state/checkpoints/kodeverket.md";
-export const REGISTER_LINK = "https://github.com/magtheo/workstreams#readme";
 
 export function isHttp(url: string): boolean {
   return /^https:\/\//.test(url);
@@ -168,7 +162,7 @@ export const WsContext = createContext<WsData | null>(null);
 export function deriveWsData(
   snap: WsSnapshot | null,
   error: string | null = null,
-  project = PROJECT,
+  project = "",
 ): Omit<WsData, "snap" | "error" | "loading" | "refresh"> {
   if (error) snap = null;
   const projection = (snap?.projection ?? {}) as Record<string, unknown>;
@@ -203,7 +197,8 @@ export function deriveWsData(
     demo: !error && (snap?.reason ?? "").startsWith("fixture preview"),
     coverage,
     failedMessage: error ?? "",
-    // the routing slug (the allowlist key), not the response display field
+    // the registry key this read was addressed to; the server echoes it,
+    // and a mismatch means the snapshot does not belong to the entry.
     project,
     title: asText(projection.title),
     status: asText(projection.status),
@@ -230,9 +225,22 @@ export function deriveWsData(
   };
 }
 
-const trial = import.meta.env.VITE_WORKSTREAM_TRIAL === "true";
-const records: Record<string, number> = { kodeverket: 12, "agent-interface": 21, "terrain-assets": 8 };
-const projects = trial ? Object.keys(records) : [PROJECT];
+/** The registry: what the server says exists (keys only) plus the two
+ * optional server defaults that ride on the list endpoint. No project
+ * keys, repo names or issue numbers live in this bundle. */
+export type Registry = {
+  keys: string[];
+  homeDefault: string;
+  registrationUrl: string;
+};
+export const RegistryContext = createContext<Registry>({
+  keys: [],
+  homeDefault: "today",
+  registrationUrl: "",
+});
+export function useRegistry(): Registry {
+  return useContext(RegistryContext);
+}
 export const Portfolio = createContext<WsData[] | null>(null);
 
 export function usePortfolio() {
@@ -262,30 +270,42 @@ export function WorkstreamsProvider({ children, enabled }: { children: ReactNode
   const { route } = useRouter();
   const [choices, setChoices] = useState(new Map<string, string>());
   const [reads, setReads] = useState<Record<string, { snap: WsSnapshot | null; error: string | null }>>({});
+  const [registry, setRegistry] = useState<Registry>({ keys: [], homeDefault: "today", registrationUrl: "" });
   const generation = useRef(0);
   const refresh = useCallback(() => {
     if (!enabled) return;
     const current = ++generation.current;
-    for (const project of projects) {
-      const save = (snap: WsSnapshot | null, error: string | null) => {
-        if (generation.current === current)
-          setReads(prev => ({ ...prev, [project]: { snap, error } }));
-      };
-      getWorkstreamsOverview(project)
-        .then(snap => {
-          if (snap.coverage === "unavailable") {
-            save(null, "Source unavailable");
-            return;
-          }
-          if (
-              snap.projection.issueUrl !== `https://github.com/magtheo/workstreams/issues/${records[project]}`) {
-            save(null, "Workstream identity mismatch");
-            return;
-          }
-          save(snap, null);
-        })
-        .catch(() => save(null, "Read failed"));
-    }
+    // The registry is the only source of which workstreams exist. The
+    // list names the keys; each overview is then read by its key.
+    getWorkstreamsList()
+      .then(list => {
+        if (generation.current !== current) return;
+        setRegistry({ keys: list.projects, homeDefault: list.home_default, registrationUrl: list.registration_url });
+        for (const project of list.projects) {
+          const save = (snap: WsSnapshot | null, error: string | null) => {
+            if (generation.current === current)
+              setReads(prev => ({ ...prev, [project]: { snap, error } }));
+          };
+          getWorkstreamsOverview(project)
+            .then(snap => {
+              if (snap.coverage === "unavailable") {
+                save(null, "Source unavailable");
+                return;
+              }
+              // Mismatch protection against the registry entry: the
+              // snapshot must carry the key it was addressed to.
+              if (snap.project !== project) {
+                save(null, "Workstream identity mismatch");
+                return;
+              }
+              save(snap, null);
+            })
+            .catch(() => save(null, "Read failed"));
+        }
+      })
+      .catch(() => {
+        if (generation.current === current) setRegistry({ keys: [], homeDefault: "today", registrationUrl: "" });
+      });
   }, [enabled]);
 
   useEffect(() => {
@@ -302,28 +322,45 @@ export function WorkstreamsProvider({ children, enabled }: { children: ReactNode
     };
   }, [refresh, enabled]);
 
-  const all = projects.map(project => {
+  const all = registry.keys.map(project => {
     const read = enabled ? reads[project] : undefined;
     const { snap, error } = read ?? { snap: null, error: null };
     return { snap, error, loading: !read, refresh, ...deriveWsData(snap, error, project) };
   });
-  const key = "project" in route ? route.project ?? PROJECT : PROJECT;
+  const key = "project" in route ? route.project : "";
   const selected = all.find(ws => ws.project === key);
   const choose = (project: string, locator: string) =>
     setChoices(prev => new Map(prev).set(project, locator));
+  // A project route pointing outside the registry is the only unknown:
+  // routes without a project (the list, Today, personal views) render.
+  const needsProject = "project" in route;
   return (
     <Portfolio.Provider value={all}>
       <Contacts.Provider value={{ choices, choose }}>
-        <WsContext.Provider value={selected ?? all[0]}>
-          {selected || !enabled ? children : <a href="/workstreams">Unknown workstream · Back to Workstreams</a>}
-        </WsContext.Provider>
+        <RegistryContext.Provider value={registry}>
+          <WsContext.Provider value={selected ?? all[0]}>
+            {!enabled || !needsProject || selected ? (
+              children
+            ) : (
+              <a href="/workstreams">Unknown workstream · Back to Workstreams</a>
+            )}
+          </WsContext.Provider>
+        </RegistryContext.Provider>
       </Contacts.Provider>
     </Portfolio.Provider>
   );
 }
 
+/** Before the registry loads (or outside the provider) every read is
+ * honestly unknown — the views render their non-complete states. */
+const EMPTY_WS: WsData = {
+  snap: null,
+  error: null,
+  loading: true,
+  refresh: () => undefined,
+  ...deriveWsData(null),
+};
+
 export function useWs(): WsData {
-  const v = useContext(WsContext);
-  if (!v) throw new Error("useWs outside provider");
-  return v;
+  return useContext(WsContext) ?? EMPTY_WS;
 }

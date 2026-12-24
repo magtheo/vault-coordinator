@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement } from "react";
-import { WorkstreamsProvider, useWs, Portfolio, WsContext, deriveWsData, type WsData, type WsSnapshot } from "./ws-data";
+import { WorkstreamsProvider, useWs, Portfolio, WsContext, deriveWsData, usePortfolio, useRegistry, type WsData, type WsSnapshot } from "./ws-data";
 import type { WorkstreamsOverview } from "./types";
 import { TodayView } from "./components/TodayView";
 import { AskDetail } from "./components/AskDetail";
@@ -149,6 +149,55 @@ describe("TodayView coverage states", () => {
     expect(deriveWsData(s).demo).toBe(true);
   });
 });
+
+describe("registry-driven workstreams (no hard-coded keys)", () => {
+  it("the portfolio holds exactly the keys the registry listed", async () => {
+    const { WorkstreamsProvider } = await import("./ws-data");
+    // the provider consumes the list endpoint; the mocked fetch returns
+    // four registry entries — a new entry appears with no code change.
+    const keys = ["kodeverket", "agent-interface", "terrain-assets", "a-fourth"];
+    vi.stubGlobal("fetch", vi.fn((url: string) => {
+      if (String(url).endsWith("/workstreams")) {
+        return Promise.resolve(new Response(JSON.stringify({
+          projects: keys, home_default: "workstreams", registration_url: "",
+        }), { status: 200 }));
+      }
+      const key = decodeURIComponent(String(url).match(/project=([^&]+)/)?.[1] ?? "");
+      return Promise.resolve(new Response(JSON.stringify({
+        schema: 1, project: key, coverage: "unavailable",
+        reason: "fixture preview", fetched_at: "t",
+        projector: { repo: "r", commit: "c", path: "p" },
+        projection: {}, engineering_queue: { coverage: "unavailable", text: "", link: "" },
+      }), { status: 200 }));
+    }));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <RouterProvider>
+          <WorkstreamsProvider enabled>
+            <Probe />
+          </WorkstreamsProvider>
+        </RouterProvider>
+      </QueryClientProvider>,
+    );
+    await vi.waitFor(() => {
+      expect(document.body.textContent).toContain("a-fourth");
+    });
+    expect(document.body.textContent).toContain("agent-interface");
+    vi.unstubAllGlobals();
+  });
+});
+
+function Probe(): JSX.Element {
+  const all = usePortfolio();
+  const reg = useRegistry();
+  return (
+    <ul>
+      {reg.keys.map(k => <li key={k}>{k}</li>)}
+      {all.map(ws => <li key={ws.project}>{`read:${ws.project}`}</li>)}
+    </ul>
+  );
+}
 
 describe("developer notes are not in the product UI", () => {
   it("the Workstreams list carries no implementation footnote", () => {
@@ -401,17 +450,28 @@ it("rejects a misconfigured workstream and drops the old projection on refresh",
     const ws = useWs();
     return <button onClick={ws.refresh}>{ws.error || ws.title || "Loading"}</button>;
   }
+  // The registry names the keys; each overview read must echo its key.
+  // A snapshot answering under another workstream's key is a mismatch.
   const read = vi.spyOn(globalThis, "fetch").mockImplementation(async input => {
-    const data = snap();
-    if (!String(input).endsWith("=kodeverket")) return new Response(null, { status: 404 });
-    return Response.json(data);
+    if (!String(input).endsWith("=kodeverket")) {
+      if (String(input).endsWith("/workstreams")) {
+        return Response.json({ projects: ["kodeverket"], home_default: "today", registration_url: "" });
+      }
+      return new Response(null, { status: 404 });
+    }
+    return Response.json(snap());
   });
   try {
     ui(<WorkstreamsProvider enabled><Probe /></WorkstreamsProvider>);
     const old = await screen.findByText(/teaching platform/);
     const wrong = snap();
-    wrong.projection.issueUrl = "https://github.com/magtheo/workstreams/issues/21";
-    read.mockImplementation(async () => Response.json(wrong));
+    wrong.project = "agent-interface";
+    read.mockImplementation(async input => {
+      if (String(input).endsWith("/workstreams")) {
+        return Response.json({ projects: ["kodeverket"], home_default: "today", registration_url: "" });
+      }
+      return Response.json(wrong);
+    });
     fireEvent.click(old);
     expect(await screen.findByText("Workstream identity mismatch")).toBeTruthy();
     expect(screen.queryByText(/teaching platform/)).toBeNull();

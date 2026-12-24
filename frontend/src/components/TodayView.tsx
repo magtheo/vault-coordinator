@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { usePortfolio, CHECKPOINT_LINK } from "../ws-data";
+import { usePortfolio, asText } from "../ws-data";
 import { useRouter, Ext } from "../router";
 import { AskRow } from "./WorkstreamsList";
 import { TodaySchedule } from "./TodaySchedule";
@@ -62,6 +62,13 @@ export function TodayView() {
       <h1 className="pt">Today</h1>
       <div className="page-sub">
         <span>{checkedAt ? `checked ${checkedAt}` : gaps.length ? "Coverage incomplete" : "Workstreams checked"}</span>
+        <button
+          className="btn-s"
+          onClick={() => saveUi("vc-home", { mode: "today" })}
+          title="Make Today the screen the app opens on"
+        >
+          Set as home
+        </button>
         <button className="btn-s" onClick={all[0].refresh} aria-label="Refresh today">
           ↻ Refresh
         </button>
@@ -88,11 +95,23 @@ export function TodayView() {
               <AskRow key={`${ws.project}:${a.id ?? a.url}`} ask={a} project={ws.project}
                 onOpen={() => navigate(a.id == null ? `/workstreams/${ws.project}` : `/workstreams/${ws.project}/ask/${a.id}`)} />
             )))}
-            <div className="row">
-              <span className="main">Engineering decisions · lead queue not connected, so the count is unknown</span>
-              {complete.some(ws => ws.project === "kodeverket" && ws.snap?.engineering_queue.link === CHECKPOINT_LINK) &&
-                <Ext href={CHECKPOINT_LINK} className="act sec">Kodeverket checkpoint <ExtGlyph /></Ext>}
-            </div>
+            {complete.some(ws => ws.snap?.engineering_queue?.link) ? (
+              complete.filter(ws => ws.snap?.engineering_queue?.link).map(ws => (
+                <div className="row" key={ws.project}>
+                  <span className="main">
+                    {asText(ws.snap?.engineering_queue?.text) || "Engineering checkpoint"}
+                    <span className="rm" style={{ display: "block" }}>{ws.project}</span>
+                  </span>
+                  <Ext href={ws.snap!.engineering_queue!.link} className="act sec">
+                    Checkpoint <ExtGlyph />
+                  </Ext>
+                </div>
+              ))
+            ) : (
+              <div className="row">
+                <span className="main">Engineering decisions · lead queue not connected, so the count is unknown</span>
+              </div>
+            )}
           </div>
           {warnings.length > 0 && <div className="card" style={{ marginTop: 12 }}>
             <details

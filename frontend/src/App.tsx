@@ -17,7 +17,8 @@ import {
 } from "./api";
 import { getToken, hasToken, setToken } from "./token";
 import { RouterProvider, useRouter } from "./router";
-import { WorkstreamsProvider, usePortfolio } from "./ws-data";
+import { WorkstreamsProvider, usePortfolio , useRegistry } from "./ws-data";
+import { loadUi } from "./uiState";
 import { WorkstreamsList } from "./components/WorkstreamsList";
 import { Workspace } from "./components/Workspace";
 import { Conversations } from "./components/Conversations";
@@ -201,6 +202,20 @@ function Shell() {
   });
   const fleetOk = (machinesQuery.data?.machines ?? []).every((m) => m.reachable);
 
+  // "/" is the home route: resolve it from the per-device preference,
+  // falling back to the optional server default. The setting itself is
+  // changed in the app ("Set as home" on either screen).
+  const registry = useRegistry();
+  useEffect(() => {
+    if (route.name !== "home") return;
+    const saved = loadUi<{ mode?: string }>("vc-home", {}).mode;
+    const workstreamsFirst = saved
+      ? saved === "workstreams"
+      : registry.homeDefault === "workstreams";
+    navigate(workstreamsFirst ? "/workstreams" : "/today", { replace: true });
+  }, [route.name, registry.homeDefault, navigate]);
+
+
   const wsEnabled = Boolean(capabilitiesQuery.data?.features.workstreams_overview);
   const wsSubProject =
     route.name === "workspace" || route.name === "conversations" ? route.project : null;
@@ -213,6 +228,8 @@ function Shell() {
 
   const view = (() => {
     switch (route.name) {
+      case "home":
+        return null;
       case "today":
         return wsEnabled ? <TodayView /> : <PersonalToday />;
       case "ask":

@@ -297,16 +297,23 @@ class EndpointTests(unittest.TestCase):
 
         class NoopReader:
             def __init__(self, **kw):
-                pass
+                self.project_key = kw.get("project_key")
+                self.queue = kw.get("engineering_queue")
 
             def read(self):
                 from src.workstreams_overview import Snapshot
 
-                snap = Snapshot(project="kodeverket-fixture", fetched_at="t")
+                snap = Snapshot(project=self.project_key or "kodeverket-fixture", fetched_at="t")
                 snap.coverage = "complete"
                 snap.projection = {"title": "t", "issueUrl": "https://x/12",
                                    "status": "Active", "sessions": [], "openAsks": [],
                                    "warnings": [], "collaborators": []}
+                q = self.queue or {}
+                snap.engineering_queue = {
+                    "coverage": "linked" if q.get("link") else "unavailable",
+                    "text": q.get("label") or "Queue coverage unavailable",
+                    "link": q.get("link") or "",
+                }
                 return snap
 
         wsm.WorkstreamsOverviewReader = NoopReader
@@ -316,13 +323,19 @@ class EndpointTests(unittest.TestCase):
 
         wsm.WorkstreamsOverviewReader = self.saved_reader
 
-    def test_other_workstream_has_no_kodeverket_checkpoint(self):
+    def test_engineering_link_only_where_configured(self):
+        # the link comes from the registry entry: absent → not connected,
+        # no link, and nothing hard-coded appears for other workstreams.
         self.principal_holder["principal"] = {"type": "admin"}
+        response = self.client.get("/v1/workstreams/overview?project=kodeverket-fixture")
+        self.assertEqual(response.json()["engineering_queue"]["link"], "")
         cfg = self.app.state.workstreams_projects["kodeverket-fixture"]
         cfg.issue_number = 21
+        cfg.engineering_queue = type("Q", (), {"link": "https://example.invalid/queue", "label": "Lead checkpoint"})()
         self.app.state.workstreams_projects["agent-interface"] = cfg
-        response = self.client.get("/v1/workstreams/overview?project=agent-interface")
-        self.assertEqual(response.json()["engineering_queue"]["link"], "")
+        body = self.client.get("/v1/workstreams/overview?project=agent-interface").json()
+        self.assertEqual(body["engineering_queue"]["link"], "https://example.invalid/queue")
+        self.assertEqual(body["engineering_queue"]["coverage"], "linked")
 
     def test_p4_disabled_is_501(self):
         self.app.state.workstreams_projects = None
@@ -365,10 +378,70 @@ class EndpointTests(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         body = resp.json()
         self.assertEqual(body["coverage"], "complete")
+        # the snapshot's identity is the registry key, not a repo string
         self.assertEqual(body["project"], "kodeverket-fixture")
         self.assertIn("engineering_queue", body)
         self.assertEqual(body["engineering_queue"]["coverage"], "unavailable")
-        self.assertIn("checkpoints/kodeverket.md", body["engineering_queue"]["link"])
+        self.assertEqual(body["engineering_queue"]["link"], "")
+
+    def test_list_admin_sees_all_registry_keys(self):
+        self.principal_holder["principal"] = {"type": "admin"}
+        cfg = self.app.state.workstreams_projects["kodeverket-fixture"]
+        cfg.issue_number = 21
+        self.app.state.workstreams_projects["agent-interface"] = cfg
+        cfg2 = type(
+            "C", (),
+            {"repo": "magtheo/workstreams", "issue_number": 8,
+             "github_token": "t", "node_path": "/usr/bin/node"},
+        )()
+        self.app.state.workstreams_projects["terrain-assets"] = cfg2
+        body = self.client.get("/v1/workstreams").json()
+        self.assertEqual(body["projects"], ["agent-interface", "kodeverket-fixture", "terrain-assets"])
+        # the optional server defaults ride on the list
+        self.assertEqual(body["home_default"], "today")
+        self.assertEqual(body["registration_url"], "")
+
+    def test_list_device_without_capability_denied_like_unknown(self):
+        self.principal_holder["principal"] = {
+            "type": "device", "device_id": "d1", "capabilities": ["project.read"]}
+        resp = self.client.get("/v1/workstreams")
+        self.assertEqual(resp.status_code, 404)
+        self.assertNotIn("kodeverket", resp.text)
+
+    def test_list_device_with_capability_sees_the_keys(self):
+        self.principal_holder["principal"] = {
+            "type": "device", "device_id": "d1", "capabilities": ["workstream.read"]}
+        body = self.client.get("/v1/workstreams").json()
+        self.assertEqual(body["projects"], ["kodeverket-fixture"])
+
+    def test_list_unauthenticated_denied_like_unknown(self):
+        self.principal_holder["principal"] = None
+        resp = self.client.get("/v1/workstreams")
+        self.assertEqual(resp.status_code, 404)
+        self.assertNotIn("kodeverket", resp.text)
+
+    def test_list_disabled_is_501(self):
+        self.app.state.workstreams_projects = None
+        resp = self.client.get("/v1/workstreams")
+        self.assertEqual(resp.status_code, 501)
+
+    def test_adding_a_registry_entry_needs_no_code(self):
+        # the owner's goal: a fourth workstream is one configuration
+        # entry — it appears in the list and reads, with no code change.
+        self.principal_holder["principal"] = {"type": "admin"}
+        before = self.client.get("/v1/workstreams").json()["projects"]
+        self.assertNotIn("a-fourth-workstream", before)
+        cfg = type(
+            "C", (),
+            {"repo": "magtheo/workstreams", "issue_number": 77,
+             "github_token": "t", "node_path": "/usr/bin/node",
+             "fixture_path": ""},
+        )()
+        self.app.state.workstreams_projects["a-fourth-workstream"] = cfg
+        after = self.client.get("/v1/workstreams").json()["projects"]
+        self.assertIn("a-fourth-workstream", after)
+        resp = self.client.get("/v1/workstreams/overview?project=a-fourth-workstream")
+        self.assertEqual(resp.json()["project"], "a-fourth-workstream")
 
 
 if __name__ == "__main__":
@@ -376,6 +449,39 @@ if __name__ == "__main__":
 
 
 class FixtureModeTests(unittest.TestCase):
+    def test_fixture_can_stage_partial_coverage(self):
+        # the terrain-assets fixture stages a partial read: the contract's
+        # other non-complete state, exercised without a live upstream.
+        from src.workstreams_overview import WorkstreamsOverviewReader
+
+        reader = WorkstreamsOverviewReader(
+            repo="magtheo/workstreams",
+            issue_number=8,
+            token="unused",
+            node_path=os.environ.get("TRIAL11_NODE", "/usr/bin/node"),
+            fixture_path="tests/fixtures/workstreams/fixture-terrain-assets-8.json",
+            project_key="terrain-assets",
+        )
+        snap = reader.read()
+        self.assertEqual(snap.coverage, "partial")
+        self.assertEqual(snap.project, "terrain-assets")
+        self.assertIn("staged", snap.reason)
+        self.assertTrue(snap.projection, "partial with the issue in hand still projects")
+
+    def test_registry_key_is_the_snapshot_identity(self):
+        from src.workstreams_overview import WorkstreamsOverviewReader
+
+        reader = WorkstreamsOverviewReader(
+            repo="magtheo/workstreams",
+            issue_number=12,
+            token="unused",
+            node_path=os.environ.get("TRIAL11_NODE", "/usr/bin/node"),
+            fixture_path="tests/fixtures/workstreams/fixture-kodeverket-12.json",
+            project_key="kodeverket",
+        )
+        snap = reader.read()
+        self.assertEqual(snap.project, "kodeverket", "the snapshot carries the registry key, not a repo string")
+        self.assertEqual(snap.engineering_queue["link"], "", "no hard-coded link; absent config = not connected")
     """The contract's first environment: the fixture/local preview projects
     the sanitized document offline — no credential, no live read."""
 

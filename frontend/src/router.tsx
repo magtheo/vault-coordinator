@@ -17,6 +17,7 @@ import {
  */
 
 export type Route =
+  | { name: "home" }
   | { name: "today" }
   | { name: "ask"; id: number; project?: string }
   | { name: "ws" }
@@ -28,8 +29,11 @@ export type Route =
 
 export function parsePath(pathname: string): Route {
   const p = pathname.replace(/\/+$/, "") || "/";
-  if (p === "/" && import.meta.env.VITE_WORKSTREAM_TRIAL === "true") return { name: "ws" };
-  if (p === "/" || p === "/today") return { name: "today" };
+  // "/" is the HOME route: the shell resolves it from the per-device
+  // preference (localStorage) with the optional server default as the
+  // fallback. One build serves both preferences.
+  if (p === "/") return { name: "home" };
+  if (p === "/today") return { name: "today" };
   const scoped = /^\/workstreams\/([a-z0-9-]+)\/ask\/(\d+)$/.exec(p);
   if (scoped) return { name: "ask", project: scoped[1], id: Number(scoped[2]) };
   const ask = /^\/today\/ask\/(\d+)$/.exec(p);
@@ -47,6 +51,8 @@ export function parsePath(pathname: string): Route {
 
 export function routePath(r: Route): string {
   switch (r.name) {
+    case "home":
+      return "/";
     case "today":
       return "/today";
     case "ask":
@@ -68,7 +74,7 @@ export function routePath(r: Route): string {
 
 type RouterValue = {
   route: Route;
-  navigate: (path: string) => void;
+  navigate: (path: string, opts?: { replace?: boolean }) => void;
   back: () => void;
 };
 
@@ -83,8 +89,13 @@ export function RouterProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
-  const navigate = useCallback((path: string) => {
-    if (window.location.pathname === path) return;
+  const navigate = useCallback((path: string, opts?: { replace?: boolean }) => {
+    if (window.location.pathname === path && !opts?.replace) return;
+    if (opts?.replace) {
+      window.history.replaceState(null, "", path);
+      setRoute(parsePath(path));
+      return;
+    }
     window.history.pushState(null, "", path);
     setRoute(parsePath(path));
   }, []);
