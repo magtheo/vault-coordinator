@@ -36,3 +36,4 @@ Thumbs.db
 alembic/versions/__pycache__/
 coordinator.db-shm
 coordinator.db-wal
+frontend/node_modules
