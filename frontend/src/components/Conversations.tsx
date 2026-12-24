@@ -63,7 +63,8 @@ export function Conversations({ project }: { project: string }) {
               s={s}
               onChoose={() => {
                 choose(s.session);
-                navigate(`/workstreams/${encodeURIComponent(project)}`);
+                // the choice is addressable: the workspace route carries it
+                navigate(`/workstreams/${encodeURIComponent(project)}?conversation=${encodeURIComponent(s.session)}`);
               }}
             />
           ))}

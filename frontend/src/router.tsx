@@ -90,14 +90,17 @@ export function RouterProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const navigate = useCallback((path: string, opts?: { replace?: boolean }) => {
-    if (window.location.pathname === path && !opts?.replace) return;
+    // Split the query off before parsing: routes are parsed from the
+    // pathname only; the query (for example ?conversation=) rides along.
+    const u = new URL(path, window.location.origin);
+    if (window.location.pathname === u.pathname && window.location.search === u.search && !opts?.replace) return;
     if (opts?.replace) {
-      window.history.replaceState(null, "", path);
-      setRoute(parsePath(path));
+      window.history.replaceState(null, "", u.pathname + u.search);
+      setRoute(parsePath(u.pathname));
       return;
     }
-    window.history.pushState(null, "", path);
-    setRoute(parsePath(path));
+    window.history.pushState(null, "", u.pathname + u.search);
+    setRoute(parsePath(u.pathname));
   }, []);
 
   const back = useCallback(() => {
