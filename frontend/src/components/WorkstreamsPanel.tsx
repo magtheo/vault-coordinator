@@ -296,7 +296,16 @@ function WorkstreamDetail({
 
       <section className="ws-section">
         <h4>Needs you</h4>
-        {openAsks.length === 0 ? (
+        {data.coverage === "unavailable" ? (
+          <p className="ws-fallback">
+            {asText(queue?.text) || "Queue coverage unavailable"}
+            {" · "}
+            <a href={asText(queue?.link) || CHECKPOINT_LINK} target="_blank" rel="noreferrer">
+              Open lead checkpoint
+            </a>
+            <span className="ws-muted"> — requests unknown, not zero</span>
+          </p>
+        ) : openAsks.length === 0 ? (
           <p className="ws-empty">
             No open requests in the checked sources
             {checkedAt ? ` — checked ${checkedAt}` : ""}
