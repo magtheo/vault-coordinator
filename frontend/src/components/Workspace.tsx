@@ -184,11 +184,11 @@ export function Workspace({ project }: { project: string }) {
 
       <div className="sh">
         Needs you ·{" "}
-        {ws.coverage === "unavailable"
-          ? "unknown"
-          : `${ws.asks.length} question${ws.asks.length === 1 ? "" : "s"}`}
+        {ws.coverage === "complete" || ws.coverage === "partial"
+          ? `${ws.asks.length} question${ws.asks.length === 1 ? "" : "s"}`
+          : "unknown"}
       </div>
-      {ws.coverage === "unavailable" ? (
+      {ws.coverage !== "complete" && ws.coverage !== "partial" ? (
         <div className="card">
           <div className="row" style={{ minHeight: 48 }}>
             <span className="k dec">◆</span>

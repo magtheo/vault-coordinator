@@ -29,9 +29,23 @@ export function setToken(value: string): void {
   }
 }
 
+type Listener = () => void;
+const invalidationListeners = new Set<Listener>();
+
+/** Fires once per actual invalidation; views use it to show sign-in. */
+export function onTokenInvalidated(cb: Listener): () => void {
+  invalidationListeners.add(cb);
+  return () => {
+    invalidationListeners.delete(cb);
+  };
+}
+
 export function clearToken(): void {
   for (const key of KNOWN_KEYS) {
     localStorage.removeItem(key);
+  }
+  for (const cb of invalidationListeners) {
+    cb();
   }
 }
 

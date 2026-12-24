@@ -126,6 +126,7 @@ export function initialsOf(name: string): string {
 export type WsData = {
   snap: WsSnapshot | null;
   error: string | null;
+  failedMessage: string;
   loading: boolean;
   refresh: () => void;
   /** fixture mode: reason starts with "fixture preview" (never a typed field) */
@@ -151,7 +152,10 @@ export type WsData = {
 
 export const WsContext = createContext<WsData | null>(null);
 
-export function deriveWsData(snap: WsSnapshot | null): Omit<WsData, "snap" | "error" | "loading" | "refresh"> {
+export function deriveWsData(
+  snap: WsSnapshot | null,
+  error: string | null = null,
+): Omit<WsData, "snap" | "error" | "loading" | "refresh"> {
   const projection = (snap?.projection ?? {}) as Record<string, unknown>;
   const sessions = Array.isArray(projection.sessions)
     ? (projection.sessions as SessionRec[])
@@ -172,9 +176,18 @@ export function deriveWsData(snap: WsSnapshot | null): Omit<WsData, "snap" | "er
       new Date(b.latest.createdAt ?? 0).getTime() - new Date(a.latest.createdAt ?? 0).getTime(),
   );
 
+  // A failed read (401 or anything else) renders as unavailable or
+  // unauthorized — never as complete coverage with zero asks.
+  const coverage: WsData["coverage"] = error
+    ? "unavailable"
+    : snap
+      ? (snap.coverage as WsData["coverage"])
+      : "unknown";
+
   return {
-    demo: (snap?.reason ?? "").startsWith("fixture preview"),
-    coverage: (snap?.coverage as WsData["coverage"]) ?? "unknown",
+    demo: !error && (snap?.reason ?? "").startsWith("fixture preview"),
+    coverage,
+    failedMessage: error ?? "",
     // the routing slug (the allowlist key), not the response display field
     project: PROJECT,
     title: asText(projection.title),
@@ -231,7 +244,13 @@ export function WorkstreamsProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("focus", onFocus);
   }, [refresh]);
 
-  const value: WsData = { snap, error, loading, refresh, ...deriveWsData(snap) };
+  const value: WsData = {
+    snap,
+    error,
+    loading,
+    refresh,
+    ...deriveWsData(snap, error),
+  };
   return <WsContext.Provider value={value}>{children}</WsContext.Provider>;
 }
 

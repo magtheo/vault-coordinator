@@ -187,6 +187,49 @@ describe("WorkstreamsList", () => {
   });
 });
 
+describe("a failed read is never a zero (401-is-not-zero)", () => {
+  it("deriveWsData maps an error to unavailable and kills the demo flag", () => {
+    const d = deriveWsData(null, "401: unauthorized — sign in to continue");
+    expect(d.coverage).toBe("unavailable");
+    expect(d.failedMessage).toContain("401");
+    expect(d.demo).toBe(false);
+  });
+
+  it("TodayView with a failed overview read shows unknown, never a count", () => {
+    ui(
+      <WsContext.Provider
+        value={{
+          ...wsValue(null as unknown as WsSnapshot),
+          error: "401: unauthorized — sign in to continue",
+          failedMessage: "401: unauthorized — sign in to continue",
+        }}
+      >
+        <TodayView />
+      </WsContext.Provider>,
+    );
+    const text = document.body.textContent ?? "";
+    expect(text).toContain("questions unknown");
+    expect(text).toContain("401");
+    expect(text).not.toMatch(/0 questions/);
+    expect(text).not.toContain("No open questions in the checked sources");
+    expect(text).not.toMatch(/\b0 known\b/);
+  });
+
+  it("the demo banner never shows on a failed read", () => {
+    ui(
+      <WsContext.Provider
+        value={{
+          ...wsValue(null as unknown as WsSnapshot),
+          error: "401: unauthorized — sign in to continue",
+        }}
+      >
+        <TodayView />
+      </WsContext.Provider>,
+    );
+    expect(document.querySelector(".demo-banner")).toBeNull();
+  });
+});
+
 describe("AskDetail (conversation first)", () => {
   const askSnap = (() => {
     const s = snap();

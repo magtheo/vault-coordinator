@@ -65,11 +65,10 @@ export function WorkstreamsList({ compact }: { compact?: boolean }) {
 
   const listBody = (
     <>
-      {!compact && <button className="back ws-list-back" onClick={() => navigate("/today")}>‹ Today</button>}
       <h1 className="pt">Workstreams</h1>
       <div className="page-sub">
         <span>
-          {ws.coverage === "unavailable"
+          {ws.coverage !== "complete" && ws.coverage !== "partial"
             ? "coverage unavailable"
             : checkedAt
               ? `checked ${checkedAt}`
@@ -147,7 +146,7 @@ export function WorkstreamsList({ compact }: { compact?: boolean }) {
                     )}
                   </span>
                   <span className="badges">
-                    {ws.coverage === "unavailable" ? null : ws.asks.length > 0 ? (
+                    {(ws.coverage === "complete" || ws.coverage === "partial") && ws.asks.length > 0 ? (
                       <span className="qb">? {ws.asks.length} for you</span>
                     ) : null}
                     {ws.status && <span className="pill">{ws.status}</span>}
@@ -180,7 +179,7 @@ export function WorkstreamsList({ compact }: { compact?: boolean }) {
             </div>
           </div>
 
-          {ws.coverage === "unavailable" && (
+          {ws.coverage !== "complete" && ws.coverage !== "partial" && (
             <div className="off">
               The workstream source is unavailable — questions unknown, not zero.{" "}
               <Ext href={CHECKPOINT_LINK} className="l">

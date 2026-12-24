@@ -63,7 +63,6 @@ export function TodayView() {
 
   return (
     <div className="today-view">
-      <button className="back ws-list-back" onClick={() => navigate("/today")}>‹ Today</button>
       <h1 className="pt">Today</h1>
       <div className="page-sub">
         <span>{checkedAt ? `checked ${checkedAt}` : ws.coverage === "unavailable" ? "coverage unavailable" : ""}</span>
@@ -78,17 +77,18 @@ export function TodayView() {
             <div className="panel-head">
               <span>Needs you</span>
               <span>
-                {ws.coverage === "unavailable"
-                  ? "questions unknown"
-                  : `${ws.asks.length} question${ws.asks.length === 1 ? "" : "s"} · decisions ${queueDown ? "unknown" : "checked"}`}
+                {ws.coverage === "complete" || ws.coverage === "partial"
+                  ? `${ws.asks.length} question${ws.asks.length === 1 ? "" : "s"} · decisions ${queueDown ? "unknown" : "checked"}`
+                  : "questions unknown"}
               </span>
             </div>
-            {ws.coverage === "unavailable" ? (
+            {ws.coverage !== "complete" && ws.coverage !== "partial" ? (
               <div className="row" style={{ minHeight: 48 }}>
                 <span className="main">
                   <span className="rm" style={{ margin: 0, color: "var(--text)" }}>
                     The workstream source is unavailable — questions unknown,
                     not zero.
+                    {ws.failedMessage ? ` (${ws.failedMessage})` : ""}
                   </span>
                 </span>
               </div>

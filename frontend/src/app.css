@@ -1000,3 +1000,44 @@ a.l:focus-visible {
     display: none;
   }
 }
+
+/* ── In-app sign-in ────────────────────────────────────────────── */
+
+.signin-wrap {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.signin-card {
+  width: 100%;
+  max-width: 360px;
+  background: var(--bg-card);
+  border: 1px solid #3a4a6b;
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.signin-card .bigbtn {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.signin-input {
+  width: 100%;
+  min-height: 44px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font: inherit;
+  padding: 8px 10px;
+  margin-top: 8px;
+}
+
+.signin-input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}

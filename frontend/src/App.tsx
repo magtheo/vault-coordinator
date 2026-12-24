@@ -7,8 +7,15 @@ import { TodaySchedule } from "./components/TodaySchedule";
 import { MachinesView } from "./components/MachinesView";
 import { ProjectsView } from "./components/ProjectsView";
 import { CalendarView } from "./components/CalendarView";
-import { getTasks, getToday, getMachines, getProjectsOverview, getLabels } from "./api";
-import { getToken } from "./token";
+import {
+  getTasks,
+  getToday,
+  getMachines,
+  getProjectsOverview,
+  getLabels,
+  setUnauthorizedHandler,
+} from "./api";
+import { getToken, hasToken, setToken } from "./token";
 import { RouterProvider, useRouter, Ext } from "./router";
 import { WorkstreamsProvider, useWs, CHECKPOINT_LINK } from "./ws-data";
 import { WorkstreamsList } from "./components/WorkstreamsList";
@@ -35,12 +42,101 @@ import {
  */
 
 export default function App() {
+  const queryClient = useQueryClient();
+  const [signedIn, setSignedIn] = useState(() => hasToken());
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => setSignedIn(hasToken()));
+    return () => setUnauthorizedHandler(null);
+  }, []);
+
+  // After sign-in every failed query refetches.
+  useEffect(() => {
+    if (signedIn) queryClient.invalidateQueries();
+  }, [signedIn, queryClient]);
+
+  if (!signedIn) {
+    return (
+      <RouterProvider>
+        <SignInScreen onSignedIn={() => setSignedIn(true)} />
+      </RouterProvider>
+    );
+  }
+
   return (
     <RouterProvider>
       <WorkstreamsProvider>
         <Shell />
       </WorkstreamsProvider>
     </RouterProvider>
+  );
+}
+
+/** In-app sign-in, in the visual system, shown once before the first
+ * data fetch. Validates the token once; a wrong token gets one clear
+ * message. No prompt(), no backend fields. */
+function SignInScreen({ onSignedIn }: { onSignedIn: () => void }) {
+  const [value, setValue] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const token = value.trim();
+    if (!token || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const resp = await fetch("/v1/capabilities", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (resp.status === 401) {
+        setError("The token was not accepted. Check it and try again.");
+        setBusy(false);
+        return;
+      }
+      if (!resp.ok) {
+        setError(`Sign-in failed: HTTP ${resp.status}. Try again.`);
+        setBusy(false);
+        return;
+      }
+      setToken(token);
+      onSignedIn();
+    } catch {
+      setError("Sign-in could not reach the server.");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="signin-wrap">
+      <form className="signin-card" onSubmit={submit}>
+        <div className="rail-brand">vault</div>
+        <h1 className="pt" style={{ fontSize: "1.1875rem" }}>
+          Sign in
+        </h1>
+        <p className="muted" style={{ marginTop: 0 }}>
+          Vault access token for this coordinator.
+        </p>
+        <input
+          className="signin-input"
+          type="password"
+          value={value}
+          autoFocus
+          autoComplete="current-password"
+          onChange={(e) => setValue(e.target.value)}
+          aria-label="Vault access token"
+        />
+        {error && (
+          <p className="state-line" role="alert">
+            <span className="open">{error}</span>
+          </p>
+        )}
+        <button className="bigbtn" type="submit" disabled={busy}>
+          {busy ? "Signing in…" : "Sign in"}
+        </button>
+      </form>
+    </div>
   );
 }
 
@@ -288,7 +384,7 @@ function RailItem({
 
 function WsRailBadge() {
   const ws = useWs();
-  if (ws.coverage === "unavailable") return null;
+  if (ws.coverage !== "complete" && ws.coverage !== "partial") return null;
   if (ws.asks.length === 0) return null;
   return <span className="qb">?{ws.asks.length}</span>;
 }
