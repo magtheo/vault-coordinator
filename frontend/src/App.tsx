@@ -121,12 +121,7 @@ function Shell() {
         return <AskDetail id={route.id} />;
       case "ws":
         return wsEnabled ? (
-          <div className="ws-split">
-            <WorkstreamsList />
-            <div className="muted" style={{ paddingTop: 8 }}>
-              Select a collaboration to open its workspace.
-            </div>
-          </div>
+          <WorkstreamsList />
         ) : (
           <NotEnabled />
         );

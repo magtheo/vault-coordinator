@@ -175,7 +175,8 @@ export function deriveWsData(snap: WsSnapshot | null): Omit<WsData, "snap" | "er
   return {
     demo: (snap?.reason ?? "").startsWith("fixture preview"),
     coverage: (snap?.coverage as WsData["coverage"]) ?? "unknown",
-    project: snap?.project ?? PROJECT,
+    // the routing slug (the allowlist key), not the response display field
+    project: PROJECT,
     title: asText(projection.title),
     status: asText(projection.status),
     intention: asText(projection.intention),

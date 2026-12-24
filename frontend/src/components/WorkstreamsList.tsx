@@ -198,7 +198,7 @@ export function WorkstreamsList({ compact }: { compact?: boolean }) {
     </>
   );
 
-  if (compact) return <>{listBody}</>;
+  if (compact) return <div className="ws-list-pane">{listBody}</div>;
   return <section className="ws-list-page">{listBody}</section>;
 }
 

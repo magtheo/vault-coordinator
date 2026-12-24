@@ -21,7 +21,7 @@
 }
 
 .content {
-  padding: 0 16px 24px;
+  padding: 0 16px calc(var(--tab-height) + var(--safe-bottom) + 12px);
 }
 
 @media (min-width: 900px) {
