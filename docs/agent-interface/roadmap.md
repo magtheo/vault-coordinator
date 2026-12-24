@@ -1,10 +1,10 @@
 # Investment choices and acceptance cases
 
-[Proposal](vision.md) · 19 December 2026 · This is a review aid. Record the actual disposition in the existing [Idea 40](https://github.com/magtheo/dev-blueprint/blob/main/ideas/40-a-lean-overview-page.md) and roadmap process through [#264](https://github.com/magtheo/dev-blueprint/issues/264).
+[Proposal](vision.md) · Updated 24 December 2026 · This is a review aid. Record the actual disposition in the existing [Idea 40](https://github.com/magtheo/dev-blueprint/blob/main/ideas/40-a-lean-overview-page.md) and roadmap process through [#264](https://github.com/magtheo/dev-blueprint/issues/264).
 
 ## Workstream-first delivery path (proposed, 23 December)
 
-The owner-facing path is separate from the external-messaging M0–M4 numbering and from Trial 10/11. [#264](https://github.com/magtheo/dev-blueprint/issues/264) remains the investment authority. No implementation beyond Q-54 is authorized by this design.
+The owner-facing path is separate from the external-messaging M0–M4 numbering and from Trial 10/11. [#264](https://github.com/magtheo/dev-blueprint/issues/264) remains the investment authority. Implementation scope follows the separately recorded authorizations, including [Cockpit v0](https://github.com/magtheo/dev-blueprint/issues/264#issuecomment-8000014542). This roadmap does not authorize additional work.
 
 | Increment | Outcome | Gate before going further |
 | --- | --- | --- |
@@ -12,9 +12,22 @@ The owner-facing path is separate from the external-messaging M0–M4 numbering 
 | Cockpit v0 — Operational visibility | [Bounded implementation contract](build.md#cockpit-v0--operational-visibility): Today and one Kodeverket workstream, real resume point and authoritative links, read-only. | Compare owner time and correctness against direct GitHub/Orca navigation. No extra reporting or ongoing setup burden. |
 | Portable operation | Only if v0 pays off, add one other project or workstream, then optional qualified runtime observation and agent read access. | Prove portability and separation of independent hosts; no assumed session identity or remote execution. |
 | Deliberate collaboration | Only for measured manual friction, prepare an assignment/registration/continuation through existing owner procedures and test one qualified manual handoff. | Separate choice to allow a command or send, verify effect and rollback. |
-| Selective automation | Independent scoped routing/launch/agent interaction trials where evidence justifies them. | Existing project admission and authority, never dependent on a live dashboard. |
+| Selective automation | Progress the [automatic routing delivery path](#automatic-routing-delivery-path) independently. Launch and other agent controls remain separate candidates. | Existing project admission and authority, never dependent on a live dashboard. |
 
 Use the system for real product work throughout; this path is not a delivery gate. Cut features that fail the owner-time test. Workstream patterns are defined as proposals in [Workstreams #7](https://github.com/magtheo/workstreams/pull/7), not here.
+
+## Automatic routing delivery path
+
+Automatic agent routing is an established product objective in the [vision](vision.md#automatic-communication-as-a-product-objective). The delivery path below connects the existing designs. It introduces no new transport, routing engine or trial. Each increment requires its own applicable authorization and qualification; dates and rollout remain undecided.
+
+| Increment | Existing design and outcome | Evidence before relying on it |
+| --- | --- | --- |
+| Native routing | Continue the independent [Trial 10 implementation](https://github.com/magtheo/dev-blueprint/pull/281) under [#264](https://github.com/magtheo/dev-blueprint/issues/264). Leads and operational advisors exchange bounded requests and replies. | The trial's identity, scope, receipt, escalation and stop conditions pass on the intended runtime. No dashboard dependency. |
+| Workstream visibility | Link qualified exchanges and requests to their originating collaboration and verified conversation through the [experience](experience.md) and [non-consuming read contract](messaging.md#privacy-and-display). | No duplicate owner requests, unauthorized disclosures or inferred delivery. A missing source remains visible. |
+| External messaging | Follow M0–M3 below for actual supported clients outside Orca, preserving attended interaction where needed. | Compatible authenticated clients, attributable two-way delivery, reconciliation on failure and lower owner effort. |
+| Expanded routing | Follow M4 for external participants and extend native routing through the existing project procedures, one bounded message class at a time. | Apply the [communication](communication.md) and [authority](authority.md) rules. Qualify each grant's sender, recipient, allowed scope, rate limit, expiry, duplicate protection, stop condition and off switch before relying on it. |
+
+Native routing and the cockpit can advance independently. External client incompatibility may defer an individual route without blocking native coordination. The owner remains responsible for reserved decisions; the point of standing grants is to remove routine relay work within established authority.
 
 ## Conditional milestones for messaging outside Orca
 
@@ -28,7 +41,7 @@ The [20 December decision](https://github.com/magtheo/dev-blueprint/issues/264#i
 | M1 · Visibility | Finish the [Q-54 draft](https://github.com/magtheo/vault-coordinator/pull/4) checks. Separately assess Today and Workstreams against direct links. | Correct destination within one minute, visible gaps and lower owner effort before expanding. |
 | M2 · Communication | After M0 and separate approval, prove [one synthetic round trip](messaging.md) with no manual copying. | Require attributable reply, denied unauthorized access and no duplicate or unexpected action. Record nudges separately. |
 | M3 · Integration | After M1 and M2, inspect selected conversations and [both hosts](architecture.md#two-independent-execution-hosts) in read-only views. | Verify unchanged unread state, isolated IDs, partial outages, recovery and local execution independence. |
-| M4 · Selective automation | Only after dependable manual delivery, propose one revocable rule for one templated evidence question from an outside participant. | Compare total owner effort with manual delivery. Stop on ambiguity, misdelivery or no savings. |
+| M4 · Selective automation | After dependable manual delivery and separate authorization, qualify one revocable rule for one templated evidence question from an outside participant. | Compare total owner effort with manual delivery. Stop on ambiguity, misdelivery or no savings. |
 
 Defer an embedded advisor runtime, visual control and additional orchestration. An existing ChatGPT conversation and one Orca participant are the initial clients. Claude Code compatibility is a future requirement, not an assumption about current leads.
 
@@ -44,7 +57,7 @@ For each interruption record project, question, elapsed time, sources opened, co
 
 | Observation | Smallest option | Cost and stop condition |
 |---|---|---|
-| Links and existing records recover the work well, or evidence is weak | Park. Keep the current entry points. | No runtime upkeep. Revisit only with specific new evidence. |
+| Links and existing records recover the work well, or evidence is weak | Defer the particular proposed mechanism. Keep the current entry points. | No runtime upkeep. Revisit only with specific new evidence. |
 | Most avoidable effort is finding requests or sessions | Scope a Kodeverket-only read view. | Source adapters, permission checks and freshness handling. Stop if stale information misleads or direct links work as well. |
 | Most avoidable effort is forwarding unchanged questions | Scope [one manual handoff](communication.md) using an existing supported channel. | Recipient verification and failure recovery. Stop on ambiguity, duplicate delivery or greater owner effort. |
 
@@ -76,7 +89,7 @@ These are historical observations for fixtures. Refresh the authoritative source
 
 ## Beyond the review
 
-Automatic routing, browser capture, write actions and execution controls have no scheduled phase. Each would require a demonstrated need, a named authority, an independently reviewed narrow scope, failure tests and a way to disable it. Remove a failed read trial by withdrawing the view and discarding its cache. Source records remain usable throughout.
+Automatic routing follows the [delivery path above](#automatic-routing-delivery-path). Browser capture, write actions and execution controls remain separate unscheduled candidates. Each increment requires a demonstrated need, a named authority, an independently reviewed narrow scope, failure tests and a way to disable it. Remove a failed read trial by withdrawing the view and discarding its cache. Source records remain usable throughout.
 
 ## Conditional path for assisted work
 
