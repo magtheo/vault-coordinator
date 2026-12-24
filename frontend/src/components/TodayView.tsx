@@ -69,7 +69,7 @@ export function TodayView() {
         >
           Set as home
         </button>
-        <button className="btn-s" onClick={all[0].refresh} aria-label="Refresh today">
+        <button className="btn-s" onClick={all[0]?.refresh ?? (() => undefined)} aria-label="Refresh today">
           ↻ Refresh
         </button>
       </div>

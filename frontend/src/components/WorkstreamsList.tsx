@@ -83,6 +83,18 @@ export function WorkstreamsList({ compact }: { compact?: boolean }) {
   const statuses = Array.from(new Set(all.map(ws => ws.status).filter(Boolean)));
   const missing = all.filter(ws => ws.coverage !== "complete");
 
+  // The registry may still be loading: an empty portfolio renders a
+  // loading note instead of crashing on all[0]. The guard sits after
+  // every hook so the hook order never changes between renders.
+  if (all.length === 0) {
+    return (
+      <div>
+        <h1 className="pt">Workstreams</h1>
+        <p className="muted">Loading collaborations…</p>
+      </div>
+    );
+  }
+
   const listBody = (
     <>
       <h1 className="pt">Workstreams</h1>
@@ -97,7 +109,7 @@ export function WorkstreamsList({ compact }: { compact?: boolean }) {
         >
           Set as home
         </button>
-        <button className="btn-s" onClick={all[0].refresh} aria-label="Refresh workstreams">
+        <button className="btn-s" onClick={all[0]?.refresh ?? (() => undefined)} aria-label="Refresh workstreams">
           <RefreshIcon /> Refresh
         </button>
       </div>
