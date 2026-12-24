@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { View, Task } from "./types";
+import type { Task } from "./types";
 import { TaskList } from "./components/TaskList";
 import { TaskDetail } from "./components/TaskDetail";
 import { TodaySchedule } from "./components/TodaySchedule";
@@ -9,14 +9,62 @@ import { ProjectsView } from "./components/ProjectsView";
 import { CalendarView } from "./components/CalendarView";
 import { getTasks, getToday, getMachines, getProjectsOverview, getLabels } from "./api";
 import { getToken } from "./token";
-import { WorkstreamsPanel } from "./components/WorkstreamsPanel";
+import { RouterProvider, useRouter, Ext } from "./router";
+import { WorkstreamsProvider, useWs, CHECKPOINT_LINK } from "./ws-data";
+import { WorkstreamsList } from "./components/WorkstreamsList";
+import { Workspace } from "./components/Workspace";
+import { Conversations } from "./components/Conversations";
+import { AskDetail } from "./components/AskDetail";
+import { TodayView } from "./components/TodayView";
+import {
+  TodayIcon,
+  WsIcon,
+  ProjectsIcon,
+  TasksIcon,
+  CalendarIcon,
+  ExtGlyph,
+} from "./icons";
+
+/**
+ * Cockpit v0 shell (cockpit-v0-design.md): one visual system for the
+ * whole app; phone gets a bottom bar in two groups, desktop a left rail
+ * with Development and Personal. Workstreams is the central workspace.
+ * Machines stays a sheet. Personal views keep their behaviour under the
+ * new look. A demonstration banner sits on every development view in
+ * fixture mode and never on a live read.
+ */
 
 export default function App() {
-  const [view, setView] = useState<View>("today");
+  return (
+    <RouterProvider>
+      <WorkstreamsProvider>
+        <Shell />
+      </WorkstreamsProvider>
+    </RouterProvider>
+  );
+}
+
+function useCapabilities() {
+  return useQuery({
+    queryKey: ["capabilities"],
+    queryFn: async () => {
+      const resp = await fetch("/v1/capabilities", {
+        headers: { Authorization: `Bearer ${getToken()}` },
+      });
+      if (!resp.ok) throw new Error("capabilities unavailable");
+      return (await resp.json()) as { features: Record<string, boolean> };
+    },
+    staleTime: 300_000,
+  });
+}
+
+function Shell() {
+  const { route, navigate } = useRouter();
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
   const [showMachines, setShowMachines] = useState(false);
   const queryClient = useQueryClient();
+  const capabilitiesQuery = useCapabilities();
 
   useEffect(() => {
     if (toast) {
@@ -25,8 +73,6 @@ export default function App() {
     }
   }, [toast]);
 
-  // Prefetch every tab's data shortly after first paint → switching tabs
-  // is instant even on the first visit (cache serves, background revalidates).
   useEffect(() => {
     const id = window.setTimeout(() => {
       queryClient.prefetchQuery({ queryKey: ["tasks"], queryFn: () => getTasks() });
@@ -50,119 +96,252 @@ export default function App() {
     [queryClient],
   );
 
-  // Fleet chip status (header, all views)
   const machinesQuery = useQuery({
     queryKey: ["machines"],
     queryFn: getMachines,
     refetchInterval: 60_000,
   });
-  const capabilitiesQuery = useQuery({
-    queryKey: ["capabilities"],
-    queryFn: async () => {
-      const resp = await fetch("/v1/capabilities", {
-        headers: { Authorization: `Bearer ${getToken()}` },
-      });
-      if (!resp.ok) throw new Error("capabilities unavailable");
-      return (await resp.json()) as { features: Record<string, boolean> };
-    },
-    staleTime: 300_000,
-  });
   const fleetOk = (machinesQuery.data?.machines ?? []).every((m) => m.reachable);
 
+  const wsEnabled = Boolean(capabilitiesQuery.data?.features.workstreams_overview);
+  const wsSubProject =
+    route.name === "workspace" || route.name === "conversations" ? route.project : null;
+  const isDevelopment =
+    route.name === "today" ||
+    route.name === "ask" ||
+    route.name === "ws" ||
+    route.name === "workspace" ||
+    route.name === "conversations";
+
+  const view = (() => {
+    switch (route.name) {
+      case "today":
+        return wsEnabled ? <TodayView /> : <PersonalToday />;
+      case "ask":
+        return <AskDetail id={route.id} />;
+      case "ws":
+        return wsEnabled ? (
+          <div className="ws-split">
+            <WorkstreamsList />
+            <div className="muted" style={{ paddingTop: 8 }}>
+              Select a collaboration to open its workspace.
+            </div>
+          </div>
+        ) : (
+          <NotEnabled />
+        );
+      case "workspace":
+        return wsEnabled ? (
+          <div className="ws-split">
+            <WorkstreamsList compact />
+            <Workspace project={route.project} />
+          </div>
+        ) : (
+          <NotEnabled />
+        );
+      case "conversations":
+        return wsEnabled ? (
+          <div className="ws-split">
+            <WorkstreamsList compact />
+            <div>
+              <Conversations project={route.project} />
+            </div>
+          </div>
+        ) : (
+          <NotEnabled />
+        );
+      case "tasks":
+        return <TaskList onSelectTask={setSelectedTask} onToast={handleToast} />;
+      case "calendar":
+        return <CalendarView />;
+      case "projects":
+        return <ProjectsView onSelectTask={setSelectedTask} onToast={handleToast} />;
+    }
+  })();
+
   return (
-    <div className="app">
-      <header className="top-bar">
-        <span className="top-bar-brand">vault</span>
-        <button
-          className={`fleet-chip ${fleetOk ? "ok" : "warn"}`}
-          onClick={() => setShowMachines(true)}
-          title="Machines"
-        >
-          <span className="fleet-dot" />
-          fleet
-        </button>
-      </header>
+    <div className="app-shell">
+      <aside className="rail">
+        <div className="rail-brand">vault</div>
+        <div className="rg">Development</div>
+        <RailItem on={route.name === "today"} onClick={() => navigate("/today")}>
+          <TodayIcon size={18} /> Today
+        </RailItem>
+        <RailItem on={route.name === "ws"} onClick={() => navigate("/workstreams")}>
+          <WsIcon size={18} /> Workstreams
+          {wsEnabled ? <WsRailBadge /> : null}
+        </RailItem>
+        {wsEnabled && wsSubProject && (
+          <button
+            className="ws-sub on"
+            onClick={() => navigate(`/workstreams/${encodeURIComponent(wsSubProject)}`)}
+          >
+            <span>{wsSubProject}</span>
+          </button>
+        )}
+        <RailItem on={route.name === "projects"} onClick={() => navigate("/projects")}>
+          <ProjectsIcon size={18} /> Projects
+        </RailItem>
+        <div className="rg">Personal</div>
+        <RailItem on={route.name === "tasks"} onClick={() => navigate("/tasks")}>
+          <TasksIcon size={18} /> Tasks
+        </RailItem>
+        <RailItem on={route.name === "calendar"} onClick={() => navigate("/calendar")}>
+          <CalendarIcon size={18} /> Calendar
+        </RailItem>
+        <div className="rail-fleet">
+          <button className={`fleet-chip ${fleetOk ? "ok" : "warn"}`} onClick={() => setShowMachines(true)}>
+            <span className="fleet-dot" />
+            machines
+          </button>
+        </div>
+      </aside>
 
-      {view === "today" && (
-        <>
-          {capabilitiesQuery.data?.features.workstreams_overview && (
-            <section className="ws-today-section">
-              <WorkstreamsPanel compact />
-            </section>
-          )}
-          <TodaySchedule
-            onSelectTask={setSelectedTask}
-            onToast={handleToast}
+      <div className="mainc">
+        <header className="top-bar">
+          <span className="top-bar-brand">vault</span>
+          <button
+            className={`fleet-chip ${fleetOk ? "ok" : "warn"}`}
+            onClick={() => setShowMachines(true)}
+            title="Machines"
+          >
+            <span className="fleet-dot" />
+            fleet
+          </button>
+        </header>
+
+        {isDevelopment && wsEnabled && <DemoBanner />}
+
+        <main className="content">{view}</main>
+
+        <nav className="tabbar" aria-label="Primary">
+          <button
+            className={`tab ${route.name === "today" ? "on" : ""}`}
+            onClick={() => navigate("/today")}
+          >
+            <TodayIcon />
+            Today
+          </button>
+          <button
+            className={`tab ${route.name === "ws" || route.name === "workspace" || route.name === "conversations" ? "on" : ""}`}
+            onClick={() => navigate("/workstreams")}
+          >
+            <WsIcon />
+            Workstreams
+          </button>
+          <button
+            className={`tab ${route.name === "projects" ? "on" : ""}`}
+            onClick={() => navigate("/projects")}
+          >
+            <ProjectsIcon />
+            Projects
+          </button>
+          <span className="tsep" />
+          <button
+            className={`tab ${route.name === "tasks" ? "on" : ""}`}
+            onClick={() => navigate("/tasks")}
+          >
+            <TasksIcon />
+            Tasks
+          </button>
+          <button
+            className={`tab ${route.name === "calendar" ? "on" : ""}`}
+            onClick={() => navigate("/calendar")}
+          >
+            <CalendarIcon />
+            Calendar
+          </button>
+        </nav>
+
+        {showMachines && (
+          <MachinesOverlay onClose={() => setShowMachines(false)} onToast={handleToast} />
+        )}
+
+        {selectedTask && (
+          <TaskDetail
+            task={selectedTask}
+            onClose={() => setSelectedTask(null)}
+            onMutated={handleMutated}
           />
-        </>
-      )}
+        )}
 
-      {view === "tasks" && (
-        <TaskList
-          onSelectTask={setSelectedTask}
-          onToast={handleToast}
-        />
-      )}
+        {toast && (
+          <div className={`toast ${toast.ok ? "success" : "error"}`}>
+            {toast.msg}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
-      {view === "calendar" && <CalendarView />}
+function RailItem({
+  on,
+  onClick,
+  children,
+}: {
+  on: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button className={`ri${on ? " on" : ""}`} onClick={onClick}>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>{children}</span>
+    </button>
+  );
+}
 
-      {view === "projects" && (
-        <ProjectsView onSelectTask={setSelectedTask} onToast={handleToast} />
-      )}
+function WsRailBadge() {
+  const ws = useWs();
+  if (ws.coverage === "unavailable") return null;
+  if (ws.asks.length === 0) return null;
+  return <span className="qb">?{ws.asks.length}</span>;
+}
 
-      {/* Bottom tab bar */}
-      <nav className="tab-bar">
-        <button
-          className={`tab ${view === "today" ? "active" : ""}`}
-          onClick={() => setView("today")}
-        >
-          <span className="tab-icon">📅</span>
-          Today
-        </button>
-        <button
-          className={`tab ${view === "tasks" ? "active" : ""}`}
-          onClick={() => setView("tasks")}
-        >
-          <span className="tab-icon">📋</span>
-          Tasks
-        </button>
-        <button
-          className={`tab ${view === "calendar" ? "active" : ""}`}
-          onClick={() => setView("calendar")}
-        >
-          <span className="tab-icon">🗓️</span>
-          Calendar
-        </button>
-        <button
-          className={`tab ${view === "projects" ? "active" : ""}`}
-          onClick={() => setView("projects")}
-        >
-          <span className="tab-icon">📂</span>
-          Projects
-        </button>
-      </nav>
+function DemoBanner() {
+  const ws = useWs();
+  if (!ws.demo) return null;
+  return (
+    <div className="demo-banner" role="note">
+      DEMONSTRATION DATA · fictional fixture, not live
+    </div>
+  );
+}
 
-      {/* Machines overlay (demoted from tab) */}
-      {showMachines && (
-        <MachinesOverlay onClose={() => setShowMachines(false)} onToast={handleToast} />
-      )}
+function NotEnabled() {
+  return (
+    <div>
+      <h1 className="pt">Workstreams</h1>
+      <div className="off">
+        The workstreams overview is not enabled on this server (the
+        capability endpoint does not advertise it). Nothing is shown here
+        rather than an empty placeholder.{" "}
+        <Ext href={CHECKPOINT_LINK} className="l">
+          Lead checkpoint <ExtGlyph />
+        </Ext>
+      </div>
+    </div>
+  );
+}
 
-      {/* Task detail sheet */}
+function PersonalToday() {
+  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
+  const onToast = useCallback((msg: string, ok: boolean) => setToast({ msg, ok }), []);
+  return (
+    <>
+      <TodaySchedule onSelectTask={setSelectedTask} onToast={onToast} />
       {selectedTask && (
         <TaskDetail
           task={selectedTask}
           onClose={() => setSelectedTask(null)}
-          onMutated={handleMutated}
+          onMutated={(msg, ok) => setToast({ msg, ok })}
         />
       )}
-
-      {/* Toast notification */}
       {toast && (
-        <div className={`toast ${toast.ok ? "success" : "error"}`}>
-          {toast.msg}
-        </div>
+        <div className={`toast ${toast.ok ? "success" : "error"}`}>{toast.msg}</div>
       )}
-    </div>
+    </>
   );
 }
 
