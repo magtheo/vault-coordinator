@@ -239,8 +239,10 @@ export function AskRow({ ask, project, onOpen }: { ask: Ask; project: string; on
 
 export function ConversationRow({
   s,
+  onChoose,
 }: {
   s: SessionRec;
+  onChoose?: () => void;
 }) {
   const ws = useWs();
   const meta = (s.metadata ?? {}) as Record<string, string>;
@@ -252,7 +254,12 @@ export function ConversationRow({
   const [copied, setCopied] = useState(false);
 
   return (
-    <div className="wsrow" style={{ cursor: "default" }}>
+    <div
+      className="wsrow"
+      style={{ cursor: onChoose ? "pointer" : "default" }}
+      role={onChoose ? "button" : undefined}
+      onClick={onChoose}
+    >
       <span className={`av round${s.attached ? "" : " dim"}`}>{initialsOf(name)}</span>
       <span className="main" style={{ flex: 1, minWidth: 0 }}>
         <span className="wst">
@@ -283,7 +290,7 @@ export function ConversationRow({
           ) : null}
           {!linkable ? " · no web link: paste into Orca to resume" : ""}
         </span>
-        <span style={{ marginTop: 10, display: "flex", gap: 8 }}>
+        <span style={{ marginTop: 10, display: "flex", gap: 8 }} onClick={(e) => e.stopPropagation()}>
           {linkable ? (
             <Ext href={s.session} className="act">
               Open chat <ExtGlyph />

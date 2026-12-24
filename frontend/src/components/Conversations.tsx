@@ -9,6 +9,7 @@ import { BackChevronIcon, ExtGlyph } from "../icons";
 import { useRouter, Ext } from "../router";
 import { ConversationRow } from "./WorkstreamsList";
 import { saveScroll, restoreScroll } from "../uiState";
+import { useContact } from "../ws-data";
 
 /**
  * Conversations and people (cockpit-v0-design.md): each recorded
@@ -21,6 +22,7 @@ import { saveScroll, restoreScroll } from "../uiState";
 export function Conversations({ project }: { project: string }) {
   const ws = useWs();
   const { back, navigate } = useRouter();
+  const { choose } = useContact(ws);
   useEffect(() => {
     restoreScroll("conversations-" + project);
     return () => saveScroll("conversations-" + project);
@@ -56,7 +58,14 @@ export function Conversations({ project }: { project: string }) {
       ) : (
         <div className="card">
           {ws.attached.map((s) => (
-            <ConversationRow key={s.session} s={s} />
+            <ConversationRow
+              key={s.session}
+              s={s}
+              onChoose={() => {
+                choose(s.session);
+                navigate(`/workstreams/${encodeURIComponent(project)}`);
+              }}
+            />
           ))}
         </div>
       )}
