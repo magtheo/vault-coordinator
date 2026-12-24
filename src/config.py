@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class CoordinatorConfig(BaseModel):
@@ -207,6 +207,11 @@ class AgentsProjectMapping(BaseModel):
 
 
 class WorkstreamsOverviewProject(BaseModel):
+    # Strict registry validation: a misspelled field (for example
+    # "engin_queue") fails loudly at startup instead of silently dropping
+    # the linked source.
+    model_config = ConfigDict(extra="forbid")
+
     """One allowlisted project → the canonical Workstreams issue.
 
     Server-configured only: the client names the project and nothing else.
@@ -224,15 +229,35 @@ class WorkstreamsOverviewProject(BaseModel):
     # from GitHub — no credential, no live private-source read. Live reads
     # are a later, separately authorized environment.
     fixture_path: str = ""
+    # Optional linked source for this workstream (for example the lead's
+    # checkpoint): {"link": url, "label": text}. Absent → the snapshot
+    # reports the queue as not connected, with no link. A structured
+    # queue source can occupy the same slot later without a shape change.
+    engineering_queue: EngineeringQueueLink | None = None
+
+
+class EngineeringQueueLink(BaseModel):
+    link: str
+    label: str = ""
 
 
 class WorkstreamsOverviewConfig(BaseModel):
+    # Strict registry validation (see WorkstreamsOverviewProject).
+    model_config = ConfigDict(extra="forbid")
+
     """Cockpit v0 (trial 11): the workstreams overview read model.
 
     enabled=False keeps GET /v1/workstreams/overview fail-closed (501),
     exactly like /v1/agents before V-052 flipped its flag. Flipping the
     flag plus the project mapping is the whole deployment.
+
+    home_default: the optional server default for the app's home screen
+    ("today" | "workstreams"); the per-device setting wins when present.
+    registration_url: optional link for "start a new workstream"; empty
+    hides the row. Both ride on the list endpoint.
     """
+    home_default: str = "today"
+    registration_url: str = ""
 
     enabled: bool = False
     projects: dict[str, WorkstreamsOverviewProject] = {}

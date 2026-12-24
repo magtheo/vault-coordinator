@@ -146,6 +146,10 @@ async def lifespan(app: FastAPI):
     if ws_cfg is not None and ws_cfg.enabled and ws_cfg.projects:
         workstreams_router.configure(ws_cfg.projects)
         app.state.workstreams_projects = ws_cfg.projects
+        app.state.workstreams_meta = {
+            "home_default": ws_cfg.home_default,
+            "registration_url": ws_cfg.registration_url,
+        }
         _v1.FEATURES["workstreams_overview"] = True
         logging.getLogger("vault").info(
             "Workstreams overview enabled: projects=%s",
@@ -153,6 +157,7 @@ async def lifespan(app: FastAPI):
         )
     else:
         app.state.workstreams_projects = None
+        app.state.workstreams_meta = {"home_default": "today", "registration_url": ""}
 
     logging.getLogger("vault").info(
         "Restored %d reminders, reconciled %d orphaned schedules, %d ICS sync jobs, %d notes sweeps",

@@ -1,23 +1,23 @@
 import { useState } from "react";
 import {
   useWs,
-  fmtTime,
   fmtAge,
   fmtDate,
   initialsOf,
   isHttp,
-  CHECKPOINT_LINK,
-  REGISTER_LINK,
+  usePortfolio,
+  useContact,
+  useRegistry,
   type Ask,
   type SessionRec,
 } from "../ws-data";
 import { useRouter, Ext } from "../router";
-import { ExtGlyph, RefreshIcon, SearchIcon, ChevronIcon } from "../icons";
+import { ExtGlyph, RefreshIcon, SearchIcon, ChevronIcon, PinIcon } from "../icons";
 import { loadUi, saveUi } from "../uiState";
 
 /**
  * The Workstreams list (cockpit-v0-design.md): reads like a conversation
- * list. One row per collaboration — code avatar, name, latest next step
+ * list. One row per collaboration — code avatar, name, dated checkpoint
  * as the preview, date, "? N for you" badge (never a zero when coverage
  * is not complete), lifecycle. Search and filters sit above it and
  * survive Back. Registration stays outside the app.
@@ -41,8 +41,24 @@ function rowMatches(
   return true;
 }
 
+/** Registration stays outside the app; the link is configuration. */
+function RegistrationRow() {
+  const { registrationUrl } = useRegistry();
+  if (!registrationUrl) return null;
+  return (
+    <div className="card" style={{ marginTop: 12 }}>
+      <div className="summary-row">
+        <span className="muted">Start a new workstream</span>
+        <Ext href={registrationUrl} className="cv summary-cv">
+          How to register <ExtGlyph />
+        </Ext>
+      </div>
+    </div>
+  );
+}
+
 export function WorkstreamsList({ compact }: { compact?: boolean }) {
-  const ws = useWs();
+  const all = usePortfolio();
   const { navigate } = useRouter();
   const [st, setSt] = useState<ListState>(() => loadUi<ListState>(LIST_KEY, FALLBACK));
 
@@ -54,41 +70,51 @@ export function WorkstreamsList({ compact }: { compact?: boolean }) {
     });
   }
 
-  const canContinue = Boolean(ws.latestResume);
-  const askCount = ws.coverage === "unavailable" ? 0 : ws.asks.length;
-  const visible = rowMatches(st, ws.title || ws.project, ws.status, askCount, canContinue);
+  const [pins, setPins] = useState<string[]>(() => loadUi("ws-pins", { keys: [] as string[] }).keys);
+  function pin(key: string) {
+    const keys = pins.includes(key) ? pins.filter(k => k !== key) : [...pins, key];
+    setPins(keys);
+    saveUi("ws-pins", { keys });
+  }
+  const visible = all.filter(ws =>
+    rowMatches(st, ws.title || ws.project, ws.status, ws.coverage === "complete" ? ws.asks.length : 0,
+      ws.coverage === "complete" && ws.attached.length > 0))
+    .sort((a,b) => Number(pins.includes(b.project)) - Number(pins.includes(a.project)));
+  const statuses = Array.from(new Set(all.map(ws => ws.status).filter(Boolean)));
+  const missing = all.filter(ws => ws.coverage !== "complete");
 
-  const checkedAt = ws.snap ? fmtTime(ws.snap.fetched_at) : "";
-  const dateLabel = ws.latestResume?.latest.createdAt
-    ? fmtDate(ws.latestResume.latest.createdAt)
-    : "";
+  // The registry may still be loading: an empty portfolio renders a
+  // loading note instead of crashing on all[0]. The guard sits after
+  // every hook so the hook order never changes between renders.
+  if (all.length === 0) {
+    return (
+      <div>
+        <h1 className="pt">Workstreams</h1>
+        <p className="muted">Loading collaborations…</p>
+      </div>
+    );
+  }
 
   const listBody = (
     <>
       <h1 className="pt">Workstreams</h1>
       <div className="page-sub">
         <span>
-          {ws.coverage !== "complete" && ws.coverage !== "partial"
-            ? "coverage unavailable"
-            : checkedAt
-              ? `checked ${checkedAt}`
-              : ""}
+          {missing.length ? "coverage unavailable or incomplete" : "All workstreams checked"}
         </span>
-        <button className="btn-s" onClick={ws.refresh} aria-label="Refresh workstreams">
+        <button
+          className="btn-s"
+          onClick={() => saveUi("vc-home", { mode: "workstreams" })}
+          title="Make Workstreams the screen the app opens on"
+        >
+          Set as home
+        </button>
+        <button className="btn-s" onClick={all[0]?.refresh ?? (() => undefined)} aria-label="Refresh workstreams">
           <RefreshIcon /> Refresh
         </button>
       </div>
 
-      {ws.error ? (
-        <div className="card">
-          <div className="row" style={{ minHeight: 48 }}>
-            <div className="main">
-              <div className="rt">Workstreams read failed</div>
-              <div className="rm">{ws.error}</div>
-            </div>
-          </div>
-        </div>
-      ) : ws.loading && !ws.snap ? (
+      {all.every(ws => ws.loading) ? (
         <p className="muted">Loading collaborations…</p>
       ) : (
         <>
@@ -114,51 +140,60 @@ export function WorkstreamsList({ compact }: { compact?: boolean }) {
               className={`chip${st.fContinue ? " on" : ""}`}
               onClick={() => update({ fContinue: !st.fContinue })}
             >
-              Can continue
+              Has conversation
             </button>
             <button
               className={`chip${st.status ? " on" : ""}`}
-              onClick={() => update({ status: st.status ? "" : ws.status })}
+              onClick={() => update({ status: statuses[statuses.indexOf(st.status) + 1] || "" })}
             >
-              Status {ws.status ? `· ${st.status || "any"}` : ""}
+              Status · {st.status || "any"}
             </button>
           </div>
 
-          {visible ? (
-            <div className="card">
+          {visible.length ? visible.map(ws => (
+            <div className="card ws-card-row" key={ws.project}>
               <button
-                className="wsrow"
+                className="wsrow" style={{ flex: 1, minWidth: 0 }}
                 onClick={() => navigate(`/workstreams/${encodeURIComponent(ws.project)}`)}
               >
                 <span className="av">{initialsOf(ws.title || ws.project)}</span>
                 <span className="main" style={{ flex: 1, minWidth: 0 }}>
                   <span className="wst">
                     <b>{ws.title || ws.project}</b>
-                    {dateLabel && <span>{dateLabel}</span>}
+                    {ws.latestResume?.latest.createdAt && <span>{fmtDate(ws.latestResume.latest.createdAt)}</span>}
                   </span>
                   <span className="prev" style={{ display: "block" }}>
-                    {ws.latestResume ? (
+                    {ws.coverage !== "complete" ? (ws.loading ? "Checking…" : "Coverage incomplete · questions unconfirmed") : ws.latestResume ? (
                       <>
-                        <em>Next:</em> {ws.latestResume.latest.resume!.slice(0, 140)}
+                        <em>Last recorded:</em> {ws.latestResume.latest.resume!.slice(0, 140)}
                       </>
                     ) : (
                       "No accepted checkpoint yet."
                     )}
                   </span>
                   <span className="badges">
-                    {(ws.coverage === "complete" || ws.coverage === "partial") && ws.asks.length > 0 ? (
+                    {ws.coverage === "complete" && ws.asks.length > 0 ? (
                       <span className="qb">? {ws.asks.length} for you</span>
                     ) : null}
                     {ws.status && <span className="pill">{ws.status}</span>}
-                    <span className="muted">{ws.attached.length} conversation{ws.attached.length === 1 ? "" : "s"}</span>
+
                   </span>
                 </span>
                 <span className="chev">
                   <ChevronIcon />
                 </span>
               </button>
+              {all.length > 1 && ws.coverage === "complete" &&
+                <button
+                  className={`ws-pin${pins.includes(ws.project) ? " on" : ""}`}
+                  aria-label={pins.includes(ws.project) ? `Unpin ${ws.title}` : `Pin ${ws.title}`}
+                  aria-pressed={pins.includes(ws.project)}
+                  onClick={() => pin(ws.project)}
+                >
+                  <PinIcon />
+                </button>}
             </div>
-          ) : (
+          )) : (
             <div className="card">
               <div className="row" style={{ minHeight: 48 }}>
                 <div className="main">
@@ -170,21 +205,11 @@ export function WorkstreamsList({ compact }: { compact?: boolean }) {
             </div>
           )}
 
-          <div className="card" style={{ marginTop: 12 }}>
-            <div className="summary-row">
-              <span className="muted">Start a new workstream</span>
-              <Ext href={REGISTER_LINK} className="cv summary-cv">
-                How to register <ExtGlyph />
-              </Ext>
-            </div>
-          </div>
+          <RegistrationRow />
 
-          {ws.coverage !== "complete" && ws.coverage !== "partial" && (
+          {missing.length > 0 && (
             <div className="off">
-              The workstream source is unavailable — questions unknown, not zero.{" "}
-              <Ext href={CHECKPOINT_LINK} className="l">
-                Lead checkpoint <ExtGlyph />
-              </Ext>
+              {missing.map(ws => ws.project).join(", ")} · questions unknown, not zero.
             </div>
           )}
         </>
@@ -197,8 +222,8 @@ export function WorkstreamsList({ compact }: { compact?: boolean }) {
 }
 
 export function AskRow({ ask, project, onOpen }: { ask: Ask; project: string; onOpen: () => void }) {
-  const ws = useWs();
-  const conv = ask.session ? ws.convName(ask.session) : "";
+  const ws = usePortfolio().find(item => item.project === project);
+  const conv = ask.session ? ws?.convName(ask.session) : "";
   return (
     <button className="row" onClick={onOpen}>
       <span className="k q">?</span>
@@ -219,11 +244,14 @@ export function AskRow({ ask, project, onOpen }: { ask: Ask; project: string; on
 
 export function ConversationRow({
   s,
+  onChoose,
 }: {
   s: SessionRec;
+  onChoose?: () => void;
 }) {
   const ws = useWs();
   const meta = (s.metadata ?? {}) as Record<string, string>;
+  const contact = useContact(ws);
   const name = ws.convName(s.session);
   const openCount = ws.asksIn(s.session).length;
   const resume = s.latest?.resume;
@@ -231,7 +259,12 @@ export function ConversationRow({
   const [copied, setCopied] = useState(false);
 
   return (
-    <div className="wsrow" style={{ cursor: "default" }}>
+    <div
+      className="wsrow"
+      style={{ cursor: onChoose ? "pointer" : "default" }}
+      role={onChoose ? "button" : undefined}
+      onClick={onChoose}
+    >
       <span className={`av round${s.attached ? "" : " dim"}`}>{initialsOf(name)}</span>
       <span className="main" style={{ flex: 1, minWidth: 0 }}>
         <span className="wst">
@@ -243,9 +276,15 @@ export function ConversationRow({
           {resume ? resume.slice(0, 160) : "No accepted checkpoint recorded."}
         </span>
         <span className="rm" style={{ display: "block" }}>
+          {s.attached && ws.coverage === "complete" && (
+            <button className="btn-s" style={{ minHeight: 44, minWidth: 44 }}
+              aria-pressed={contact.selected === s} onClick={() => contact.choose(s.session)}>
+              {contact.selected === s ? "Selected for this visit" : "Use for this visit"}
+            </button>
+          )}
           {meta.Platform || "Recorded session"}
           {meta.Host ? ` · ${meta.Host}` : ""}
-          {` · ${openCount} open question${openCount === 1 ? "" : "s"} asked here`}
+          {ws.coverage !== "complete" ? " · questions unconfirmed" : ` · ${openCount} open question${openCount === 1 ? "" : "s"} asked here`}
           {s.latest?.url ? (
             <>
               {" · "}
@@ -256,7 +295,7 @@ export function ConversationRow({
           ) : null}
           {!linkable ? " · no web link: paste into Orca to resume" : ""}
         </span>
-        <span style={{ marginTop: 10, display: "flex", gap: 8 }}>
+        <span style={{ marginTop: 10, display: "flex", gap: 8 }} onClick={(e) => e.stopPropagation()}>
           {linkable ? (
             <Ext href={s.session} className="act">
               Open chat <ExtGlyph />

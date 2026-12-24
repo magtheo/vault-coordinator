@@ -2,6 +2,33 @@
 
 [Proposal](vision.md) · Illustrative screens with fictional values. No live status is implied.
 
+## Workstreams-first preview, 24 December 2026
+
+The following changes apply to the proposed operational evaluation of [the reviewed build](https://github.com/magtheo/vault-coordinator/pull/5#issuecomment-8046177302). Keep [the design record](https://github.com/magtheo/vault-coordinator/pull/6#issuecomment-8028680517) as the visual baseline. For this comparison, the preview takes precedence over the illustrative screen order below.
+
+| Destination | First interaction | Limit |
+| --- | --- | --- |
+| Workstreams | Open a collaboration, search, filter or pin it for this tab. | A dated preview describes the last record. It carries no instruction to act. |
+| Workspace | Read the intention and open questions, then resume the selected conversation. Expand findings and sources as needed. | With several attached sessions, choose a conversation. Selection lasts for this visit. A newer checkpoint cannot replace it. |
+| Today | Open a question in its originating collaboration. Follow the source to answer. Personal remains available. | Show confirmed questions from fully read sources. List gaps separately. The engineering queue is unknown. The Kodeverket link only opens the checkpoint. |
+| Projects and machines | Inspect the existing project and machine views. | No additional execution controls or agent status claims. |
+
+The owner contacts the lead for coordination and an advisor for independent discussion. Keep routine corrections between builders, reviewers and their lead. A review, an unread message and a checkpoint each have their own purpose. Only an explicit unresolved request belongs in the attention count. Keep [messaging](messaging.md) and [assignment preparation](assignments.md) separate. Neither is enabled by this preview.
+
+### Preview setup and rollback
+
+The default build still opens Today and requests Kodeverket only when the capability is enabled. For the comparison, build the frontend with `VITE_WORKSTREAM_TRIAL=true npm run build`. The flag changes the home screen and requested keys. Access still depends on the authenticated server's existing allowlist and capability checks.
+
+| Server mapping key | Required issue in magtheo/workstreams | Exercise |
+| --- | --- | --- |
+| kodeverket | [#12](https://github.com/magtheo/workstreams/issues/12) | Distinguish a dated resume from current engineering authority |
+| agent-interface | [#21](https://github.com/magtheo/workstreams/issues/21) | Select the correct conversation and recover it after navigation |
+| terrain-assets | [#8](https://github.com/magtheo/workstreams/issues/8) | Find an artifact review and its source |
+
+For offline checks, use sanitized fixture paths for each mapping with the corresponding issue URL. A mismatched response must be withheld. Run `npm test` with the flag both unset and set. Check the built app at 360 px and desktop width, including Back, refresh, one failed source and two conversations with different checkpoint dates. The legacy /today/ask/{id} link belongs to Kodeverket. New links include the workstream key.
+
+A live preview requires separate authorization for the host, mappings and read credential. Keep credentials server-side. The read capability applies to all configured mappings, so confirm the intended audience before enabling additional mappings. To restore the previous preview, restore its build and server mappings, withdraw any temporary read access and verify the original landing page. The frontend flag alone does not remove server access.
+
 ## Primary views
 
 Start with the existing navigation: Today and Projects, plus Workstreams. Keep each useful on its own. Add Messages and Infrastructure only when the corresponding reads are qualified. Use the same destinations on phone and desktop. Keep agent details, evidence and source health one level down. Preserve the user's filters on return.
@@ -109,3 +136,31 @@ Future interaction (outside Cockpit v0) from a workstream detail page, separate 
 On desktop, **Ask about this** opens a side panel beside the evidence. Keep the selected row and filters visible. On a phone, open a sheet with the record name, source age and **Back to evidence**. Preserve scroll and draft locally during the interaction. Closing the panel stops capture. Never squeeze the desktop layout onto a phone.
 
 Show the selected context, a text field and optional push-to-talk. **Show evidence** focuses the cited field. **Prepare** opens an editable preview with the recipient, disclosed content and expected effect. Offer **Return to discussion** and **Discard**. Keep the [advisor modes](assistant.md#interaction-modes) distinct from permissions. Check keyboard navigation, large text and a visible stop control at 360 CSS pixels.
+
+## Registry, list endpoint and home preference (rework, 24 December 2026)
+
+Appended, not rewritten: the approved design above is unchanged. This
+section records the registry-driven rework of the first slice.
+
+- **The registry is the only source.** Each entry in
+  `workstreams_overview.projects` holds only what the app cannot read
+  from the workstream itself: the key, the source (repo and issue),
+  credentials or a fixture path, and an optional linked source
+  (`engineering_queue: {link, label}`). The title, intention,
+  conversations and questions keep coming from the issue through the
+  pinned projector. Adding a workstream is one configuration entry: no
+  code change, no new build. No project keys, repo names, issue numbers
+  or source URLs are hard-coded.
+- **Linked sources live on the entry.** Where an entry configures a
+  linked source, its snapshot carries the link and label; where none is
+  configured, the queue is reported as not connected, with no link.
+- **The server says which workstreams exist.** `GET /v1/workstreams`
+  lists the keys — and only the keys — the calling principal may read,
+  under the overview's existing rules and feature flag; unknown and
+  inaccessible keys stay indistinguishable. The optional server defaults
+  for the home screen and the registration link ride on this endpoint.
+  The frontend fetches the list, then requests each overview by key.
+- **The home screen is a preference.** Workstreams-first or
+  Today-first is a per-device setting the owner can change in the app
+  ("Set as home" on either screen); an optional server default applies
+  when the device has not chosen. One build serves both.

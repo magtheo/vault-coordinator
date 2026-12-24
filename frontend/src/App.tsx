@@ -16,8 +16,9 @@ import {
   setUnauthorizedHandler,
 } from "./api";
 import { getToken, hasToken, setToken } from "./token";
-import { RouterProvider, useRouter, Ext } from "./router";
-import { WorkstreamsProvider, useWs, CHECKPOINT_LINK } from "./ws-data";
+import { RouterProvider, useRouter } from "./router";
+import { WorkstreamsProvider, usePortfolio , useRegistry } from "./ws-data";
+import { loadUi } from "./uiState";
 import { WorkstreamsList } from "./components/WorkstreamsList";
 import { Workspace } from "./components/Workspace";
 import { Conversations } from "./components/Conversations";
@@ -29,7 +30,6 @@ import {
   ProjectsIcon,
   TasksIcon,
   CalendarIcon,
-  ExtGlyph,
 } from "./icons";
 
 /**
@@ -65,9 +65,7 @@ export default function App() {
 
   return (
     <RouterProvider>
-      <WorkstreamsProvider>
-        <Shell />
-      </WorkstreamsProvider>
+      <Development />
     </RouterProvider>
   );
 }
@@ -154,6 +152,11 @@ function useCapabilities() {
   });
 }
 
+function Development() {
+  const enabled = Boolean(useCapabilities().data?.features.workstreams_overview);
+  return <WorkstreamsProvider enabled={enabled}><Shell /></WorkstreamsProvider>;
+}
+
 function Shell() {
   const { route, navigate } = useRouter();
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
@@ -199,6 +202,20 @@ function Shell() {
   });
   const fleetOk = (machinesQuery.data?.machines ?? []).every((m) => m.reachable);
 
+  // "/" is the home route: resolve it from the per-device preference,
+  // falling back to the optional server default. The setting itself is
+  // changed in the app ("Set as home" on either screen).
+  const registry = useRegistry();
+  useEffect(() => {
+    if (route.name !== "home") return;
+    const saved = loadUi<{ mode?: string }>("vc-home", {}).mode;
+    const workstreamsFirst = saved
+      ? saved === "workstreams"
+      : registry.homeDefault === "workstreams";
+    navigate(workstreamsFirst ? "/workstreams" : "/today", { replace: true });
+  }, [route.name, registry.homeDefault, navigate]);
+
+
   const wsEnabled = Boolean(capabilitiesQuery.data?.features.workstreams_overview);
   const wsSubProject =
     route.name === "workspace" || route.name === "conversations" ? route.project : null;
@@ -211,10 +228,12 @@ function Shell() {
 
   const view = (() => {
     switch (route.name) {
+      case "home":
+        return null;
       case "today":
         return wsEnabled ? <TodayView /> : <PersonalToday />;
       case "ask":
-        return <AskDetail id={route.id} />;
+        return wsEnabled ? <AskDetail key={route.project} id={route.id} /> : <NotEnabled />;
       case "ws":
         return wsEnabled ? (
           <WorkstreamsList />
@@ -225,7 +244,7 @@ function Shell() {
         return wsEnabled ? (
           <div className="ws-split">
             <WorkstreamsList compact />
-            <Workspace project={route.project} />
+            <Workspace key={route.project} project={route.project} />
           </div>
         ) : (
           <NotEnabled />
@@ -235,7 +254,7 @@ function Shell() {
           <div className="ws-split">
             <WorkstreamsList compact />
             <div>
-              <Conversations project={route.project} />
+              <Conversations key={route.project} project={route.project} />
             </div>
           </div>
         ) : (
@@ -383,18 +402,17 @@ function RailItem({
 }
 
 function WsRailBadge() {
-  const ws = useWs();
-  if (ws.coverage !== "complete" && ws.coverage !== "partial") return null;
-  if (ws.asks.length === 0) return null;
-  return <span className="qb">?{ws.asks.length}</span>;
+  const all = usePortfolio();
+  if (all.some(ws => ws.coverage !== "complete")) return null;
+  const count = all.reduce((n, ws) => n + ws.asks.length, 0);
+  return count ? <span className="qb">?{count}</span> : null;
 }
 
 function DemoBanner() {
-  const ws = useWs();
-  if (!ws.demo) return null;
+  if (!usePortfolio().some(ws => ws.demo)) return null;
   return (
     <div className="demo-banner" role="note">
-      DEMONSTRATION DATA · fictional fixture, not live
+      DEMONSTRATION DATA · includes fictional records
     </div>
   );
 }
@@ -404,12 +422,8 @@ function NotEnabled() {
     <div>
       <h1 className="pt">Workstreams</h1>
       <div className="off">
-        The workstreams overview is not enabled on this server (the
-        capability endpoint does not advertise it). Nothing is shown here
-        rather than an empty placeholder.{" "}
-        <Ext href={CHECKPOINT_LINK} className="l">
-          Lead checkpoint <ExtGlyph />
-        </Ext>
+        Workstreams are unavailable on this server.
+        <a href="/today" className="l">Open Today</a>
       </div>
     </div>
   );

@@ -3,7 +3,7 @@
 export interface WorkstreamsOverview {
   schema: number;
   project: string;
-  coverage: "complete" | "partial" | "unavailable";
+  coverage: "complete" | "partial" | "incomplete" | "unavailable";
   reason: string;
   fetched_at: string;
   projector: { repo: string; commit: string; path: string };

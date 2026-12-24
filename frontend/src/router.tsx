@@ -17,8 +17,9 @@ import {
  */
 
 export type Route =
+  | { name: "home" }
   | { name: "today" }
-  | { name: "ask"; id: number }
+  | { name: "ask"; id: number; project?: string }
   | { name: "ws" }
   | { name: "workspace"; project: string }
   | { name: "conversations"; project: string }
@@ -28,7 +29,13 @@ export type Route =
 
 export function parsePath(pathname: string): Route {
   const p = pathname.replace(/\/+$/, "") || "/";
-  if (p === "/" || p === "/today") return { name: "today" };
+  // "/" is the HOME route: the shell resolves it from the per-device
+  // preference (localStorage) with the optional server default as the
+  // fallback. One build serves both preferences.
+  if (p === "/") return { name: "home" };
+  if (p === "/today") return { name: "today" };
+  const scoped = /^\/workstreams\/([a-z0-9-]+)\/ask\/(\d+)$/.exec(p);
+  if (scoped) return { name: "ask", project: scoped[1], id: Number(scoped[2]) };
   const ask = /^\/today\/ask\/(\d+)$/.exec(p);
   if (ask) return { name: "ask", id: Number(ask[1]) };
   if (p === "/workstreams") return { name: "ws" };
@@ -44,10 +51,12 @@ export function parsePath(pathname: string): Route {
 
 export function routePath(r: Route): string {
   switch (r.name) {
+    case "home":
+      return "/";
     case "today":
       return "/today";
     case "ask":
-      return `/today/ask/${r.id}`;
+      return r.project ? `/workstreams/${encodeURIComponent(r.project)}/ask/${r.id}` : `/today/ask/${r.id}`;
     case "ws":
       return "/workstreams";
     case "workspace":
@@ -65,7 +74,7 @@ export function routePath(r: Route): string {
 
 type RouterValue = {
   route: Route;
-  navigate: (path: string) => void;
+  navigate: (path: string, opts?: { replace?: boolean }) => void;
   back: () => void;
 };
 
@@ -80,10 +89,18 @@ export function RouterProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
-  const navigate = useCallback((path: string) => {
-    if (window.location.pathname === path) return;
-    window.history.pushState(null, "", path);
-    setRoute(parsePath(path));
+  const navigate = useCallback((path: string, opts?: { replace?: boolean }) => {
+    // Split the query off before parsing: routes are parsed from the
+    // pathname only; the query (for example ?conversation=) rides along.
+    const u = new URL(path, window.location.origin);
+    if (window.location.pathname === u.pathname && window.location.search === u.search && !opts?.replace) return;
+    if (opts?.replace) {
+      window.history.replaceState(null, "", u.pathname + u.search);
+      setRoute(parsePath(u.pathname));
+      return;
+    }
+    window.history.pushState(null, "", u.pathname + u.search);
+    setRoute(parsePath(u.pathname));
   }, []);
 
   const back = useCallback(() => {

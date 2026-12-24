@@ -63,9 +63,11 @@ class Snapshot:
     projection: dict[str, Any] = field(default_factory=dict)
     engineering_queue: dict[str, Any] = field(
         default_factory=lambda: {
+            # no hard-coded link: the linked source, if any, comes from the
+            # registry entry; without one the queue is simply not connected.
             "coverage": "unavailable",
             "text": "Queue coverage unavailable",
-            "link": "https://github.com/magtheo/dev-blueprint/blob/state/checkpoints/kodeverket.md",
+            "link": "",
         }
     )
 
@@ -98,12 +100,20 @@ class WorkstreamsOverviewReader:
         node_path: str,
         base_url: str = "https://api.github.com",
         fixture_path: str | None = None,
+        project_key: str | None = None,
+        engineering_queue: dict[str, Any] | None = None,
     ):
         self.repo = repo
         self.issue_number = issue_number
         self.token = token or ""
         self.node_path = node_path
         self.base_url = base_url.rstrip("/")
+        # The snapshot's project identity is the registry key the caller
+        # addressed — never a repo string, so routes and links stay keyed.
+        self.project_key = project_key
+        # Optional linked source from the registry entry: {"link", "label"}.
+        # Absent → the queue is not connected (no link, no invented one).
+        self.engineering_queue_cfg = engineering_queue
         # Fixture/local-preview mode (the contract's first environment): a
         # sanitized document is projected offline — no credential, no live
         # private-source read. The snapshot reason is labelled fixture.
@@ -130,7 +140,7 @@ class WorkstreamsOverviewReader:
                 return resp.status_code, None, resp
         return resp.status_code, None, resp
 
-    def load_fixture(self) -> tuple[dict[str, Any], list[dict[str, Any]], str | None]:
+    def load_fixture(self) -> tuple[dict[str, Any], list[dict[str, Any]], str | None, str | None]:
         path = Path(self.fixture_path or "")
         try:
             document = json.loads(path.read_text(encoding="utf-8"))
@@ -140,7 +150,16 @@ class WorkstreamsOverviewReader:
         comments = document.get("comments")
         if not isinstance(issue, dict) or not isinstance(comments, list):
             raise ValueError("fixture document must carry issue and comments")
-        return issue, comments, "fixture preview: sanitized offline document (not live GitHub data)"
+        label = "fixture preview: sanitized offline document (not live GitHub data)"
+        # A fixture may stage a partial read (the contract's other
+        # non-complete state) for previews and tests: {"coverage": "partial",
+        # "coverage_reason": "..."} in the document itself. Nothing is added
+        # to the response contract; partial already exists there.
+        hint = document.get("coverage")
+        if hint == "partial":
+            reason = document.get("coverage_reason") or "fixture preview: staged partial read"
+            return issue, comments, f"{label} — {reason}", "partial"
+        return issue, comments, label, None
 
     def fetch_issue_and_comments(
         self,
@@ -150,7 +169,7 @@ class WorkstreamsOverviewReader:
         none. In fixture mode the sanitized document is returned and labelled
         in the reason; changed is always False there (no live source)."""
         if self.fixture_path:
-            issue, comments, label = self.load_fixture()
+            issue, comments, label, _hint = self.load_fixture()
             return issue, comments, label, False
         deadline = time.monotonic() + OVERALL_DEADLINE_SECONDS
         issue: dict[str, Any] | None = None
@@ -286,14 +305,27 @@ class WorkstreamsOverviewReader:
             return snapshot
         snapshot.projector = document.get("projector", {})
         snapshot.projection = document.get("projection", {})
+        # The linked source, when the registry entry configures one; the
+        # default (absent) stays "not connected" with no link.
+        if self.engineering_queue_cfg:
+            snapshot.engineering_queue = {
+                "coverage": "linked" if self.engineering_queue_cfg.get("link") else "unavailable",
+                "text": self.engineering_queue_cfg.get("label") or "Engineering checkpoint",
+                "link": self.engineering_queue_cfg.get("link") or "",
+            }
         # error is set exactly when the read was partial (the issue is in
         # hand, the comment set is not proven complete): partial is never
         # empty — the projection is computed over the data read so far.
         # Fixture mode is complete by document: the sanitized offline
         # document is the whole source, labelled in the reason.
         if self.fixture_path:
-            snapshot.coverage = "complete"
-            snapshot.reason = error or "fixture preview"
+            _, _, label, hint = self.load_fixture()
+            if hint == "partial":
+                snapshot.coverage = "partial"
+                snapshot.reason = label
+            else:
+                snapshot.coverage = "complete"
+                snapshot.reason = error or "fixture preview"
         elif changed:
             # the source moved mid-read or the walk could not be re-verified:
             # confirmed counts are withheld (the contract: an unverifiable
@@ -309,7 +341,7 @@ class WorkstreamsOverviewReader:
         return snapshot
 
     def _project_name(self) -> str:
-        return self.repo
+        return self.project_key or self.repo
 
 
 async def read_overview_async(reader: WorkstreamsOverviewReader) -> Snapshot:

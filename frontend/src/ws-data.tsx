@@ -2,11 +2,13 @@ import {
   createContext,
   useContext,
   useEffect,
-  useMemo,
+  useCallback,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
-import { getWorkstreamsOverview } from "./workstreams-api";
+import { getWorkstreamsList, getWorkstreamsOverview } from "./workstreams-api";
+import { useRouter } from "./router";
 import type { WorkstreamsOverview } from "./types";
 
 /**
@@ -55,12 +57,6 @@ export type SessionRec = {
 };
 
 export type WsSnapshot = WorkstreamsOverview;
-
-const PROJECT = "kodeverket";
-
-export const CHECKPOINT_LINK =
-  "https://github.com/magtheo/dev-blueprint/blob/state/checkpoints/kodeverket.md";
-export const REGISTER_LINK = "https://github.com/magtheo/workstreams#readme";
 
 export function isHttp(url: string): boolean {
   return /^https:\/\//.test(url);
@@ -142,7 +138,7 @@ export type WsData = {
   refresh: () => void;
   /** fixture mode: reason starts with "fixture preview" (never a typed field) */
   demo: boolean;
-  coverage: "complete" | "partial" | "unavailable" | "unknown";
+  coverage: WsSnapshot["coverage"] | "unknown";
   project: string;
   title: string;
   status: string;
@@ -166,7 +162,9 @@ export const WsContext = createContext<WsData | null>(null);
 export function deriveWsData(
   snap: WsSnapshot | null,
   error: string | null = null,
+  project = "",
 ): Omit<WsData, "snap" | "error" | "loading" | "refresh"> {
+  if (error) snap = null;
   const projection = (snap?.projection ?? {}) as Record<string, unknown>;
   const sessions = Array.isArray(projection.sessions)
     ? (projection.sessions as SessionRec[])
@@ -199,8 +197,9 @@ export function deriveWsData(
     demo: !error && (snap?.reason ?? "").startsWith("fixture preview"),
     coverage,
     failedMessage: error ?? "",
-    // the routing slug (the allowlist key), not the response display field
-    project: PROJECT,
+    // the registry key this read was addressed to; the server echoes it,
+    // and a mismatch means the snapshot does not belong to the entry.
+    project,
     title: asText(projection.title),
     status: asText(projection.status),
     intention: asText(projection.intention),
@@ -226,47 +225,218 @@ export function deriveWsData(
   };
 }
 
-export function WorkstreamsProvider({ children }: { children: ReactNode }) {
-  const [snap, setSnap] = useState<WsSnapshot | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+/** The registry: what the server says exists (keys only) plus the two
+ * optional server defaults that ride on the list endpoint. No project
+ * keys, repo names or issue numbers live in this bundle. */
+export type Registry = {
+  keys: string[];
+  homeDefault: string;
+  registrationUrl: string;
+};
+export const RegistryContext = createContext<Registry>({
+  keys: [],
+  homeDefault: "today",
+  registrationUrl: "",
+});
+export function useRegistry(): Registry {
+  return useContext(RegistryContext);
+}
+export const Portfolio = createContext<WsData[] | null>(null);
 
-  const refresh = useMemo(
-    () =>
-      () => {
-        setError(null);
-        getWorkstreamsOverview(PROJECT)
-          .then((s) => {
-            setSnap(s);
-            setError(null);
-          })
-          .catch((e: Error) => setError(e.message || "read failed"))
-          .finally(() => setLoading(false));
-      },
-    [],
-  );
-
-  // On entry + whenever the window regains focus (return from an
-  // external link re-reads the source).
-  useEffect(() => {
-    refresh();
-    const onFocus = () => refresh();
-    window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
-  }, [refresh]);
-
-  const value: WsData = {
-    snap,
-    error,
-    loading,
-    refresh,
-    ...deriveWsData(snap, error),
-  };
-  return <WsContext.Provider value={value}>{children}</WsContext.Provider>;
+export function usePortfolio() {
+  const selected = useWs();
+  return useContext(Portfolio) ?? [selected];
 }
 
+// The choice lives only in this signed-in session. A detached contact
+// must never cause another participant to inherit the shortcut.
+export const Contacts = createContext<{
+  choices: Map<string, string>;
+  choose: (project: string, locator: string) => void;
+}>({ choices: new Map(), choose: () => {} });
+
+/** The default conversation when several are attached and none was
+ * chosen: the one with open questions for the owner; if several or none
+ * have them, the most recent accepted checkpoint. Pure, so the rule is
+ * testable without a provider. */
+export function selectConversation(
+  attached: SessionRec[],
+  asksIn: (locator: string) => number,
+): { locator: string | null; automatic: boolean; autoLabel: string } {
+  if (attached.length === 0) return { locator: null, automatic: false, autoLabel: "" };
+  if (attached.length === 1) return { locator: attached[0].session, automatic: false, autoLabel: "" };
+  const byRecency = [...attached]
+    .filter(s => s.latest?.createdAt)
+    .sort((a, b) => new Date(b.latest!.createdAt!).getTime() - new Date(a.latest!.createdAt!).getTime());
+  const withAsks = byRecency.filter(s => asksIn(s.session) > 0);
+  if (withAsks.length) return { locator: withAsks[0].session, automatic: true, autoLabel: "has your questions" };
+  if (byRecency.length) return { locator: byRecency[0].session, automatic: true, autoLabel: "most recent" };
+  return { locator: attached[0].session, automatic: true, autoLabel: "most recent" };
+}
+
+/** The selection priority, pure and testable: an addressable
+ * ?conversation= locator on the workspace route wins over this
+ * session's in-app choice — an in-app choice writes the query, so the
+ * two agree after a choice, but an opened link with a different locator
+ * must not be ignored. A query locator that is not a currently attached
+ * conversation is ignored entirely (never a detached contact) and the
+ * default applies. The default never writes the query; only an explicit
+ * choice does. */
+export function resolveConversation(opts: {
+  routeName: string;
+  search: string;
+  sessionChoice: string | undefined;
+  attached: SessionRec[];
+  asksIn: (locator: string) => number;
+}): { selected: SessionRec | undefined; automatic: boolean; autoLabel: string } {
+  const { routeName, search, sessionChoice, attached, asksIn } = opts;
+  const queryLocator = routeName === "workspace"
+    ? new URLSearchParams(search).get("conversation") ?? undefined : undefined;
+  // "currently attached" is part of the addressability contract: a
+  // detached locator in the query never selects anything.
+  const queryValid = queryLocator
+    ? attached.find(s => s.session === queryLocator && s.attached === true)
+    : undefined;
+  const explicit = queryLocator
+    ? (queryValid ? queryLocator : undefined)
+    : sessionChoice ?? undefined;
+  // The session choice is honoured only when it is still a currently
+  // attached conversation; a locator whose conversation detached since
+  // falls back to the default.
+  const valid = explicit
+    ? attached.find(s => s.session === explicit && s.attached === true)
+    : undefined;
+  const attachedOnly = attached.filter(s => s.attached === true);
+  const fallback = selectConversation(attachedOnly, asksIn);
+  const selected = valid ?? (fallback.locator ? attached.find(s => s.session === fallback.locator) : undefined);
+  const automatic = Boolean(!valid && fallback.automatic && selected);
+  const autoLabel = automatic ? fallback.autoLabel : "";
+  return { selected, automatic, autoLabel };
+}
+
+export function useContact(ws: WsData) {
+  const { choices, choose } = useContext(Contacts);
+  const { route } = useRouter();
+  const { selected, automatic, autoLabel } = resolveConversation({
+    routeName: route.name,
+    search: typeof window === "undefined" ? "" : window.location.search,
+    sessionChoice: choices.get(ws.project),
+    attached: ws.attached,
+    asksIn: (l) => ws.asksIn(l).length,
+  });
+  return {
+    selected: ws.coverage === "complete" ? selected : undefined,
+    automatic: ws.coverage === "complete" ? automatic : false,
+    autoLabel,
+    attachedCount: ws.attached.length,
+    // An explicit choice writes the addressable query; the default never does.
+    choose: (value: string) => {
+      choose(ws.project, value);
+      if (route.name === "workspace") {
+        const url = new URL(window.location.href);
+        url.searchParams.set("conversation", value);
+        // push, not replace: Back and forward follow the explicit choice
+        window.history.pushState(null, "", url.toString());
+      }
+    },
+  };
+}
+
+export function WorkstreamsProvider({ children, enabled }: { children: ReactNode; enabled: boolean }) {
+  const { route } = useRouter();
+  const [choices, setChoices] = useState(new Map<string, string>());
+  const [reads, setReads] = useState<Record<string, { snap: WsSnapshot | null; error: string | null }>>({});
+  const [registry, setRegistry] = useState<Registry>({ keys: [], homeDefault: "today", registrationUrl: "" });
+  const generation = useRef(0);
+  const refresh = useCallback(() => {
+    if (!enabled) return;
+    const current = ++generation.current;
+    // The registry is the only source of which workstreams exist. The
+    // list names the keys; each overview is then read by its key.
+    getWorkstreamsList()
+      .then(list => {
+        if (generation.current !== current) return;
+        setRegistry({ keys: list.projects, homeDefault: list.home_default, registrationUrl: list.registration_url });
+        for (const project of list.projects) {
+          const save = (snap: WsSnapshot | null, error: string | null) => {
+            if (generation.current === current)
+              setReads(prev => ({ ...prev, [project]: { snap, error } }));
+          };
+          getWorkstreamsOverview(project)
+            .then(snap => {
+              if (snap.coverage === "unavailable") {
+                save(null, "Source unavailable");
+                return;
+              }
+              // Mismatch protection against the registry entry: the
+              // snapshot must carry the key it was addressed to.
+              if (snap.project !== project) {
+                save(null, "Workstream identity mismatch");
+                return;
+              }
+              save(snap, null);
+            })
+            .catch(() => save(null, "Read failed"));
+        }
+      })
+      .catch(() => {
+        if (generation.current === current) setRegistry({ keys: [], homeDefault: "today", registrationUrl: "" });
+      });
+  }, [enabled]);
+
+  useEffect(() => {
+    if (!enabled) {
+      setReads({});
+      setChoices(new Map());
+      return;
+    }
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => {
+      generation.current++;
+      window.removeEventListener("focus", refresh);
+    };
+  }, [refresh, enabled]);
+
+  const all = registry.keys.map(project => {
+    const read = enabled ? reads[project] : undefined;
+    const { snap, error } = read ?? { snap: null, error: null };
+    return { snap, error, loading: !read, refresh, ...deriveWsData(snap, error, project) };
+  });
+  const key = "project" in route ? route.project : "";
+  const selected = all.find(ws => ws.project === key);
+  const choose = (project: string, locator: string) =>
+    setChoices(prev => new Map(prev).set(project, locator));
+  // A project route pointing outside the registry is the only unknown:
+  // routes without a project (the list, Today, personal views) render.
+  const needsProject = "project" in route;
+  return (
+    <Portfolio.Provider value={all}>
+      <Contacts.Provider value={{ choices, choose }}>
+        <RegistryContext.Provider value={registry}>
+          <WsContext.Provider value={selected ?? all[0]}>
+            {!enabled || !needsProject || selected ? (
+              children
+            ) : (
+              <a href="/workstreams">Unknown workstream · Back to Workstreams</a>
+            )}
+          </WsContext.Provider>
+        </RegistryContext.Provider>
+      </Contacts.Provider>
+    </Portfolio.Provider>
+  );
+}
+
+/** Before the registry loads (or outside the provider) every read is
+ * honestly unknown — the views render their non-complete states. */
+const EMPTY_WS: WsData = {
+  snap: null,
+  error: null,
+  loading: true,
+  refresh: () => undefined,
+  ...deriveWsData(null),
+};
+
 export function useWs(): WsData {
-  const v = useContext(WsContext);
-  if (!v) throw new Error("useWs outside provider");
-  return v;
+  return useContext(WsContext) ?? EMPTY_WS;
 }

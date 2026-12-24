@@ -36,19 +36,19 @@ export function AskDetail({ id }: { id: number }) {
     return <p className="muted">Loading question…</p>;
   }
 
-  if (!ask) {
+  if (!ask || ws.coverage !== "complete") {
     return (
       <div>
         <button className="back" onClick={back}>
           <BackChevronIcon /> Back
         </button>
         <div className="off">
-          {ws.coverage === "unavailable"
-            ? "The source is unavailable, so this question cannot be shown — it stays open in the record."
+          {ws.coverage !== "complete"
+            ? "Coverage incomplete. Check the source for the current question status."
             : "This question is no longer in the open set. It may have been answered in the record since the last read."}{" "}
-          <Ext href="https://github.com/magtheo/workstreams/issues/12" className="l">
+          {ws.issueUrl && <Ext href={ws.issueUrl} className="l">
             Open the workstream record <ExtGlyph />
-          </Ext>
+          </Ext>}
         </div>
       </div>
     );
@@ -122,7 +122,7 @@ export function AskDetail({ id }: { id: number }) {
 
       {latest?.resume && (
         <>
-          <div className="sh">Where the conversation stands</div>
+          <div className="sh">Last recorded context</div>
           <div className="blk">
             {latest.resume}
             {latest.decisions ? (
@@ -154,7 +154,7 @@ export function AskDetail({ id }: { id: number }) {
                 key={String(a.url ?? a.id)}
                 ask={a}
                 project={ws.project}
-                onOpen={() => (a.id != null ? navigate(`/today/ask/${a.id!}`) : undefined)}
+                onOpen={() => (a.id != null ? navigate(`/workstreams/${ws.project}/ask/${a.id!}`) : undefined)}
               />
             ))}
           </div>

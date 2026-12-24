@@ -86,6 +86,15 @@ export const ChevronIcon = ({ size = 18 }: P) =>
 export const BackChevronIcon = ({ size = 16 }: P) =>
   base(<path d="M15 6l-6 6 6 6" />, size);
 
+export const PinIcon = ({ size = 18 }: P) =>
+  base(
+    <>
+      <path d="M9 4h6l-1 5 3 3H7l3-3z" />
+      <path d="M12 12v7" />
+    </>,
+    size,
+  );
+
 /** ↗ marker for every external link. */
 export const ExtGlyph = ({ size = 13 }: P) =>
   base(
