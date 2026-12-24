@@ -11,7 +11,7 @@ import {
   type Ask,
   type SessionRec,
 } from "../ws-data";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, Ext } from "../router";
 import { AskRow } from "./WorkstreamsList";
 import { loadUi, saveUi, saveScroll, restoreScroll } from "../uiState";
@@ -84,8 +84,12 @@ export function Workspace({ project }: { project: string }) {
   const { navigate, back } = useRouter();
   const [copied, setCopied] = useState(false);
 
-  // Scroll restoration on return (Back from a conversation or question).
-  restoreScroll("workspace");
+  // Scroll restoration on return (Back from a conversation or question);
+  // the position is saved when the workspace unmounts.
+  useEffect(() => {
+    restoreScroll("workspace");
+    return () => saveScroll("workspace");
+  }, []);
 
   const issue = ws.issueUrl ? /issues\/(\d+)/.exec(ws.issueUrl)?.[1] : undefined;
   const conv = ws.latestResume;

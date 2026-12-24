@@ -1,0 +1,289 @@
+import { describe, expect, it } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactElement } from "react";
+import { WsContext, deriveWsData, type WsData, type WsSnapshot } from "./ws-data";
+import type { WorkstreamsOverview } from "./types";
+import { TodayView } from "./components/TodayView";
+import { AskDetail } from "./components/AskDetail";
+import { WorkstreamsList } from "./components/WorkstreamsList";
+
+/**
+ * Component-level coverage-state and question-detail tests: the
+ * false-zero rule in the rendered output, and the conversation-first
+ * question detail built from the verified model.
+ *
+ * The components read routing through useRouter; tests wrap them in a
+ * minimal router stub via WsContext + a history-backed location. The
+ * router module reads window.location at provider mount only, so the
+ * views under test receive navigate/back through a manual provider —
+ * we mount RouterProvider? No: these components call useRouter, so the
+ * tests provide the real RouterProvider with jsdom's history (jsdom
+ * implements pushState/popstate).
+ */
+
+import { RouterProvider } from "./router";
+
+function snap(partial: Partial<WorkstreamsOverview> = {}): WsSnapshot {
+  return {
+    schema: 1,
+    project: "kodeverket",
+    coverage: "complete",
+    reason: "fixture preview: sanitized offline document (not live GitHub data)",
+    fetched_at: "2026-12-24T09:42:00Z",
+    projector: { repo: "magtheo/workstreams", commit: "26b97da6", path: "src/workstreams.mjs" },
+    projection: {
+      issueUrl: "https://github.com/magtheo/workstreams/issues/12",
+      title: "kodeverket — the teaching platform workstream",
+      intention: "Teach Kompakt to deliver one lesson end to end.",
+      status: "Paused",
+      collaborators: [],
+      sessions: [
+        {
+          session: "https://chat.example/kodeverket/review-42",
+          attached: true,
+          metadata: { Platform: "Claude Web", Workspace: "kodeverket-review" },
+          latest: {
+            resume: "Pricing-model confirmation still open; draft v3 updated with the new tiers.",
+            createdAt: "2026-11-12T10:00:00Z",
+            url: "https://github.com/magtheo/workstreams/issues/12#issuecomment-1012",
+            decisions: "Scope decision needed from the owner before staging work resumes.",
+          },
+        },
+      ],
+      history: [],
+      questions: [],
+      openAsks: [],
+      warnings: [],
+      ignored: 0,
+      valid: 7,
+    },
+    engineering_queue: {
+      coverage: "unavailable",
+      text: "Queue coverage unavailable",
+      link: "https://github.com/magtheo/dev-blueprint/blob/state/checkpoints/kodeverket.md",
+    },
+    ...partial,
+  } as WsSnapshot;
+}
+
+function wsValue(s: WsSnapshot, extra: Partial<WsData> = {}): WsData {
+  return {
+    snap: s,
+    error: null,
+    loading: false,
+    refresh: () => undefined,
+    ...deriveWsData(s),
+    ...extra,
+  };
+}
+
+function ui(node: ReactElement) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={client}>
+      <RouterProvider>{node}</RouterProvider>
+    </QueryClientProvider>,
+  );
+}
+
+describe("TodayView coverage states", () => {
+  it("unavailable coverage: no count, 'not connected', never a zero", () => {
+    const s = snap({
+      coverage: "unavailable",
+      reason: "fixture preview: source read failed",
+    });
+    s.projection.openAsks = [];
+    ui(
+      <WsContext.Provider value={wsValue(s)}>
+        <TodayView />
+      </WsContext.Provider>,
+    );
+    expect(screen.getAllByText(/questions unknown/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/lead queue not connected, so the count is unknown/)).toBeTruthy();
+    const text = document.body.textContent ?? "";
+    expect(text).not.toMatch(/\b0 questions\b/);
+    expect(text).not.toMatch(/\? 0/);
+    expect(text).not.toContain("No open questions in the checked sources");
+  });
+
+  it("complete with zero asks: the approved checked-zero phrasing", () => {
+    const s = snap();
+    ui(
+      <WsContext.Provider value={wsValue(s)}>
+        <TodayView />
+      </WsContext.Provider>,
+    );
+    expect(screen.getByText(/No open questions in the checked sources/)).toBeTruthy();
+    expect(screen.getAllByText(/checked \d\d:\d\d/).length).toBeGreaterThan(0);
+  });
+
+  it("complete with asks: rows with wording and author, routed by id", () => {
+    const s = snap();
+    s.projection.openAsks = [
+      {
+        id: 1011,
+        url: "https://github.com/magtheo/workstreams/issues/12#issuecomment-1011",
+        text: "Choose the review scope for the pricing migration: staging-only, or include production reads?",
+        session: "https://chat.example/kodeverket/review-42",
+        author: "kodeverket-lead",
+        createdAt: "2026-11-11T09:00:00Z",
+        answers: [],
+      },
+    ];
+    ui(
+      <WsContext.Provider value={wsValue(s)}>
+        <TodayView />
+      </WsContext.Provider>,
+    );
+    expect(
+      screen.getByText(/Choose the review scope for the pricing migration/),
+    ).toBeTruthy();
+    expect(screen.getByText(/kodeverket-lead/)).toBeTruthy();
+  });
+
+  it("demo banner data is derivable (fixture reason only)", () => {
+    const s = snap();
+    expect(deriveWsData(s).demo).toBe(true);
+  });
+});
+
+describe("WorkstreamsList", () => {
+  it("unavailable coverage: no badge count and the honest fallback", () => {
+    const s = snap({ coverage: "unavailable", reason: "fixture preview: read failed" });
+    ui(
+      <WsContext.Provider value={wsValue(s)}>
+        <WorkstreamsList />
+      </WsContext.Provider>,
+    );
+    expect(screen.queryByText(/\? \d+ for you/)).toBeNull();
+    expect(screen.getByText(/coverage unavailable/)).toBeTruthy();
+    expect(screen.getByText(/questions unknown, not zero|source is unavailable/)).toBeTruthy();
+  });
+
+  it("complete coverage: the conversation-style row with preview and badge", () => {
+    const s = snap();
+    s.projection.openAsks = [
+      {
+        id: 1011,
+        url: "https://github.com/magtheo/workstreams/issues/12#issuecomment-1011",
+        text: "Choose the review scope.",
+        session: "https://chat.example/kodeverket/review-42",
+        author: "kodeverket-lead",
+        createdAt: "2026-11-11T09:00:00Z",
+        answers: [],
+      },
+    ];
+    ui(
+      <WsContext.Provider value={wsValue(s)}>
+        <WorkstreamsList />
+      </WsContext.Provider>,
+    );
+    expect(screen.getByText(/Next:/)).toBeTruthy();
+    expect(screen.getByText(/\? 1 for you/)).toBeTruthy();
+    expect(screen.getByText(/Paused/)).toBeTruthy();
+  });
+});
+
+describe("AskDetail (conversation first)", () => {
+  const askSnap = (() => {
+    const s = snap();
+    s.projection.openAsks = [
+      {
+        id: 1011,
+        url: "https://github.com/magtheo/workstreams/issues/12#issuecomment-1011",
+        text: "Choose the review scope for the pricing migration: staging-only, or include production reads?",
+        session: "https://chat.example/kodeverket/review-42",
+        author: "kodeverket-lead",
+        createdAt: "2026-11-11T09:00:00Z",
+        answers: [],
+      },
+      {
+        id: 1012,
+        url: "https://github.com/magtheo/workstreams/issues/12#issuecomment-1012",
+        text: "Confirm the pricing model before launch, or say what the draft should change.",
+        session: "https://chat.example/kodeverket/review-42",
+        author: "plan-runner",
+        createdAt: "2026-11-12T10:00:00Z",
+        answers: [],
+      },
+    ];
+    s.projection.questions = [
+      {
+        url: "https://github.com/magtheo/workstreams/issues/12#issuecomment-1005",
+        text: "earlier ask",
+        answers: [
+          {
+            id: 1010,
+            url: "https://github.com/magtheo/workstreams/issues/12#issuecomment-1010",
+            createdAt: "2026-11-10T09:00:00Z",
+            author: "magtheo",
+            session: "https://chat.example/kodeverket/review-42",
+            decisions: "Pricing stays manual until volume justifies automation.",
+          },
+        ],
+        resolvedBy: { id: 1010 },
+      },
+    ];
+    return s;
+  })();
+
+  it("leads with the collaboration and conversation card", () => {
+    ui(
+      <WsContext.Provider value={wsValue(askSnap)}>
+        <AskDetail id={1011} />
+      </WsContext.Provider>,
+    );
+    expect(screen.getByText("From your collaboration")).toBeTruthy();
+    expect(
+      screen.getAllByText(/kodeverket — the teaching platform workstream/).length,
+    ).toBeGreaterThan(0);
+    expect(screen.getAllByText(/kodeverket-review/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/kodeverket-lead/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Choose the review scope for the pricing migration: staging-only, or include production reads?",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText(/Where the conversation stands/)).toBeTruthy();
+    expect(screen.getByText(/Also waiting in this conversation/)).toBeTruthy();
+    expect(screen.getByText(/Earlier answer here/)).toBeTruthy();
+    expect(screen.getByText(/Pricing stays manual until volume justifies automation/)).toBeTruthy();
+  });
+
+  it("offers both routes side by side; GitHub is the authoritative record", () => {
+    ui(
+      <WsContext.Provider value={wsValue(askSnap)}>
+        <AskDetail id={1011} />
+      </WsContext.Provider>,
+    );
+    const open = screen.getByText(/Open conversation/) as HTMLAnchorElement;
+    expect(open.getAttribute("href")).toBe("https://chat.example/kodeverket/review-42");
+    const answer = screen.getByText(/Answer on GitHub/) as HTMLAnchorElement;
+    expect(answer.getAttribute("href")).toContain("issuecomment-1011");
+  });
+
+  it("record details stay collapsed and hold ids only", () => {
+    ui(
+      <WsContext.Provider value={wsValue(askSnap)}>
+        <AskDetail id={1011} />
+      </WsContext.Provider>,
+    );
+    const details = document.querySelector("details.rec") as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    expect(within(details).getByText(/comment 1011/)).toBeTruthy();
+  });
+
+  it("an unknown or no-longer-open id says so honestly — nothing invented", () => {
+    ui(
+      <WsContext.Provider value={wsValue(askSnap)}>
+        <AskDetail id={9999} />
+      </WsContext.Provider>,
+    );
+    expect(
+      screen.getByText(/no longer in the open set|source is unavailable/),
+    ).toBeTruthy();
+  });
+});

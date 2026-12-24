@@ -149,16 +149,17 @@ export type WsData = {
   answeredIn: (locator: string) => Ask[];
 };
 
-const Ctx = createContext<WsData | null>(null);
+export const WsContext = createContext<WsData | null>(null);
 
-function derive(snap: WsSnapshot | null): Omit<WsData, "snap" | "error" | "loading" | "refresh"> {
+export function deriveWsData(snap: WsSnapshot | null): Omit<WsData, "snap" | "error" | "loading" | "refresh"> {
   const projection = (snap?.projection ?? {}) as Record<string, unknown>;
   const sessions = Array.isArray(projection.sessions)
     ? (projection.sessions as SessionRec[])
     : [];
   const asks = Array.isArray(projection.openAsks) ? (projection.openAsks as Ask[]) : [];
   const answered = (Array.isArray(projection.questions) ? (projection.questions as Ask[]) : [])
-    .filter((q) => q.resolvedBy);
+    .filter((q) => q.resolvedBy)
+    .map((q) => ({ ...q, session: q.session ?? q.answers?.[0]?.session }));
   const byLocator = new Map(sessions.map((s) => [s.session, s]));
   const attached = sessions.filter((s) => s.attached === true);
   const detached = sessions.filter((s) => s.attached !== true);
@@ -229,12 +230,12 @@ export function WorkstreamsProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("focus", onFocus);
   }, [refresh]);
 
-  const value: WsData = { snap, error, loading, refresh, ...derive(snap) };
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  const value: WsData = { snap, error, loading, refresh, ...deriveWsData(snap) };
+  return <WsContext.Provider value={value}>{children}</WsContext.Provider>;
 }
 
 export function useWs(): WsData {
-  const v = useContext(Ctx);
+  const v = useContext(WsContext);
   if (!v) throw new Error("useWs outside provider");
   return v;
 }

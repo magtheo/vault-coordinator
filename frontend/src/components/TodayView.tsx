@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useWs, CHECKPOINT_LINK, initialsOf, isHttp, type Ask } from "../ws-data";
+import { useWs, CHECKPOINT_LINK, initialsOf, isHttp, copyText, type Ask } from "../ws-data";
 import { useRouter, Ext } from "../router";
 import { AskRow } from "./WorkstreamsList";
 import { TodaySchedule } from "./TodaySchedule";
@@ -150,7 +150,12 @@ export function TodayView() {
                           Open chat <ExtGlyph />
                         </Ext>
                       ) : (
-                        <button className="act sec">Copy resume link</button>
+                        <button
+                          className="act sec"
+                          onClick={() => copyText(best.locator, () => undefined)}
+                        >
+                          Copy resume link
+                        </button>
                       )}
                       <button
                         className="act sec"

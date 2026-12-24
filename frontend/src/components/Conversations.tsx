@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import {
   useWs,
   fmtTime,
@@ -20,7 +21,10 @@ import { saveScroll, restoreScroll } from "../uiState";
 export function Conversations({ project }: { project: string }) {
   const ws = useWs();
   const { back, navigate } = useRouter();
-  restoreScroll("conversations");
+  useEffect(() => {
+    restoreScroll("conversations");
+    return () => saveScroll("conversations");
+  }, []);
 
   const checkedAt = ws.snap ? fmtTime(ws.snap.fetched_at) : "";
 
@@ -28,10 +32,7 @@ export function Conversations({ project }: { project: string }) {
     <div className="ws-conversations">
       <button
         className="back"
-        onClick={() => {
-          saveScroll("conversations");
-          back();
-        }}
+        onClick={() => back()}
       >
         <BackChevronIcon /> {ws.title || project}
       </button>
@@ -118,10 +119,7 @@ export function Conversations({ project }: { project: string }) {
       <p className="muted" style={{ margin: "8px 0 0" }}>
         <button
           className="back"
-          onClick={() => {
-            saveScroll("conversations");
-            navigate(`/workstreams/${encodeURIComponent(project)}`);
-          }}
+          onClick={() => navigate(`/workstreams/${encodeURIComponent(project)}`)}
         >
           Open the workspace
         </button>
