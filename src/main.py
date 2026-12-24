@@ -262,6 +262,8 @@ app.include_router(vault_router.router, prefix="/api", tags=["vault"])
 app.include_router(ai_router.router, prefix="/api", tags=["ai"])
 # Cockpit v0 (trial 11): registered at module level so the route precedes
 # the SPA fallback; the config gate lives in the lifespan + the endpoint.
+from src.routers import workstreams as workstreams_router  # noqa: E402  (module-level: the lifespan import runs too late)
+
 app.include_router(workstreams_router.router, prefix="/v1", tags=["workstreams"])
 
 # ── Serve PWA static files (must be after API routes) ──────────────────
