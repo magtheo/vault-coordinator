@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Cockpit v0 — phone design proposal</title>
+<style>
+body{margin:0;font-family:var(--font-sans,system-ui,sans-serif);color:var(--foreground,#171717);background:var(--background,#fff)}
+.intro{font-size:14px;line-height:1.5;color:var(--muted-foreground,#555);margin:0 0 14px}
+.flow{display:flex;gap:18px;overflow-x:auto;padding-bottom:14px;align-items:flex-start}
+.step{flex:0 0 auto}
+.cap{font-size:13px;font-weight:600;margin:0 0 6px;color:var(--foreground,#171717)}
+.cap span{display:inline-block;min-width:20px;height:20px;border-radius:10px;background:var(--primary,#222);color:var(--primary-foreground,#fff);text-align:center;font-size:12px;line-height:20px;margin-right:6px}
+.note{font-size:12px;color:var(--muted-foreground,#666);max-width:360px;margin:6px 0 0;line-height:1.45}
+.arrow{flex:0 0 auto;align-self:center;font-size:12px;color:var(--muted-foreground,#666);text-align:center;width:70px;line-height:1.35}
+.arrow b{display:block;font-size:22px;color:var(--foreground,#333)}
+/* ---------- proposed visual system, scoped to the mock ---------- */
+.ph{--bg:#121417;--sf:#1b1e23;--rs:#23272e;--ln:#30353d;--tx:#eceef1;--dm:#a7adb7;--ac:#9ab8ff;--dec:#f2b85b;--q:#9ab8ff;--obs:#b8bec7;--demo:#e0b0ff;
+ width:360px;background:var(--bg);color:var(--tx);border-radius:var(--radius,14px);overflow:hidden;font-size:15px;line-height:1.4;border:1px solid #2a2e35;position:relative}
+.ph *{box-sizing:border-box}
+.tb{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 8px}
+.brand{font-weight:700;letter-spacing:.02em}
+.chip{font-size:12px;border:1px solid var(--ln);border-radius:999px;padding:4px 10px;color:var(--dm)}
+.demo{margin:0 12px 8px;padding:7px 10px;border-radius:8px;font-size:12px;font-weight:600;color:#1a1020;background:repeating-linear-gradient(135deg,var(--demo) 0 10px,#d29cf5 10px 20px)}
+.demo small{font-weight:500;display:block}
+.pt{padding:4px 16px 2px;font-size:22px;font-weight:650}
+.sub{padding:0 16px 10px;font-size:13px;color:var(--dm);display:flex;justify-content:space-between;align-items:center}
+.btn-s{font-size:13px;color:var(--ac);border:1px solid var(--ln);border-radius:8px;padding:6px 10px;min-height:32px;background:none}
+.band{margin:6px 0 0;padding:10px 16px 4px;font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--dm);text-transform:uppercase;border-top:1px solid var(--ln);display:flex;justify-content:space-between}
+.grp{padding:8px 16px 2px;font-size:13px;font-weight:650;display:flex;align-items:center;gap:8px}
+.k{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:5px;font-size:12px;font-weight:800;color:#111}
+.k.dec{background:var(--dec)}.k.q{background:var(--q);border-radius:50%}.k.obs{background:none;border:2px solid var(--obs);color:var(--obs);border-radius:50%}
+.cnt{color:var(--dm);font-weight:500}
+.card{margin:6px 12px;background:var(--sf);border:1px solid var(--ln);border-radius:12px}
+.row{display:flex;gap:10px;align-items:center;padding:12px;min-height:56px;border-top:1px solid var(--ln)}
+.row:first-child{border-top:0}
+.row .main{flex:1;min-width:0}
+.rt{font-size:15px;font-weight:550;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rm{font-size:13px;color:var(--dm);margin-top:3px}
+.chev{color:var(--dm);font-size:18px}
+.act{font-size:13px;font-weight:600;color:#0f1420;background:var(--ac);border-radius:8px;padding:8px 10px;white-space:nowrap;min-height:36px;display:inline-flex;align-items:center}
+.act.sec{background:none;color:var(--ac);border:1px solid var(--ln)}
+.muted{color:var(--dm);font-size:13px}
+.tabs{display:flex;border-top:1px solid var(--ln);background:var(--sf);margin-top:10px}
+.tab{flex:1;text-align:center;font-size:11px;padding:8px 0 10px;color:var(--dm);min-height:56px}
+.tab svg{display:block;margin:0 auto 3px;width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+.tab.on{color:var(--tx);font-weight:650}
+.tab.on svg{stroke:var(--ac)}
+.tsep{width:1px;background:var(--ln);margin:10px 0}
+.back{padding:12px 16px 4px;color:var(--ac);font-size:15px}
+.type{margin:4px 16px 8px;display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:650;color:var(--q);border:1px solid #3a4a6b;border-radius:999px;padding:4px 10px 4px 5px}
+.big{padding:0 16px;font-size:19px;font-weight:600;line-height:1.35}
+.state{margin:10px 16px 0;font-size:13px;font-weight:600}
+.state i{font-style:normal;color:var(--dec)}
+dl{margin:10px 16px 0;display:grid;grid-template-columns:96px 1fr;gap:6px 10px;font-size:13px}
+dt{color:var(--dm)}dd{margin:0}
+a.l{color:var(--ac);text-decoration:none}
+.sh{padding:14px 16px 4px;font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--dm);text-transform:uppercase}
+.blk{margin:0 12px;padding:12px;background:var(--sf);border:1px solid var(--ln);border-radius:12px;font-size:14px}
+.blk .rm{margin-top:6px}
+.cta{position:sticky;bottom:0;padding:12px;background:linear-gradient(transparent,var(--bg) 22%);display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cta .act{justify-content:center;min-height:44px;font-size:14px}
+.off{margin:8px 12px 0;padding:10px 12px;border:1px dashed var(--ln);border-radius:10px;font-size:12px;color:var(--dm)}
+.srch{margin:0 12px 8px;padding:10px 12px;border:1px solid var(--ln);border-radius:10px;color:var(--dm);font-size:14px;background:var(--sf)}
+.fil{display:flex;gap:6px;padding:0 12px 6px;flex-wrap:wrap}
+.fil span{font-size:12px;border:1px solid var(--ln);border-radius:999px;padding:6px 10px;color:var(--dm)}
+.fil span.on{border-color:var(--ac);color:var(--ac)}
+.code{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--dm)}
+.pill{font-size:12px;border-radius:6px;padding:2px 7px;background:var(--rs);color:var(--tx);border:1px solid var(--ln)}
+.jump{display:flex;gap:6px;padding:10px 12px 2px;overflow:hidden}
+.jump span{font-size:12px;white-space:nowrap;padding:6px 10px;border-radius:999px;background:var(--rs);color:var(--tx)}
+.ev{display:grid;grid-template-columns:52px 1fr;gap:8px;padding:10px 12px;border-top:1px solid var(--ln);font-size:13px}
+.ev:first-child{border-top:0}
+.ev .d{color:var(--dm)}
+.tag{font-size:11px;font-weight:700;color:var(--dm);text-transform:uppercase;letter-spacing:.05em}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;margin:4px 0 14px;color:var(--foreground,#222)}
+.legend .k{margin-right:6px;vertical-align:middle}
+.lg{display:inline-flex;align-items:center}
+.lgk{display:inline-block;width:18px;height:18px;border-radius:4px;margin-right:6px;vertical-align:middle;font-size:11px;font-weight:800;text-align:center;line-height:18px;color:#111}
+</style></head><body>
+
+<p class="intro">Phone at 360 CSS px. Uses only the sanitized fixture (#12, fixed head <code>274816d</code>) and the existing read-only contract. Personal rows are illustrative stand-ins for the existing, unchanged TodaySchedule. ↗ means the link leaves the app; returning refreshes the source and keeps your scroll position.</p>
+<div class="legend">
+ <span class="lg"><span class="lgk" style="background:#f2b85b">◆</span>Engineering decision (the lead's queue)</span>
+ <span class="lg"><span class="lgk" style="background:#9ab8ff;border-radius:50%">?</span>Independent question (a workstream Ask)</span>
+ <span class="lg"><span class="lgk" style="border:2px solid #8a919c;border-radius:50%;color:#8a919c;line-height:14px">○</span>Observation (information only, nothing to decide)</span>
+</div>
+
+<h3 style="font-size:15px;margin:6px 0 8px">Journey 1: review a question</h3>
+<div class="flow">
+
+<!-- P1 TODAY -->
+<div class="step"><p class="cap"><span>1</span>Today: the attention inbox</p>
+<div class="ph">
+ <div class="tb"><span class="brand">vault</span><span class="chip">● machines</span></div>
+ <div class="demo">DEMONSTRATION DATA<small>Fictional fixture, not your live GitHub. Nothing here is real.</small></div>
+ <div class="pt">Today</div>
+ <div class="sub"><span>Thu 24 Dec · checked 10:42</span><span class="btn-s">↻ Refresh</span></div>
+ <div class="band"><span>Development</span><span>kodeverket</span></div>
+
+ <div class="grp"><span class="k dec">◆</span>Engineering decisions <span class="cnt">· unknown</span></div>
+ <div class="card"><div class="row"><div class="main"><div class="rt">Lead queue not connected</div><div class="rm">No count is shown: unknown is not zero</div></div><span class="act sec">Checkpoint ↗</span></div></div>
+
+ <div class="grp"><span class="k q">?</span>Questions for you <span class="cnt">· 2 open</span></div>
+ <div class="card">
+  <div class="row" style="outline:2px solid #9ab8ff;outline-offset:-2px;border-radius:12px 12px 0 0"><div class="main"><div class="rt">Choose the review scope for the pricing migration: staging-only, or include production reads?</div><div class="rm">kodeverket-lead · kodeverket · 43 days</div></div><span class="chev">›</span></div>
+  <div class="row"><div class="main"><div class="rt">Confirm the pricing model before launch, or say what the draft should change.</div><div class="rm">plan-runner · kodeverket · 42 days</div></div><span class="chev">›</span></div>
+ </div>
+
+ <div class="grp">Continue</div>
+ <div class="card"><div class="row"><div class="main"><div class="rt">Pricing-model confirmation still open; draft v3 updated with the new tiers.</div><div class="rm">kodeverket · Claude Web · 12 Nov</div></div><span class="act">Open chat ↗</span></div></div>
+
+ <div class="grp"><span class="k obs">○</span>Observations</div>
+ <div class="card">
+  <div class="row"><div class="main"><div class="rt" style="font-weight:450">3 record warnings in kodeverket #12</div></div><span class="chev">›</span></div>
+  <div class="row"><div class="main"><div class="rt" style="font-weight:450;color:var(--dm)">Runs and hosts: not connected</div></div></div>
+ </div>
+
+ <div class="band" style="margin-top:12px"><span>Personal</span><span>unchanged</span></div>
+ <div class="card">
+  <div class="row"><div class="main"><div class="rt" style="font-weight:450">Schedule · 2 events</div></div><span class="chev">›</span></div>
+  <div class="row"><div class="main"><div class="rt" style="font-weight:450">Due today · 3 tasks</div></div><span class="chev">›</span></div>
+ </div>
+
+ <div class="tabs">
+  <div class="tab on"><svg viewBox="0 0 24 24"><path d="M4 13l3-8h10l3 8v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/></svg>Today</div>
+  <div class="tab"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Workstreams</div>
+  <div class="tab"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v10H3z"/></svg>Projects</div>
+  <div class="tsep"></div>
+  <div class="tab"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>Tasks</div>
+  <div class="tab"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Calendar</div>
+ </div>
+</div>
+<p class="note">Development comes first, in three groups that are never mixed. Decisions show <b>unknown</b> rather than a count, because v0 does not read the lead's queue. Personal comes second, behind a hard divider, and is unchanged. The tab bar has two groups: development (Today, Workstreams, Projects) and personal (Tasks, Calendar).</p>
+</div>
+
+<div class="arrow"><b>→</b>tap the question</div>
+
+<!-- P2 REQUEST DETAIL -->
+<div class="step"><p class="cap"><span>2</span>Request detail</p>
+<div class="ph">
+ <div class="back">‹ Today</div>
+ <div class="demo">DEMONSTRATION DATA<small>Fictional fixture</small></div>
+ <span class="type"><span class="k q">?</span>Independent question · workstream ask</span>
+ <div class="big">Choose the review scope for the pricing migration: staging-only, or include production reads?</div>
+ <div class="state"><i>Open</i> · no answer recorded · checked 10:42</div>
+ <dl>
+  <dt>Asked by</dt><dd>kodeverket-lead</dd>
+  <dt>When</dt><dd>11 Nov 2026, 10:00 CET<br><span class="muted">43 days ago</span></dd>
+  <dt>Workstream</dt><dd><a class="l">kodeverket #12 ›</a></dd>
+  <dt>Asked in</dt><dd>Claude Web · kodeverket-review<br><span class="muted">attached conversation</span></dd>
+ </dl>
+ <div class="sh">Why it is open</div>
+ <div class="blk">Awaiting the review-scope decision; staging prep paused.
+  <div class="rm"><b style="color:var(--tx)">Decision recorded:</b> Scope decision needed from the owner before staging work resumes.</div>
+  <div class="rm">Checkpoint 11 Nov · kodeverket-lead · <a class="l">source ↗</a></div></div>
+ <div class="sh">Workstream intention</div>
+ <div class="blk">Teach Kompakt to deliver one lesson end to end; the owner stays the decision maker.</div>
+ <div class="sh">Also open in this conversation</div>
+ <div class="card"><div class="row"><div class="main"><div class="rt">Confirm the pricing model before launch…</div><div class="rm">plan-runner · 42 days</div></div><span class="chev">›</span></div></div>
+ <div class="off">Options and a recommendation appear here only when the source supplies them. This ask supplies none.</div>
+ <p class="muted" style="padding:10px 16px 0;margin:0">Viewing does not resolve this. It clears when an answer is recorded in #12.</p>
+ <div class="cta"><span class="act sec">Discuss in chat ↗</span><span class="act">Answer on GitHub ↗</span></div>
+</div>
+<p class="note">One place to read everything: the exact wording, who asked, when (absolute time and age), the conversation it came from, the checkpoint that explains it, and the intention. The next action is always visible. You answer in the authoritative record, or first talk it through in the conversation it came from.</p>
+</div>
+
+<div class="arrow"><b>↗</b>answer in #12<br>then back<br><b>↺</b>Today refreshes; the row stays until the answer is recorded</div>
+</div>
+
+<h3 style="font-size:15px;margin:18px 0 8px">Journeys 2 and 3: continue a collaboration, inspect linked work</h3>
+<div class="flow">
+
+<!-- P3 WORKSTREAMS LIST -->
+<div class="step"><p class="cap"><span>3</span>Workstreams</p>
+<div class="ph">
+ <div class="tb"><span class="brand">vault</span><span class="chip">● machines</span></div>
+ <div class="demo">DEMONSTRATION DATA<small>Fictional fixture</small></div>
+ <div class="pt">Workstreams</div>
+ <div class="sub"><span>1 registered · checked 10:42</span><span class="btn-s">↻</span></div>
+ <div class="srch">⌕ Search name, code or intention</div>
+ <div class="fil"><span class="on">Waiting for you</span><span>Has resume link</span><span>Status ▾</span><span>Project ▾</span></div>
+ <div class="card"><div class="row" style="align-items:flex-start"><div class="main">
+  <div class="code">KODEVERKET · #12</div>
+  <div class="rt" style="margin-top:2px">kodeverket — the teaching platform workstream</div>
+  <div class="rm" style="color:var(--tx);opacity:.85">Teach Kompakt to deliver one lesson end to end; the owner stays the decision maker.</div>
+  <div class="rm" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><span class="pill">Paused</span><span class="pill">? 2 questions</span><span class="pill">1 conversation attached</span></div>
+ </div><span class="chev">›</span></div></div>
+ <p class="muted" style="padding:8px 16px 0;margin:0">v0 reads exactly one registered workstream. The list, search and filters keep the same shape when more are added.</p>
+ <div class="tabs">
+  <div class="tab"><svg viewBox="0 0 24 24"><path d="M4 13l3-8h10l3 8v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/></svg>Today</div>
+  <div class="tab on"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Workstreams</div>
+  <div class="tab"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v10H3z"/></svg>Projects</div>
+  <div class="tsep"></div>
+  <div class="tab"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>Tasks</div>
+  <div class="tab"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Calendar</div>
+ </div>
+</div>
+<p class="note">A primary destination: open it, pick the workstream. Back returns here with search and filters intact.</p>
+</div>
+
+<div class="arrow"><b>→</b>open</div>
+
+<!-- P4 WORKSPACE TOP -->
+<div class="step"><p class="cap"><span>4</span>Workspace: top</p>
+<div class="ph">
+ <div class="back">‹ Workstreams</div>
+ <div class="demo">DEMONSTRATION DATA<small>Fictional fixture</small></div>
+ <div style="padding:0 16px"><div class="code">KODEVERKET · #12 <span class="pill" style="margin-left:6px">Paused</span></div>
+ <div style="font-size:19px;font-weight:650;margin-top:4px">kodeverket — the teaching platform workstream</div>
+ <div style="font-size:14px;margin-top:6px;opacity:.9">Teach Kompakt to deliver one lesson end to end; the owner stays the decision maker.</div>
+ <div class="rm" style="margin-top:6px"><a class="l">Canonical issue ↗</a> · checked 10:42</div></div>
+ <div class="jump"><span>Needs you 2</span><span>Continue</span><span>People</span><span>Linked work</span><span>Health</span></div>
+
+ <div class="sh">Needs you · 2</div>
+ <div class="card">
+  <div class="row"><span class="k q">?</span><div class="main"><div class="rt">Choose the review scope for the pricing migration…</div><div class="rm">kodeverket-lead · 43 days</div></div><span class="chev">›</span></div>
+  <div class="row"><span class="k q">?</span><div class="main"><div class="rt">Confirm the pricing model before launch…</div><div class="rm">plan-runner · 42 days</div></div><span class="chev">›</span></div>
+ </div>
+
+ <div class="sh">Continue</div>
+ <div class="blk" style="border-color:#3a4a6b">
+  <div class="tag">Attached · Claude Web · kodeverket-review</div>
+  <div style="margin-top:6px;font-weight:550">Pricing-model confirmation still open; draft v3 updated with the new tiers.</div>
+  <div class="rm">12 Nov 2026, 11:00 CET · 42 days · plan-runner · <a class="l">checkpoint ↗</a></div>
+  <div style="margin-top:10px"><span class="act" style="min-height:44px;width:100%;justify-content:center">Open chat ↗</span></div>
+ </div>
+
+ <div class="sh">People and agents</div>
+ <div class="card">
+  <div class="row"><div class="main"><div class="rt" style="font-weight:450">Attached · Claude Web · kodeverket-review</div><div class="rm">recorded conversation, not a live status</div></div></div>
+  <div class="row"><div class="main"><div class="rt" style="font-weight:450;color:var(--dm)">Detached · Orca · dev-server · kodeverket-planning</div><div class="rm">last resume 2 Nov · paste into Orca to resume</div></div><span class="act sec">Copy</span></div>
+  <div class="row"><div class="main"><div class="rm" style="margin:0">No other collaborators recorded</div></div></div>
+ </div>
+ <div style="height:12px"></div>
+</div>
+<p class="note">The intention and next step come first, then what needs you, then where to continue. A conversation is a recorded place to continue, never shown as online or active. A detached Orca session has no web link, so it is shown as text with Copy, not as a mystery button.</p>
+</div>
+
+<div class="arrow"><b>↓</b>scroll or tap “Linked work”</div>
+
+<!-- P5 WORKSPACE BOTTOM -->
+<div class="step"><p class="cap"><span>5</span>Workspace: linked work and health</p>
+<div class="ph">
+ <div class="jump" style="padding-top:12px"><span>Needs you 2</span><span>Continue</span><span>People</span><span style="background:#9ab8ff;color:#0f1420">Linked work</span><span>Health</span></div>
+ <div class="sh">Linked work and outcomes</div>
+ <div class="card">
+  <div class="ev"><span class="d">10 Nov</span><div><span class="tag">Decision</span><br>Pricing stays manual until volume justifies automation; launch without the pricing page. <a class="l">↗</a></div></div>
+  <div class="ev"><span class="d">2 Nov</span><div><span class="tag">Decision</span><br>The teacher stays in the loop for every lesson. <a class="l">↗</a></div></div>
+  <div class="ev"><span class="d">2 Nov</span><div><span class="tag">Finding</span><br>Curriculum draft reviewed; two lessons ready. <a class="l">↗</a></div></div>
+ </div>
+ <p class="muted" style="padding:6px 16px 0;margin:0">These are dated checkpoint records, not live engineering status.</p>
+ <div class="sh">Engineering</div>
+ <div class="card">
+  <div class="row"><div class="main"><div class="rt" style="font-weight:450">Kodeverket in Projects</div><div class="rm">areas, lead and evidence (existing view)</div></div><span class="chev">›</span></div>
+  <div class="row"><div class="main"><div class="rt" style="font-weight:450">Lead checkpoint</div><div class="rm">engineering queue, link only in v0</div></div><span class="act sec">↗</span></div>
+  <div class="row"><div class="main"><div class="rm" style="margin:0">No issue or PR links in the checkpoints</div></div></div>
+ </div>
+ <div class="sh">Source health</div>
+ <div class="card">
+  <div class="row"><span class="k obs">○</span><div class="main"><div class="rt" style="font-weight:450">Workstream #12: read in full</div><div class="rm">checked 10:42 CET · demonstration fixture</div></div></div>
+  <div class="row"><span class="k obs">○</span><div class="main"><div class="rt" style="font-weight:450">Lead queue: not connected</div></div></div>
+  <div class="row"><span class="k obs">○</span><div class="main"><div class="rt" style="font-weight:450">Runs and hosts: not connected</div></div></div>
+  <div class="row"><span class="k obs">○</span><div class="main"><div class="rt" style="font-weight:450">3 record warnings</div><div class="rm">e.g. “first checkpoint lacks attachment metadata”</div></div><span class="chev">›</span></div>
+ </div>
+ <div style="height:12px"></div>
+</div>
+<p class="note">Linked engineering work goes to the <b>existing Projects view</b> or the authoritative record. Decisions and findings carry their date and source. Source health lists every source and says plainly when one is not connected.</p>
+</div>
+</div>
+</body></html>
