@@ -1,6 +1,6 @@
 # Cockpit v0: product and interaction design
 
-[Design index](vision.md) · [Experience](experience.md) · [Build path](build.md) · **Proposal awaiting Theo's approval, 24 December 2026.** No implementation round, merge, deployment or live read is authorized by this document.
+[Design index](vision.md) · [Experience](experience.md) · [Build path](build.md) · **Refinement 2, 24 December 2026.** Theo approved the direction and asked for refinements before approving the experience. No implementation round, merge, deployment or live read is authorized by this document.
 
 Theo rejected the Cockpit v0 interface in [PR #5](https://github.com/magtheo/vault-coordinator/pull/5) at `274816d`. It presents individual fields correctly but is a data viewer, not the operational workspace the [experience](experience.md) describes. The verified data layer stays as reviewed. This document proposes the experience to approve **before** another frontend round. Passing tests is not product acceptance.
 
@@ -17,57 +17,86 @@ All screens use the sanitized fixture (`tests/fixtures/workstreams/fixture-kodev
 | A stable link for each selection; Back restores filters and selection | There is no routing. View state is held only in memory. |
 | Consistent hierarchy and contrast | A separate cockpit stylesheet. Emoji tab icons. `#888` on `#2a2a2a` is about 4:1, below AA for small text. |
 
+## Theo's decisions so far
+
+Given on 24 December 2026, in review of this PR at `e318092`:
+
+1. **Navigation:** one shared Today, with Development first.
+2. **Visual system:** applies to the whole app, preserving existing functionality.
+3. **Experience:** the direction is approved. Refine it before implementation, around four points:
+   - Workstreams should feel like the central workspace.
+   - A question should be tied to its collaboration and conversation more strongly than to the issue metadata.
+   - Today should use progressive disclosure.
+   - The mockups are design illustrations, not proof of usability.
+
+Refinement 2 applies those four points. It needs no new architecture, and the infrastructure stays unchanged.
+
 ## Information architecture
 
-- **Today** is the attention inbox. It has two sections behind a hard divider.
-  - **Development** comes first, in three groups that are never mixed:
-    - ◆ **Engineering decisions**: the lead's queue. In v0 this is the single row "Lead queue not connected · Open lead checkpoint ↗". It shows no count, because unknown is not zero.
-    - ? **Questions for you**: independent unresolved workstream Asks, oldest first. Each opens the request detail.
-    - ○ **Observations**: information only, with nothing to decide (projection warnings, and sources that are not connected).
-  - A **Continue** row gives the most recent accepted Resume and an Open chat button.
-  - **Personal** comes second: the existing schedule and due tasks, unchanged in behaviour.
-- **Request detail** puts the type label and the exact wording first, then:
-  - the state (open, no answer recorded, time checked)
-  - who asked, when (absolute time with timezone, and age), the workstream, the project, the conversation it was asked in and the source record
-  - **Why it is open**: the asking session's latest checkpoint
-  - the workstream intention, and earlier answers in the same conversation
-
-  The primary action, **Answer on GitHub ↗**, opens the authoritative record. **Discuss in chat ↗** opens the conversation the question came from. Viewing never dismisses the request; it clears only when an Answer is recorded.
-- **Workstreams** is a primary destination: search, the filters (waiting for you, has resume link, status, project), and the list. v0 has one registered stream, and the shape stays the same when more are added.
-- **The workspace** keeps the six sections in the order [experience.md](experience.md#workstream-detail-ordering) fixes. A header shows the code, the lifecycle, the intention and the latest resume.
-  - **Needs you** lists the open questions.
-  - **Continue** gives one resume point per attached conversation.
-  - **People and agents** separates three groups: attached conversations, detached history (with copy and a "paste into Orca" hint) and referenced collaborators.
-  - **Linked work and outcomes** lists dated decisions and findings with their sources, links the existing Projects view, and links the lead checkpoint.
-  - **Source health** lists each source and says plainly when one is not connected.
+- **Workstreams is the central workspace.** It is built around the primary journey: open Workstreams, select a collaboration, understand its intention, identify the next unresolved thought, and open the right conversation. Doing that should feel as natural as opening a conversation in a messaging app.
+  - **The list** reads like a conversation list. Each row shows one collaboration: a code avatar, the name, the latest next step as a preview, the date, a "? N for you" badge, and the lifecycle. Search and the filters (waiting for you, can continue, status) sit above it. Registering a workstream stays outside the app, as a link to the existing instructions.
+  - **On desktop**, each collaboration is also listed in the rail under Workstreams, so collaborations are visible from every screen.
+  - **The workspace opens on what's next.** The header shows the code, the lifecycle and the **intention**. A highlighted block shows the **next unresolved thought** (the latest accepted Resume, with its checkpoint time and source), the conversation it lives in, and **Continue in this conversation ↗**. These follow [experience.md](experience.md#what-each-view-contains): "Start with the intention and next unresolved thought".
+  - Below that, the remaining sections keep the order [experience.md](experience.md#workstream-detail-ordering) fixes. **Needs you** comes first; each question names the conversation it was asked in.
+  - **Conversations and people**, **Linked work and outcomes** and **Source health** each start as one summary row that expands in place: a page of its own on phone, an expanded panel on desktop. The workspace header covers the detail ordering's Continue section for the attached conversation.
+  - **Conversations and people** lists each recorded conversation like a message thread: its last resume as the preview, how many open questions were asked there, and Open chat. A detached conversation has no web link, so it shows Copy and "paste into Orca to resume". The page says that these are recorded conversations, not presence.
+- **Today** is the attention inbox, with progressive disclosure.
+  - **Above the fold** is only what needs you:
+    - the open questions;
+    - one compact ◆ line for engineering decisions ("lead queue not connected, so the count is unknown"). Unknown coverage is never hidden;
+    - the single most useful **Continue**: the collaboration, its next step, Open chat and Workspace.
+  - **Below**, each of these collapses to one row that expands in place:
+    - ○ **Observations** (record warnings, sources not connected);
+    - **Personal** (schedule and due tasks, behind a divider).
+  - On desktop, Personal sits in its own column.
+- **The question detail is conversation first.**
+  - A **From your collaboration** card names the workstream and the conversation the question came from.
+  - Next comes who asked and when (absolute time with timezone, and age), then the wording shown like a message in that thread, then the state.
+  - Then **Where the conversation stands** (that conversation's latest checkpoint), the other questions **also waiting in this conversation**, and the earlier answer given there.
+  - Two routes sit side by side: **Open conversation ↗** and **Answer on GitHub ↗**, the authoritative record. **Record details** (comment ID, project, and options or recommendation, which this source does not supply) come last, collapsed on phone.
+  - Viewing never dismisses the question; it clears only when an Answer is recorded.
 - **Projects**, **Tasks**, **Calendar** and **Machines** (the sheet behind the header chip) are kept as they are.
 
 ### Navigation
 
 | | Phone (360 CSS px first) | Desktop |
 |---|---|---|
-| Destinations | Bottom bar in two groups: Today · Workstreams · Projects, then Tasks · Calendar | Left rail with two labelled groups: Development and Personal. Machines stays a sheet. |
+| Destinations | Bottom bar in two groups: Today · Workstreams · Projects, then Tasks · Calendar | Left rail with two labelled groups: Development (with collaborations listed under Workstreams) and Personal. Machines stays a sheet. |
 | Depth | A list, then a detail page with a "‹ name" back link | The list and the detail side by side |
 | Links | A stable URL for each selection, built from IDs only (for example `/today/ask/1011`), never question text | Same |
 | Return | Back restores filters, selection and scroll. ↗ marks every external link, and returning re-reads the source. | Same |
 
 ## Screens
 
-Phone. Journey 1, reviewing a question: Today → request detail → answer in #12 → back, and Today refreshes. Journeys 2 and 3, continuing a collaboration and inspecting linked work: Workstreams → workspace → Continue, then Linked work and Source health.
+These are design illustrations, not proof of usability.
+
+On phone, the primary journey is Workstreams → workspace → conversations. The interruption journey is Today → question.
 
 ![Phone screens and journeys](cockpit-v0-design/phone.png)
 
-Desktop: Today with development and personal side by side; a question reviewed with the inbox and the detail side by side; the workstream workspace; the visual system.
+On desktop: Workstreams as the central workspace, then Today with actionable items first, then a question inside its conversation, then the visual system.
 
 ![Desktop screens and visual system](cockpit-v0-design/desktop.png)
 
 The source pages are [phone.html](cockpit-v0-design/phone.html) and [desktop.html](cockpit-v0-design/desktop.html). Open them in a browser.
 
-## The three journeys
+## The journeys
 
-1. **Review a question.** Today → tap the question → read the wording, the context and why it is open. Optionally **Discuss in chat ↗** first. Then **Answer on GitHub ↗**. Back on Today, the source is re-read, and the row stays until the answer is recorded.
-2. **Continue a collaboration.** Use Today's Continue row, or Workstreams → kodeverket → Continue → **Open chat ↗**. A detached Orca session has no web link, so it is shown as text with Copy and the hint "paste into Orca to resume". It is never shown as a live or online agent.
-3. **Inspect linked engineering work.** Workspace → Linked work. Dated decisions and findings each have a source link. **Kodeverket in Projects** opens the existing engineering map, and the **Lead checkpoint ↗** opens the queue's home. In the fixture the checkpoints contain no issue or PR links, so that empty state is shown as it is.
+1. **Continue a collaboration** (the primary journey). Workstreams → kodeverket. Read the intention and the next unresolved thought, then **Continue in this conversation ↗**. Back returns to the workspace at the same scroll position. Today's Continue row is the shortcut for the most useful collaboration.
+2. **Review a question.** Today → the question. It is shown in its collaboration and conversation, together with where that conversation stands. Either **Open conversation ↗** to discuss it there, or **Answer on GitHub ↗**. On return the source is re-read, and the question stays until the answer is recorded.
+3. **Inspect linked engineering work.** Workspace → Linked work and outcomes. Dated decisions and findings each have a source link. **Kodeverket in Projects** opens the existing engineering map, and the **Lead checkpoint ↗** opens the queue's home. In the fixture the checkpoints contain no issue or PR links, so that empty state is shown as it is.
+
+## Interaction requirements to verify in the running app
+
+The mockups cannot demonstrate these. Each must be exercised in the implemented preview, on phone and on desktop, before product acceptance:
+
+- A stable URL for each selection, from IDs only. A reload or a pasted link reopens the same selection.
+- Back from a workspace, a question or a conversation page restores the list's search, filters, selection and scroll.
+- Returning from an external link (chat, GitHub) re-reads the source and keeps your position. Nothing is dismissed by viewing.
+- Collapsed sections expand in place and keep their state when you come back.
+- At 360 CSS px with large text, nothing scrolls horizontally. Targets are 44 px. Focus is visible and keyboard order follows the screen.
+- The demonstration banner appears on every development view in fixture mode, and never on a live read.
+- When coverage is unavailable or partial, the screen says so and never shows a false zero (already reviewed in #5).
 
 ## Visual system
 
@@ -100,8 +129,9 @@ These rules apply to the whole app. They change how the personal views look, not
 
 None of these is shown as available. Where one would appear, the screen says "not connected" or "only when the source supplies them". Nothing simulates live agent activity.
 
-## Decisions for Theo
+## Next step
 
-1. **Navigation.** Recommended: one shared Today, with Development first and Personal behind a divider. This follows [phone first](experience.md#phone-first): "Reuse Today as the interruption entry point". The alternative is a separate development inbox tab, with the personal Today left exactly as it is.
-2. **Scope of the visual system.** Recommended: the whole app, for consistency. The alternative is the cockpit views only.
-3. **Approve or redirect the experience.** On approval, a frontend-only round on PR #5 implements these screens and an independent review checks it against them. Theo's own evaluation of the preview remains the product acceptance.
+1. Theo reviews refinement 2 visually.
+2. On acceptance, Theo authorizes a frontend-only round on PR #5 that implements these screens. The backend, contract, projection semantics and authorization stay unchanged.
+3. An independent review checks that round against these screens and against the interaction requirements above.
+4. Theo's own evaluation of the preview is the product acceptance. Passing tests is not.

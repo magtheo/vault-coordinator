@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Cockpit v0 — desktop design proposal</title>
+<html lang="en"><head><meta charset="utf-8"><title>Cockpit v0 — desktop design, refinement 2</title>
 <style>
 body{margin:0;font-family:var(--font-sans,system-ui,sans-serif);color:var(--foreground,#171717);background:var(--background,#fff)}
 h3{font-size:15px;margin:18px 0 6px}
@@ -67,166 +67,153 @@ dt{color:var(--dm)}dd{margin:0}
 .sw i{display:block;height:30px;border-radius:6px;border:1px solid #0002;margin-bottom:3px}
 .sc table{border-collapse:collapse;width:100%}
 .sc td{padding:3px 4px;border-top:1px solid var(--border,#eee);vertical-align:top}
+.ws-sub{padding:6px 10px 6px 22px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--tx);min-height:34px}
+.ws-sub.on{background:#202838;box-shadow:inset 3px 0 0 var(--ac)}
+.qb{font-size:11.5px;font-weight:700;background:var(--q);color:#0f1420;border-radius:999px;padding:1px 7px}
+.av{flex:0 0 auto;width:40px;height:40px;border-radius:11px;background:#2b3550;color:var(--ac);font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px}
+.hero{padding:18px;background:var(--sf);border:1px solid #3a4a6b;border-radius:14px}
+.lbl{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--dm);text-transform:uppercase}
+.thought{font-size:19px;font-weight:600;line-height:1.35;margin-top:4px}
+.convo{display:flex;gap:12px;align-items:center;margin-top:14px;padding:12px;border-radius:10px;background:var(--rs)}
+.bigbtn{font-size:14px;font-weight:700;color:#0f1420;background:var(--ac);border-radius:10px;padding:10px 16px;white-space:nowrap}
+.coll{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-top:1px solid var(--ln);min-height:46px}
+.coll .cv{color:var(--dm);font-size:12.5px}
+.msg{padding:14px;background:var(--rs);border-radius:4px 14px 14px 14px;border:1px solid var(--ln)}
+.from{display:flex;gap:12px;align-items:center;padding:14px;background:var(--rs);border:1px solid #3a4a6b;border-radius:12px}
 </style></head><body>
 
-<h3>Desktop A: Today, development and personal side by side</h3>
+<h3>Desktop A: Workstreams as the central workspace</h3>
 <div class="scroll"><div class="dk">
  <nav class="rail">
   <div class="brand">vault</div>
   <div class="rg">Development</div>
-  <div class="ri on">Today</div>
-  <div class="ri">Workstreams</div>
+  <div class="ri">Today</div>
+  <div class="ri on">Workstreams</div>
+  <div class="ws-sub on"><span>kodeverket</span><span class="qb">?2</span></div>
   <div class="ri">Projects</div>
-  <div class="rg">Personal</div>
-  <div class="ri">Tasks</div>
-  <div class="ri">Calendar</div>
-  <div class="rf">● Machines<br><span style="font-size:11px">existing view, a sheet as today</span></div>
+  <div class="rg">Personal</div><div class="ri">Tasks</div><div class="ri">Calendar</div>
+  <div class="rf">● Machines</div>
  </nav>
  <div class="mainc">
-  <div class="demo">DEMONSTRATION DATA · <span>fictional fixture, not your live GitHub. Every development row on this screen is invented.</span></div>
-  <div class="hd"><div><div class="pt">Today</div><div class="crumb">Thursday 24 December · development checked 10:42 CET</div></div><span class="btn-s">↻ Refresh</span></div>
-  <div class="cols" style="grid-template-columns:1.45fr 1fr">
+  <div class="demo">DEMONSTRATION DATA · <span>fictional fixture, not your live GitHub</span></div>
+  <div class="cols" style="grid-template-columns:290px 1fr;padding-top:16px">
    <div class="panel">
-    <div class="ph"><span>Development · needs attention</span><span>kodeverket</span></div>
-    <div class="grp"><span class="k dec">◆</span>Engineering decisions <span class="cnt">· unknown</span></div>
-    <div class="row"><div class="main"><div class="rt">Lead queue not connected</div><div class="rm">Decisions waiting in the lead's checkpoint are not counted here; unknown is not zero</div></div><span class="act sec">Open lead checkpoint ↗</span></div>
-    <div class="grp"><span class="k q">?</span>Questions for you <span class="cnt">· 2 open · oldest first</span></div>
-    <div class="row"><div class="main"><div class="rt">Choose the review scope for the pricing migration: staging-only, or include production reads?</div><div class="rm">kodeverket-lead · kodeverket #12 · asked 11 Nov · 43 days</div></div><span class="chev">›</span></div>
-    <div class="row"><div class="main"><div class="rt">Confirm the pricing model before launch, or say what the draft should change.</div><div class="rm">plan-runner · kodeverket #12 · asked 12 Nov · 42 days</div></div><span class="chev">›</span></div>
-    <div class="grp">Continue</div>
-    <div class="row"><div class="main"><div class="rt">Pricing-model confirmation still open; draft v3 updated with the new tiers.</div><div class="rm">kodeverket · Claude Web · kodeverket-review · 12 Nov</div></div><span class="act">Open chat ↗</span></div>
-    <div class="grp"><span class="k obs">○</span>Observations <span class="cnt">· information only</span></div>
-    <div class="row"><div class="main"><div class="rt" style="font-weight:450">3 record warnings in kodeverket #12</div></div><span class="chev">›</span></div>
-    <div class="row"><div class="main"><div class="rt" style="font-weight:450;color:var(--dm)">Runs and hosts: not connected in v0</div></div></div>
+    <div class="srch">⌕ Search collaborations</div>
+    <div class="fil"><span>Waiting for you</span><span>Can continue</span><span>Status ▾</span></div>
+    <div class="row sel" style="align-items:flex-start;padding:12px 14px"><div class="av">KV</div><div class="main">
+     <div style="display:flex;justify-content:space-between"><b>kodeverket</b><span class="muted">12 Nov</span></div>
+     <div class="rm" style="color:var(--tx);opacity:.8">Next: Pricing-model confirmation still open; draft v3 updated…</div>
+     <div style="margin-top:6px;display:flex;gap:6px;align-items:center"><span class="qb">? 2 for you</span><span class="pill">Paused</span></div></div></div>
+    <div class="coll"><span class="muted">Start a new workstream</span><span class="cv">How to register ↗</span></div>
    </div>
-   <div class="panel">
-    <div class="ph"><span>Personal · today</span><span>existing, unchanged</span></div>
-    <div class="grp">Schedule</div>
-    <div class="row"><div class="main"><div class="rt" style="font-weight:450">Existing TodaySchedule events</div><div class="rm">calendar blocks, as now</div></div></div>
-    <div class="grp">Due</div>
-    <div class="row"><div class="main"><div class="rt" style="font-weight:450">Existing due tasks, capture and complete</div><div class="rm">as now; still opens the task sheet</div></div></div>
-    <div class="pp muted">No development content here, and no personal content in the left panel.</div>
+   <div style="display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px">
+     <div><div class="code">KODEVERKET · #12 <span class="pill" style="margin-left:6px;color:var(--tx)">Paused</span></div>
+     <div style="font-size:22px;font-weight:650;margin-top:2px">kodeverket</div>
+     <div style="margin-top:4px;font-size:14.5px"><span class="lbl" style="margin-right:6px">Intention</span>Teach Kompakt to deliver one lesson end to end; the owner stays the decision maker.</div></div>
+     <div style="display:flex;gap:8px;flex:0 0 auto"><span class="btn-s">↻ 10:42</span><span class="act sec">Canonical issue ↗</span></div>
+    </div>
+    <div class="hero">
+     <div class="lbl">Next unresolved thought</div>
+     <div class="thought">Pricing-model confirmation still open; draft v3 updated with the new tiers.</div>
+     <div class="rm">latest checkpoint · 12 Nov 2026, 11:00 CET · 42 days · <a class="l">source ↗</a></div>
+     <div class="convo"><div class="av" style="border-radius:50%">CW</div><div class="main"><div style="font-weight:650">kodeverket-review</div><div class="rm" style="margin:0">Claude Web · attached conversation · 2 open questions asked here</div></div><span class="bigbtn">Continue in this conversation ↗</span></div>
+    </div>
+    <div style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px">
+     <div class="panel"><div class="ph"><span>Needs you · 2</span><span>answered in #12</span></div>
+      <div class="row"><span class="k q">?</span><div class="main"><div class="rt">Choose the review scope for the pricing migration: staging-only, or include production reads?</div><div class="rm">kodeverket-lead · in kodeverket-review · 43 days</div></div><span class="chev">›</span></div>
+      <div class="row"><span class="k q">?</span><div class="main"><div class="rt">Confirm the pricing model before launch, or say what the draft should change.</div><div class="rm">plan-runner · in kodeverket-review · 42 days</div></div><span class="chev">›</span></div>
+     </div>
+     <div class="panel"><div class="ph"><span>Conversations</span><span>recorded, not presence</span></div>
+      <div class="row"><div class="av" style="border-radius:50%;width:32px;height:32px;font-size:12px">CW</div><div class="main"><div class="rt">kodeverket-review</div><div class="rm">attached · 12 Nov</div></div><span class="act sec">Open ↗</span></div>
+      <div class="row"><div class="av" style="border-radius:50%;width:32px;height:32px;font-size:12px;background:var(--rs);color:var(--dm)">OR</div><div class="main"><div class="rt" style="color:var(--dm)">kodeverket-planning</div><div class="rm">earlier · Orca · paste to resume</div></div><span class="act sec">Copy</span></div>
+      <div class="row"><div class="main"><div class="rm" style="margin:0">Collaborators: none recorded</div></div></div>
+     </div>
+    </div>
+    <div class="panel">
+     <div class="coll"><span>Linked work and outcomes</span><span class="cv">3 dated decisions and findings · Kodeverket in Projects · lead checkpoint ›</span></div>
+     <div class="coll"><span>Source health</span><span class="cv">#12 read in full · lead queue, runs, hosts not connected · 3 warnings ›</span></div>
+    </div>
    </div>
   </div>
  </div>
 </div></div>
-<p class="note">On phone, the same Today stacks Development above Personal (screen 1). Personal features keep their routes, components and behaviour; only where they sit changes.</p>
+<p class="note">Collaborations are listed in the rail under Workstreams, so they're visible from every screen. Selecting one opens the workspace on its next unresolved thought and the conversation to continue in. Linked work and source health are one click down and expand in place.</p>
 
-<h3>Desktop B: reviewing a question, inbox and detail side by side</h3>
+<h3>Desktop B: Today, actionable first</h3>
 <div class="scroll"><div class="dk">
  <nav class="rail">
   <div class="brand">vault</div>
-  <div class="rg">Development</div><div class="ri on">Today</div><div class="ri">Workstreams</div><div class="ri">Projects</div>
+  <div class="rg">Development</div><div class="ri on">Today</div><div class="ri">Workstreams</div><div class="ws-sub"><span>kodeverket</span><span class="qb">?2</span></div><div class="ri">Projects</div>
   <div class="rg">Personal</div><div class="ri">Tasks</div><div class="ri">Calendar</div>
   <div class="rf">● Machines</div>
  </nav>
  <div class="mainc">
   <div class="demo">DEMONSTRATION DATA · <span>fictional fixture</span></div>
-  <div class="hd"><div><div class="crumb">Today › Question</div></div><span class="crumb">link: /today/ask/1011 · no question text in the URL</span></div>
-  <div class="cols" style="grid-template-columns:360px 1fr">
-   <div class="panel">
-    <div class="ph"><span>Needs attention</span><span>↻ 10:42</span></div>
-    <div class="grp"><span class="k dec">◆</span>Decisions <span class="cnt">· unknown</span></div>
-    <div class="row"><div class="main"><div class="rm" style="margin:0">Lead queue not connected · <a class="l">checkpoint ↗</a></div></div></div>
-    <div class="grp"><span class="k q">?</span>Questions <span class="cnt">· 2</span></div>
-    <div class="row sel"><div class="main"><div class="rt">Choose the review scope for the pricing migration…</div><div class="rm">kodeverket-lead · 43 days</div></div></div>
-    <div class="row"><div class="main"><div class="rt">Confirm the pricing model before launch…</div><div class="rm">plan-runner · 42 days</div></div></div>
-    <div class="grp"><span class="k obs">○</span>Observations</div>
-    <div class="row"><div class="main"><div class="rm" style="margin:0">3 record warnings · runs and hosts not connected</div></div></div>
+  <div class="hd"><div><div class="pt">Today</div><div class="crumb">Thursday 24 December · checked 10:42 CET</div></div><span class="btn-s">↻ Refresh</span></div>
+  <div class="cols" style="grid-template-columns:1.5fr 1fr">
+   <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="panel"><div class="ph"><span>Needs you</span><span>2 questions · decisions unknown</span></div>
+     <div class="row"><span class="k q">?</span><div class="main"><div class="rt">Choose the review scope for the pricing migration: staging-only, or include production reads?</div><div class="rm">kodeverket · kodeverket-lead · 43 days</div></div><span class="chev">›</span></div>
+     <div class="row"><span class="k q">?</span><div class="main"><div class="rt">Confirm the pricing model before launch, or say what the draft should change.</div><div class="rm">kodeverket · plan-runner · 42 days</div></div><span class="chev">›</span></div>
+     <div class="row"><span class="k dec">◆</span><div class="main"><div class="rm" style="margin:0;color:var(--tx)">Engineering decisions: lead queue not connected, so the count is unknown</div></div><span class="act sec">Open lead checkpoint ↗</span></div>
+    </div>
+    <div class="panel"><div class="ph"><span>Continue</span><span>all workstreams ›</span></div>
+     <div class="row" style="padding:12px 14px"><div class="av">KV</div><div class="main"><div class="rt">kodeverket · Pricing-model confirmation still open; draft v3 updated with the new tiers.</div><div class="rm">kodeverket-review · Claude Web · 12 Nov</div></div><span class="act">Open chat ↗</span></div>
+    </div>
+    <div class="panel"><div class="coll"><span><span class="k obs" style="width:16px;height:16px;font-size:9px;margin-right:6px">○</span>Observations</span><span class="cv">3 record warnings · lead queue, runs and hosts not connected ›</span></div></div>
+   </div>
+   <div class="panel"><div class="ph"><span>Personal · today</span><span>existing, unchanged</span></div>
+    <div class="grp">Schedule</div><div class="row"><div class="main"><div class="rt" style="font-weight:450">Existing TodaySchedule events</div></div></div>
+    <div class="grp">Due</div><div class="row"><div class="main"><div class="rt" style="font-weight:450">Existing due tasks, capture and complete</div></div></div>
+   </div>
+  </div>
+ </div>
+</div></div>
+
+<h3>Desktop C: a question inside its conversation</h3>
+<div class="scroll"><div class="dk">
+ <nav class="rail">
+  <div class="brand">vault</div>
+  <div class="rg">Development</div><div class="ri on">Today</div><div class="ri">Workstreams</div><div class="ws-sub"><span>kodeverket</span><span class="qb">?2</span></div><div class="ri">Projects</div>
+  <div class="rg">Personal</div><div class="ri">Tasks</div><div class="ri">Calendar</div>
+  <div class="rf">● Machines</div>
+ </nav>
+ <div class="mainc">
+  <div class="demo">DEMONSTRATION DATA · <span>fictional fixture</span></div>
+  <div class="hd"><div class="crumb">Today › Question</div><span class="crumb">link: /today/ask/1011 (IDs only)</span></div>
+  <div class="cols" style="grid-template-columns:330px 1fr">
+   <div class="panel"><div class="ph"><span>Needs you</span><span>↻ 10:42</span></div>
+    <div class="row sel"><span class="k q">?</span><div class="main"><div class="rt">Choose the review scope for the pricing migration…</div><div class="rm">kodeverket · 43 days</div></div></div>
+    <div class="row"><span class="k q">?</span><div class="main"><div class="rt">Confirm the pricing model before launch…</div><div class="rm">kodeverket · 42 days</div></div></div>
+    <div class="row"><span class="k dec">◆</span><div class="main"><div class="rm" style="margin:0">Decisions unknown · <a class="l">checkpoint ↗</a></div></div></div>
    </div>
    <div class="panel pp">
-    <span class="type"><span class="k q">?</span>Independent question · workstream ask</span>
-    <div class="big">Choose the review scope for the pricing migration: staging-only, or include production reads?</div>
-    <div style="font-size:13px;font-weight:600"><span style="color:var(--dec)">Open</span> · no answer recorded · checked 10:42 CET</div>
-    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px">
+    <div style="display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px">
      <div>
-      <dl>
-       <dt>Asked by</dt><dd>kodeverket-lead</dd>
-       <dt>When</dt><dd>11 Nov 2026, 10:00 CET · 43 days ago</dd>
-       <dt>Workstream</dt><dd><a class="l">kodeverket #12 ›</a></dd>
-       <dt>Project</dt><dd><a class="l">Kodeverket ›</a> (Projects)</dd>
-       <dt>Asked in</dt><dd>Claude Web · kodeverket-review (attached)</dd>
-       <dt>Record</dt><dd><a class="l">#12 comment 1011 ↗</a></dd>
-      </dl>
-      <div style="display:flex;gap:8px;margin-top:4px;flex-wrap:wrap"><span class="act">Answer on GitHub ↗</span><span class="act sec">Discuss in chat ↗</span><span class="act sec">Open workstream</span></div>
-      <div class="off">Options and a recommendation appear only when the source supplies them; none here. Answering inside this app needs a separate authorization (see the delivery boundary).</div>
+      <div class="from"><div class="av">KV</div><div class="main"><div class="lbl">From your collaboration</div><div style="font-weight:650">kodeverket</div><div class="rm" style="margin:0">in conversation <b style="color:var(--tx)">kodeverket-review</b> · Claude Web · <a class="l">open workspace ›</a></div></div></div>
+      <div style="margin:14px 0 6px;font-size:13px;color:var(--dm)"><b style="color:var(--tx)">kodeverket-lead</b> asked · 11 Nov 2026, 10:00 CET · 43 days ago</div>
+      <div class="msg"><div style="font-size:19px;font-weight:600;line-height:1.35">Choose the review scope for the pricing migration: staging-only, or include production reads?</div></div>
+      <div style="font-size:13px;font-weight:600;margin-top:10px"><span style="color:var(--dec)">Open</span> · no answer recorded · checked 10:42 CET</div>
+      <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><span class="bigbtn" style="background:none;color:var(--ac);border:1px solid var(--ln)">Open conversation ↗</span><span class="bigbtn">Answer on GitHub ↗</span></div>
+      <p class="muted" style="margin:12px 0 0">Viewing never dismisses this. On return the source is re-read; it clears when an answer is recorded in #12.</p>
      </div>
      <div>
-      <div class="sh" style="margin-top:12px">Why it is open</div>
-      <div class="blk">Awaiting the review-scope decision; staging prep paused.<div class="rm" style="margin-top:6px"><b style="color:var(--tx)">Decision recorded:</b> Scope decision needed from the owner before staging work resumes.</div><div class="rm">Checkpoint 11 Nov · kodeverket-lead · <a class="l">source ↗</a></div></div>
-      <div class="sh">Intention</div>
-      <div class="blk">Teach Kompakt to deliver one lesson end to end; the owner stays the decision maker.</div>
-      <div class="sh">Earlier answer in this conversation</div>
-      <div class="blk">Pricing stays manual until volume justifies automation; launch without the pricing page.<div class="rm">Answered 10 Nov · magtheo · <a class="l">↗</a></div></div>
-     </div>
-    </div>
-    <p class="muted" style="margin:14px 0 0">Viewing, copying or leaving never dismisses this. On return the source is re-read; the row goes only when an answer is recorded in #12.</p>
-   </div>
-  </div>
- </div>
-</div></div>
-
-<h3>Desktop C: workstream workspace</h3>
-<div class="scroll"><div class="dk">
- <nav class="rail">
-  <div class="brand">vault</div>
-  <div class="rg">Development</div><div class="ri">Today</div><div class="ri on">Workstreams</div><div class="ri">Projects</div>
-  <div class="rg">Personal</div><div class="ri">Tasks</div><div class="ri">Calendar</div>
-  <div class="rf">● Machines</div>
- </nav>
- <div class="mainc">
-  <div class="demo">DEMONSTRATION DATA · <span>fictional fixture</span></div>
-  <div class="cols" style="grid-template-columns:270px 1fr;padding-top:16px">
-   <div class="panel">
-    <div class="srch">⌕ Search name, code, intention</div>
-    <div class="fil"><span>Waiting for you</span><span>Has resume link</span><span>Status ▾</span><span>Project ▾</span></div>
-    <div class="row sel" style="align-items:flex-start"><div class="main"><div class="code">KODEVERKET · #12</div><div class="rt">kodeverket — the teaching platform workstream</div><div class="rm">Paused · ? 2 · 1 attached</div></div></div>
-    <div class="pp muted">1 registered workstream (v0 scope)</div>
-   </div>
-   <div>
-    <div class="panel pp" style="margin-bottom:14px">
-     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px">
-      <div><div class="code">KODEVERKET · #12 <span class="pill" style="margin-left:6px;color:var(--tx)">Paused</span></div>
-      <div style="font-size:21px;font-weight:650;margin-top:4px">kodeverket — the teaching platform workstream</div>
-      <div style="margin-top:6px;font-size:14.5px">Teach Kompakt to deliver one lesson end to end; the owner stays the decision maker.</div>
-      <div class="rm" style="margin-top:8px"><b style="color:var(--tx)">Latest resume:</b> Pricing-model confirmation still open; draft v3 updated with the new tiers. · 12 Nov</div></div>
-      <div style="display:flex;gap:8px;flex:0 0 auto"><span class="btn-s">↻ 10:42</span><span class="act sec">Canonical issue ↗</span></div>
-     </div>
-    </div>
-    <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:14px">
-     <div style="display:flex;flex-direction:column;gap:14px">
-      <div class="panel"><div class="ph"><span>Needs you · 2</span><span>open in this view, answered in #12</span></div>
-       <div class="row"><span class="k q">?</span><div class="main"><div class="rt">Choose the review scope for the pricing migration: staging-only, or include production reads?</div><div class="rm">kodeverket-lead · 43 days</div></div><span class="chev">›</span></div>
-       <div class="row"><span class="k q">?</span><div class="main"><div class="rt">Confirm the pricing model before launch, or say what the draft should change.</div><div class="rm">plan-runner · 42 days</div></div><span class="chev">›</span></div>
-      </div>
-      <div class="panel"><div class="ph"><span>Continue</span><span>one resume point per attached conversation</span></div>
-       <div class="row" style="align-items:flex-start;padding:14px"><div class="main"><div class="tag">Claude Web · kodeverket-review</div><div class="rt" style="margin-top:4px">Pricing-model confirmation still open; draft v3 updated with the new tiers.</div><div class="rm">12 Nov 2026, 11:00 CET · 42 days · plan-runner · <a class="l">checkpoint ↗</a></div></div><span class="act">Open chat ↗</span></div>
-      </div>
-      <div class="panel"><div class="ph"><span>Linked work and outcomes</span><span>dated records, not live status</span></div>
-       <div class="ev"><span class="d">10 Nov</span><div><span class="tag">Decision</span> · Pricing stays manual until volume justifies automation; launch without the pricing page. <a class="l">↗</a></div></div>
-       <div class="ev"><span class="d">2 Nov</span><div><span class="tag">Decision</span> · The teacher stays in the loop for every lesson. <a class="l">↗</a></div></div>
-       <div class="ev"><span class="d">2 Nov</span><div><span class="tag">Finding</span> · Curriculum draft reviewed; two lessons ready. <a class="l">↗</a></div></div>
-       <div class="row"><div class="main"><div class="rt" style="font-weight:450">Engineering: Kodeverket in Projects ›  ·  Lead checkpoint ↗</div><div class="rm">No issue or PR links recorded in checkpoints</div></div></div>
-      </div>
-     </div>
-     <div style="display:flex;flex-direction:column;gap:14px">
-      <div class="panel"><div class="ph"><span>People and agents</span></div>
-       <div class="row"><div class="main"><div class="tag">Attached</div><div class="rt" style="font-weight:450">Claude Web · kodeverket-review</div><div class="rm">recorded conversation · <a class="l">open ↗</a></div></div></div>
-       <div class="row"><div class="main"><div class="tag">Detached history</div><div class="rt" style="font-weight:450;color:var(--dm)">Orca · dev-server · kodeverket-planning</div><div class="rm">paste into Orca to resume · <a class="l">copy</a></div></div></div>
-       <div class="row"><div class="main"><div class="tag">Referenced collaborators</div><div class="rm">None recorded</div></div></div>
-      </div>
-      <div class="panel"><div class="ph"><span>Source health</span></div>
-       <div class="row"><span class="k obs">○</span><div class="main"><div class="rt" style="font-weight:450">#12 read in full</div><div class="rm">10:42 CET · demonstration fixture</div></div></div>
-       <div class="row"><span class="k obs">○</span><div class="main"><div class="rt" style="font-weight:450">Lead queue · runs · hosts</div><div class="rm">not connected in v0</div></div></div>
-       <div class="row"><span class="k obs">○</span><div class="main"><div class="rt" style="font-weight:450">3 record warnings</div><div class="rm">expand to read, each links its comment</div></div><span class="chev">›</span></div>
-      </div>
+      <div class="sh" style="margin-top:0">Where the conversation stands</div>
+      <div class="blk">Awaiting the review-scope decision; staging prep paused.<div class="rm" style="margin-top:6px"><b style="color:var(--tx)">Recorded:</b> Scope decision needed from the owner before staging work resumes.</div><div class="rm">checkpoint 11 Nov · <a class="l">source ↗</a></div></div>
+      <div class="sh">Also waiting in this conversation</div>
+      <div class="blk">Confirm the pricing model before launch… <a class="l">›</a></div>
+      <div class="sh">Earlier answer here</div>
+      <div class="blk">Pricing stays manual until volume justifies automation; launch without the pricing page.<div class="rm">10 Nov · magtheo · <a class="l">↗</a></div></div>
+      <div class="sh">Record details</div>
+      <div class="muted">#12 comment 1011 ↗ · project Kodeverket › · options and recommendation: not supplied</div>
      </div>
     </div>
    </div>
   </div>
  </div>
 </div></div>
-<p class="note">Same identifiers and section order as on phone. Opening a question from the workspace shows Desktop B's detail with “‹ kodeverket #12” as the way back. Back restores the list's search, filters and selection.</p>
+<p class="note">The question sits inside its collaboration and conversation. The two routes, back to the conversation or to the authoritative record, are side by side. Issue metadata is the last, smallest block.</p>
 
 <h3>Proposed visual system (applies to the whole app, personal views included)</h3>
 <div class="sys">
