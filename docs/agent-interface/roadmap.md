@@ -76,7 +76,7 @@ Use walkthroughs to settle information needs, explicit owner decisions to settle
 
 ### First routing setup
 
-Start with existing Orca capabilities and the [Orca-first qualification proposal](https://github.com/magtheo/dev-blueprint/pull/314). The first supervised D1 fixed-plan trial does not depend on Vault Coordinator or Archon execution. D2 objective autonomy follows separately. Trace one same-project request from its workstream to the responsible participant and back. Check a stopped worker, an old revision and a duplicate before enabling an unattended route. Verify [operator visibility](routing-operations.md) independently of the ability to send.
+Start with existing Orca capabilities and the [Orca-first qualification proposal](https://github.com/magtheo/dev-blueprint/pull/314). The first supervised D1 fixed-plan trial does not depend on Vault Coordinator or Archon execution. D2 objective autonomy follows separately. Trace one same-project request from its workstream to the responsible participant and back. Check a stopped worker, an old revision and a duplicate before enabling an unattended route. Verify [operator visibility](agent-operations.md) independently of the ability to send.
 
 The eventual target is bounded continuation of one approved workstream. Before considering automatic initiation of additional streams, require evidence from D2 objective autonomy and a separate decision on delegation. A successful messaging test cannot establish that outcome.
 
