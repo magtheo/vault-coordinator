@@ -8,6 +8,10 @@ Use the existing FastAPI service, SQLite cache and React PWA if selected. Extend
 
 The data path is source reader → validated snapshot → permission-filtered projection → list or detail. Store reconstructible observations and existing permitted relationships only. Deleting the cache must leave every decision, checkpoint and session association recoverable from its source.
 
+## Product and workstream relationships
+
+For the [operator dashboard](operator-dashboard.md), distinguish the product project from a checkout or workstream registry entry. A capability can draw evidence from multiple changes. A workstream can span areas. Join only explicit source references and check access before exposing names, counts or links. Preserve source revision, observation time and environment separately. Never present the latest candidate as the accepted or deployed version solely because it is newer.
+
 ## Source map
 
 | Source | Identity and observation | Limits |

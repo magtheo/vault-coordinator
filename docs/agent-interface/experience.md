@@ -2,6 +2,10 @@
 
 [Proposal](vision.md) · Illustrative screens with fictional values. No live status is implied.
 
+## Product direction
+
+The [operator dashboard](operator-dashboard.md) connects product capabilities, workstreams, conversations, evaluation and operations. Projects should eventually explain what has been built and let the owner try it. Workstreams explain what is changing and who is responsible. The initial navigation below remains scoped to the pilot.
+
 ## Primary views
 
 Start with the existing navigation: Today and Projects, plus Workstreams. Keep each useful on its own. Add Messages and Infrastructure only when the corresponding reads are qualified. Use the same destinations on phone and desktop. Keep agent details, evidence and source health one level down. Preserve the user's filters on return.
