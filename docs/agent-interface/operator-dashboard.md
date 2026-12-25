@@ -21,7 +21,7 @@ Use the [development method proposal](https://github.com/magtheo/dev-blueprint/p
 
 ### Agent coordination
 
-Use [conversation experience](conversation-experience.md) for contextual chat, [routing operations](routing-operations.md) for outstanding responsibilities, and the [runtime investigation](runtime-investigation.md) to check the installed Orca setup before proposing new infrastructure.
+Start with native Orca links and qualified non-consuming observations. [Agent operations](agent-operations.md) owns routing visibility; [roadmap](roadmap.md) owns qualification. No new agent runtime or messaging service is required for the first workstream.
 
 ## Enter through the product or the work
 
@@ -38,44 +38,55 @@ These are destinations, not six mandatory navigation buttons. Review can open as
 
 Show one request once, keyed by its originating record. Routine checkpoints, retries and successful tests stay in context. Distinguish an empty queue from incomplete coverage, including when a source is unavailable. Never infer that an old ask was resolved because a newer checkpoint arrived.
 
-## Explore the product after the workstream ends
+## Product understanding and evaluation
 
-A project keeps its vision, areas, user journeys and capabilities. A capability describes something the product does for a user or another system. One capability can involve several areas and evolve through multiple workstreams. Keep it discoverable after those streams close.
+See [product understanding and evaluation](product-understanding.md) for capability history, requirements, KPI evidence, prepared scenarios and extensible viewers.
 
-Show the last accepted behaviour alongside changes under evaluation. Label what is actually available in each environment. A merged change may still await deployment or human evaluation. The project page should explain changes in product language and link each claim to a source and revision.
+## Development and conversation
 
-| Capability section | Useful content when applicable |
+### A feature starts with a conversation
+
+From a project, capability or existing workstream, describe the problem. Offer matching efforts before proposing a new owner-initiated stream. Open the responsible advisor beside the current definition. On a phone switch between the two without losing the draft or selection.
+
+For “I cannot tell which enemy acts next”, show the current encounter and known constraints. The advisor first checks whether the queue is hidden, misunderstood or absent. Offer alternatives such as turn markers or a timeline, with a sketch, trade-offs and an example of how each could fail. The owner may ask for a small comparison immediately.
+
+### Make the discussion editable
+
+| View | What the owner can inspect and change |
 | --- | --- |
-| Purpose and context | User outcome, relevant vision, dependencies, constraints and why this design was chosen |
-| What changed | Before and after, limitations, affected workflows, known regressions and remaining gaps |
-| UI and behaviour | Screens, playable builds, recordings or an interactive scenario with a reset action |
-| KPIs and performance | Metric definition, unit, baseline, target, measured value, environment, sample and date. Flag incomparable measurements. |
-| Verification | Requirements, acceptance criteria, catalog methods, exact results, missing proof and human judgments |
-| Continue development | Related decisions, workstreams and issues, discuss with advisor, propose a change or revisit a trade-off |
+| Definition | Original words, proposed outcome, exclusions, assumptions and unanswered questions. Edit or discuss an individual requirement and inspect the difference from the last agreement. |
+| Design | Compare alternatives against the same constraints. Preserve the chosen approach, rejected alternatives and rationale. |
+| Plan | See the lead's proposed sequence, dependencies, estimated effort and uncertainty, team, limits, stoppage conditions, criteria and owner evaluations. Select investigation, bounded prototype or delivery. |
+| Start | Preview exact work, revision, recipient, authority and effects. Show independent decisions separately. If permission or integration is missing, explain what is missing and link the authorized process. |
+| Follow | See actual work, remaining obligations, agents, waiting reasons, scope changes and the next automatic action. Open the related decision or execution in place. |
+| Evaluate | Open the [prepared scenario](evaluation-experience.md), judge the result and see where feedback went. Return to the capability with accepted changes and residual gaps. |
 
-Omit irrelevant sections. Show missing required evidence explicitly. A project with no UI can offer a reproducible benchmark or input/output example. Start with ordinary text, media, tables and links. A specialized viewer might later be a separately launched app or an isolated microfrontend. Require version matching, an accessible fallback and explicit permissions before embedding. A viewer receives no ambient authority to dispatch work or accept results.
+Conversation creates a proposal until the owning system records a confirmed change. Preserve abandoned drafts separately. A conflicting source edit must prompt a fresh comparison before applying anything. Keep the original intent and revision visible if a participant changes.
 
-## From conversation to a build
+### Steering midway
 
-Consider an illustrative Evershift request to reduce visible terrain transitions during fast travel without increasing memory use.
+Suppose the owner now asks for an enemy intent forecast too. Show the difference between revealing turn order and predicting actions. Identify affected design choices, delivery issues, builds, costs and proofs. Offer a separate proposal, a revision for approval or keeping the original scope. The lead identifies what can safely continue. Explain whether existing work is running, held or stopped using actual observations.
 
-1. Open Terrain streaming and discuss the problem with the advisor. Keep the affected terrain and rendering areas linked to one workstream. Surface existing efforts before offering owner-initiated registration.
-2. Put the proposed objective, scope, alternatives, unresolved questions and evaluation plan beside the conversation. Show edits as a difference from the last agreed definition. Let the owner resolve questions, request investigation or choose a bounded prototype now.
-3. Show what the lead proposes to build, dependencies, issues, acceptance criteria, intended agents, resource limits and where work must stop. Distinguish agreement on the design from authorization to start specific work. If the start route is unavailable, explain the required handoff.
-4. Keep decisions, linked chats, assigned agents, actual executions and verification reachable from that workstream. Show which activities can continue while one question waits. A changed requirement should reveal affected work and proof before anyone relies on the old plan.
-5. Return with comparable traversal recordings, a runnable scenario and memory measurements. Ask whether the transition still distracts the player. Keep that judgment separate from the memory result. Carry the accepted behaviour and remaining limitations back to the product view.
+For successful delivery, return an outcome summary, changes to the user journey, proof, unknowns, evaluation link and any separate merge or release decision. Measure how often the owner must open an engineering record or relay a message. Never require a new formal planning cycle for a wording fix.
 
-## Make evaluation ready before asking
 
-The catalog describes available methods and their limits. The approved change specifies the required proof. A result records what happened on a particular revision. Let the owner browse methods by capability, see uncovered requirements, propose a missing scenario and request an authorized rerun. Changes to methods go through their owning project.
+### Start from a decision
 
-A review opens with a short explanation of the change, its purpose, what passed, remaining uncertainty, estimated effort and one primary action. Prepare the correct build, fixture or save, instructions, expected behaviour, reset and comparison before surfacing it. Verify access from the intended device. If the build expires, label the evaluation unavailable and return preparation to the lead. Preserve earlier feedback against the revision seen.
+Open the originating conversation from a question, capability, requirement or evaluation. Keep the referenced revision visible. For a new discussion, offer the responsible advisor for direction and the delivery lead for implementation. Explain why each is relevant, show the actual participant and let the owner choose. If a role is vacant, show the gap. Never substitute a similarly named chat.
 
-- For [Kodeverket lesson notes](https://github.com/magtheo/platform-core/issues/323), open the prepared teacher view in the relevant states. Separate a visual judgment from checks that require staging.
-- For [Waydown combat](https://github.com/magtheo/waydown/pull/11), replay the same encounter. Ask about readability and enjoyment even when deterministic checks pass.
-- For terrain, identify the camera path, world seed, build, hardware and settings. Explain any difference that prevents a fair comparison.
+On a phone, switch between the thread and the selected object without losing the draft or scroll position. On desktop, compare them side by side. Show only permitted history, mark gaps and distinguish the last observed message from a live connection. A link-only thread should offer **Open in Orca**. Viewing a thread must not acknowledge an obligation, wake a worker or start a run.
 
-Let the owner accept a specific criterion, request revision, defer or describe a new idea in plain language. Show the interpretation and destination of feedback. A new preference should not silently rewrite the original contract. Human evaluation, merge and release remain separate actions.
+### Example — a terrain transition
+
+1. From a traversal comparison the owner asks why terrain still pops into view. Pin the candidate, camera path and agreed memory limit. Show which references will travel. Keep other drafts and private discussion local to the conversation.
+2. The advisor checks the intended experience, whether the delivery contract covers transitions and whether the combined terrain and rendering result was tested. The lead coordinates the builders. A permitted direct question about an existing interface can go between areas. Changing that interface goes to the accountable leads.
+3. The owner sees one answer with the demonstrated cause or remaining uncertainty, the proposed correction and the next evaluation. Open supporting exchanges on demand. A new preference becomes a proposed difference from the agreed definition.
+4. If a participant changes while a reply is being drafted, keep the original draft private and show the new recipient for confirmation. A late reply remains associated with its original request and revision.
+
+### Make effects visible
+
+Distinguish drafting, sending, requesting a change and authorizing an effect. Indicate whether a destination can activate an agent. If that effect is unknown or unauthorized, leave the draft unsent. A quoted approval, an attached link and a message receipt cannot confer authority. For a lost response, open [routing operations](routing-operations.md) to inspect the existing request before retrying. Return to the same selection after viewing the evidence.
+
 
 ## Trust the connections
 
