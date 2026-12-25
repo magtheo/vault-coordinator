@@ -8,6 +8,10 @@ Use the existing FastAPI service, SQLite cache and React PWA if selected. Extend
 
 The data path is source reader → validated snapshot → permission-filtered projection → list or detail. Store reconstructible observations and existing permitted relationships only. Deleting the cache must leave every decision, checkpoint and session association recoverable from its source.
 
+## Product and workstream relationships
+
+For the [operator dashboard](operator-dashboard.md), distinguish the product project from a checkout or workstream registry entry. A capability can draw evidence from multiple changes. A workstream can span areas. Join only explicit source references and check access before exposing names, counts or links. Preserve source revision, observation time and environment separately. Never present the latest candidate as the accepted or deployed version solely because it is newer.
+
 ## Source map
 
 | Source | Identity and observation | Limits |
@@ -18,6 +22,14 @@ The data path is source reader → validated snapshot → permission-filtered pr
 | Workstreams | Repository + issue number, comment permalink, canonical session and question references | Use the [canonical projection](../workstreams/design.md). Keep unresolved records visible. |
 | Archon attention, holds and runs | Qualified instance + run or hold ID, observation time | Read existing watch sources where permitted. An unreachable instance yields unknown. |
 | Orca and web chats | Verified host + environment + session ID, or user-supplied conversation URL | Navigation only. No title matching, transcript collection or implied reachability. |
+
+## Adding a project
+
+Resolve explicit references from authorized sources. Project records own vision, capability descriptions, definitions and evidence. Workstreams owns continuity, the project registry supplies host and role references, conversation providers own thread identity and executors own run receipts. The coordinator owns permitted relationships and rebuildable observations. Keep configuration keys, project identity and workstream issue identity distinct.
+
+Discover available areas, methods, conversations, workflows, viewers and authority independently. Missing optional integrations should degrade only their own sections. Check permissions before traversal, counts, previews and caching. A deep link cannot grant access. Revalidate on action and reconcile the source receipt before changing the displayed outcome.
+
+Test by adding an unfamiliar project through configuration, including one shared issue, a renamed area, a restricted conversation and a missing evaluator. Expect no hard-coded names, hidden counts, guessed joins or fabricated success. Decide storage and adapter schemas after this read-only exercise.
 
 ## Consistency rules
 

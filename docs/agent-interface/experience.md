@@ -2,6 +2,10 @@
 
 [Proposal](vision.md) · Illustrative screens with fictional values. No live status is implied.
 
+## Product direction
+
+The [operator dashboard](operator-dashboard.md) connects product capabilities, workstreams, conversations, evaluation and operations. Projects should eventually explain what has been built and let the owner try it. Workstreams explain what is changing and who is responsible. The initial navigation below remains scoped to the pilot.
+
 ## Primary views
 
 Start with the existing navigation: Today and Projects, plus Workstreams. Keep each useful on its own. Add Messages and Infrastructure only when the corresponding reads are qualified. Use the same destinations on phone and desktop. Keep agent details, evidence and source health one level down. Preserve the user's filters on return.
@@ -39,6 +43,20 @@ Primary navigation uses **Today · Workstreams · Projects** alongside the exist
 | Source health | What was read, latest attempt, last success if known, and unavailable runtime or queue coverage. A running health endpoint does not establish launcher integrity. Do not infer that work is safe to continue. |
 
 For the coordinated-team pattern, the owner contacts the existing lead for contracts, allocation, reviews and integration; named builders remain responsible for their distinct scopes. The detail uses links to the relevant authority records rather than inventing a workstream-level chain of command. For a solo advisor investigation, the same surface can be just one conversation and a resume point.
+
+## Project and workstream workspaces
+
+Beyond the pilot, Projects opens a portfolio with active objectives, meaningful changes and owner requests per accessible project. Selecting a project shows vision, priorities, areas, capabilities, current streams, product health, leadership and proposed next steps. Distinguish missing coverage from no work. Open a [capability](product-understanding.md) or filter the shared workstream list by project, area, objective, advisor, state or needs me. Preserve pinned streams and the device's chosen home.
+
+Inside one stream group the following by the task at hand, with stable links to the underlying selection.
+
+- **Overview and conversation** show the core objective, progress, next step, blocking decision and chosen [agent thread](messaging.md#conversations-inside-the-dashboard).
+- **Definition, design and plan** expose requirements, assumptions, acceptance criteria, alternatives, dependencies, sequence and [revision differences](operator-dashboard.md).
+- **Work and decisions** connect issues, changes, unanswered choices and original answers. History retains handoffs, significant changes and superseded decisions.
+- **Verification** opens [prepared evaluation](product-understanding.md) and prior evidence.
+- **Agents and operations** distinguish responsibility, contactability and [executions](agent-operations.md).
+
+Keep conversations and operations scoped when switching views. The pilot's Messages and Infrastructure reads can supply parts of these destinations. On a phone return to the originating question without losing selection. On desktop compare the selected record and chat side by side. Hide routine events from Today and keep them discoverable in history.
 
 ## Phone first
 
