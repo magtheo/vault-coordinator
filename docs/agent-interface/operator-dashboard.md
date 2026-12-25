@@ -6,6 +6,19 @@ After a week away, the owner should be able to see what changed in a product, tr
 
 This is a target experience. [Cockpit v0](https://github.com/magtheo/vault-coordinator/pull/6) and the [workstream preview](https://github.com/magtheo/vault-coordinator/pull/7) have narrower scopes. This proposal enables no reads, writes, agent starts, routing, trials or changes to merge rules.
 
+## Design guide
+
+| Owner task | Design |
+| --- | --- |
+| Return to a product and understand changes | [Product understanding](product-understanding.md) |
+| Find the work and talk to the right person | [Workspaces](experience.md#project-and-workstream-workspaces) and [conversation experience](messaging.md#conversations-inside-the-dashboard) |
+| Explore, define, prototype and steer a feature | [Development experience](development-experience.md) |
+| Judge a result against the original intent | [Evaluation and catalog](evaluation-experience.md) |
+| Inspect or intervene in running work | [Agent operations](agent-operations.md) |
+| Check sources, sequencing and acceptance | [Architecture](architecture.md), [delivery sequence](roadmap.md#operator-dashboard-delivery-sequence) and [scenario checks](operator-scenarios.md) |
+
+Use the [development method proposal](https://github.com/magtheo/dev-blueprint/pull/309) for responsibilities and the [workstream model proposal](https://github.com/magtheo/workstreams/pull/27) for continuity. These designs describe the goal. The existing pilot remains narrower.
+
 ## Enter through the product or the work
 
 | Destination | First question | What the owner can do in the target experience |

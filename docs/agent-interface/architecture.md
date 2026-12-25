@@ -23,6 +23,14 @@ For the [operator dashboard](operator-dashboard.md), distinguish the product pro
 | Archon attention, holds and runs | Qualified instance + run or hold ID, observation time | Read existing watch sources where permitted. An unreachable instance yields unknown. |
 | Orca and web chats | Verified host + environment + session ID, or user-supplied conversation URL | Navigation only. No title matching, transcript collection or implied reachability. |
 
+## Adding a project
+
+Resolve explicit references from authorized sources. Project records own vision, capability descriptions, definitions and evidence. Workstreams owns continuity, the project registry supplies host and role references, conversation providers own thread identity and executors own run receipts. The coordinator owns permitted relationships and rebuildable observations. Keep configuration keys, project identity and workstream issue identity distinct.
+
+Discover available areas, methods, conversations, workflows, viewers and authority independently. Missing optional integrations should degrade only their own sections. Check permissions before traversal, counts, previews and caching. A deep link cannot grant access. Revalidate on action and reconcile the source receipt before changing the displayed outcome.
+
+Test by adding an unfamiliar project through configuration, including one shared issue, a renamed area, a restricted conversation and a missing evaluator. Expect no hard-coded names, hidden counts, guessed joins or fabricated success. Decide storage and adapter schemas after this read-only exercise.
+
 ## Consistency rules
 
 1. Enumerate required sources for the selected scope before reading. Distinguish unsupported, denied, failed, incomplete and stale observations from fresh ones. Include the last successful check, latest attempt and source modification time separately. Age is measured from observation, never from the age of the underlying decision. Define freshness budgets per reader before a trial.

@@ -59,6 +59,21 @@ The [Cockpit v0 contract](build.md#cockpit-v0--operational-visibility) is the pr
 3. Test on a phone against direct navigation and review time, correctness and maintenance cost with Theo. Require zero invented approvals, hidden source failures, misdirected links or duplicate representations of the same confirmed decision. Check the one-minute resume target on each case. Record failures even if the average improves.
 4. If the view proves useful, consider a second project to test portability. Qualify Orca identity persistence and cross-host discovery independently. A scoped agent read client can follow only if it reduces repeated lookups.
 
+## Operator dashboard delivery sequence
+
+Proposed extensions to the [operator experience](operator-dashboard.md). No scheduling or activation follows. Keep native routing qualification independent of web chat integration and the existing pilot.
+
+| Step | Smallest useful demonstration | Evidence before extending |
+| --- | --- | --- |
+| 1. Observe | Match a project, capability, workstream and decision to their sources. | Repeat on phone and desktop, then a second project through configuration. Check missed requests, noise, time and maintenance using [Idea 40](https://github.com/magtheo/dev-blueprint/pull/307). |
+| 2. Evaluate | Open one ready change and compare it with the prior build. | Correct revision, accessible scenario, honest unavailable state, no routine GitHub reading. Compare web and gameplay examples before choosing a viewer framework. |
+| 3. Define | Draft a requirement and plan alongside a selected conversation. | Owner can see what changed and which proof is affected. A draft causes no start or write. |
+| 4. Communicate and record | Qualify one recipient and one bounded effect at a time. | Demonstrate identity, revocation, duplicate handling, stale revision refusal and durable acknowledgment. Separately qualify each decision write. |
+| 5. Supervise | Observe a long-running objective across a restart before adding a scoped control. | Reconstruct effects, authority and waiting state. Verify partial failure and recovery before enabling intervention. |
+| 6. Delegate | Evaluate a narrowly granted workflow and an approved route independently before combining them. | Demonstrate limits, expiry, stop and escalation with [scenario checks](operator-scenarios.md). Measure net owner time saved. |
+
+Use walkthroughs to settle information needs, explicit owner decisions to settle delegation and separately authorized probes to settle runtime capability. Stop expanding any step that adds more upkeep than it saves.
+
 ## Regression examples
 
 These are historical observations for fixtures. Refresh the authoritative sources before any operational conclusion.

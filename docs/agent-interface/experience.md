@@ -44,6 +44,20 @@ Primary navigation uses **Today · Workstreams · Projects** alongside the exist
 
 For the coordinated-team pattern, the owner contacts the existing lead for contracts, allocation, reviews and integration; named builders remain responsible for their distinct scopes. The detail uses links to the relevant authority records rather than inventing a workstream-level chain of command. For a solo advisor investigation, the same surface can be just one conversation and a resume point.
 
+## Project and workstream workspaces
+
+Beyond the pilot, Projects opens a portfolio with active objectives, meaningful changes and owner requests per accessible project. Selecting a project shows vision, priorities, areas, capabilities, current streams, product health, leadership and proposed next steps. Distinguish missing coverage from no work. Open a [capability](product-understanding.md) or filter the shared workstream list by project, area, objective, advisor, state or needs me. Preserve pinned streams and the device's chosen home.
+
+Inside one stream group the following by the task at hand, with stable links to the underlying selection.
+
+- **Overview and conversation** show the core objective, progress, next step, blocking decision and chosen [agent thread](messaging.md#conversations-inside-the-dashboard).
+- **Definition, design and plan** expose requirements, assumptions, acceptance criteria, alternatives, dependencies, sequence and [revision differences](development-experience.md).
+- **Work and decisions** connect issues, changes, unanswered choices and original answers. History retains handoffs, significant changes and superseded decisions.
+- **Verification** opens [prepared evaluation](evaluation-experience.md) and prior evidence.
+- **Agents and operations** distinguish responsibility, contactability and [executions](agent-operations.md).
+
+Keep conversations and operations scoped when switching views. The pilot's Messages and Infrastructure reads can supply parts of these destinations. On a phone return to the originating question without losing selection. On desktop compare the selected record and chat side by side. Hide routine events from Today and keep them discoverable in history.
+
 ## Phone first
 
 Reuse Today as the interruption entry point; Workstreams is the usual entry point for continuing an intention. Keep calendar and personal tasks available. The engineering section starts with the decision and its coverage. No charts, agent roster or machine statistics above the first request.

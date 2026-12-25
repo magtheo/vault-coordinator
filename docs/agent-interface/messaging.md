@@ -4,6 +4,17 @@
 
 **Scope.** This is an optional extension for participants that cannot receive Orca messages, such as a ChatGPT or Claude web conversation. Automatic routing between Orca agents, such as a project lead and its Orca-native advisor on the same host, uses Orca messaging and is proposed in [Dev Blueprint #264](https://github.com/magtheo/dev-blueprint/issues/264). That routing needs no hub, gateway or web client and does not wait for the milestones below. A web conversation cannot be woken by a message, so this extension reduces copying while Theo is present. It does not make the system unattended.
 
+## Conversations inside the dashboard
+
+The target includes native Orca threads as well as optional external participants. A conversation row identifies the workstream, role, verified participant, host, thread key, freshness and available actions. Resolve questions to their exact origin. If several chats are present let the owner choose. Never redirect a reply to a replacement with the same display name.
+
+1. **Discover and view.** Offer a deep link when only navigation works. Show authorized history in place when supported, with gaps, attribution and timestamps. Preserve prior threads when branching or replacing an agent. Keep transcripts outside Workstreams.
+2. **Discuss a selected item.** Pin a requirement, decision, result or revision beside the conversation. Preview precisely which references or permitted attachments will travel. Keep unsent drafts scoped to the participant and thread. Recheck identity, revision and access after a switch or reconnect.
+3. **Participate.** Show whether sending may wake an agent or cause work. If effects cannot be bounded, do not offer ordinary send. Distinguish queued, delivered, answered, rejected, expired and unknown. Reconcile a lost response by request identity before retrying.
+4. **Steer or start.** Show a separate [operation](agent-operations.md) with scope, authority and acknowledgment. A fork or a new conversation cannot inherit a grant.
+
+Automatic agent routing is a target. Follow [communication](communication.md) for route qualification and the [proposed responsibility matrix](https://github.com/magtheo/dev-blueprint/pull/309) for destinations. Bind the originating question, permitted message class, verified endpoints, expiry, rate limit, stop condition and disable control. Stop on a loop, stale recipient or unsupported destination. Preserve one visible unresolved request. Do not imply unattended delivery to a passive web chat.
+
 ## The smallest useful exchange
 
 Theo discusses a stale revision privately with a ChatGPT advisor. The advisor prepares one question for a verified Orca participant. Current project leads run opencode with GLM models; a Claude Code participant is a future case, not an assumption. Theo reviews the exact text and destination. In a separately authorized trial, the participant returns a source link or declines. The original advisor retrieves the answer in the same thread. Count every prompt to check, every copied message and time spent recovering from errors. A prompted check can demonstrate transport but leaves automatic notification unproven.

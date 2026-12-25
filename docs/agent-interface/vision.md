@@ -38,6 +38,8 @@ Compare similar real interruptions with and without the proposed view. Record ti
 
 The one-minute target is a design test. Establish a baseline before setting a rollout threshold. Stop if the view conceals uncertainty, misdirects a decision or needs another recurring agent report. Keep direct links if they solve the problem.
 
+The [operator dashboard](operator-dashboard.md) extends this vision to defining software, understanding the product after delivery and evaluating it directly. GitHub retains the engineering record. The long-term goal is to handle routine judgment in the dashboard through qualified actions.
+
 ## Reading order and authority
 
 1. [Experience](experience.md) describes screens and recovery paths.
