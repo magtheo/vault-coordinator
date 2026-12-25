@@ -12,8 +12,8 @@ This is a target experience. [Cockpit v0](https://github.com/magtheo/vault-coord
 | --- | --- |
 | Return to a product and understand changes | [Product understanding](product-understanding.md) |
 | Find the work and talk to the right person | [Workspaces](experience.md#project-and-workstream-workspaces) and [conversation experience](messaging.md#conversations-inside-the-dashboard) |
-| Explore, define, prototype and steer a feature | [Development experience](development-experience.md) |
-| Judge a result against the original intent | [Evaluation and catalog](evaluation-experience.md) |
+| Explore, define, prototype and steer a feature | [Development experience](operator-dashboard.md) |
+| Judge a result against the original intent | [Evaluation and catalog](product-understanding.md) |
 | Inspect or intervene in running work | [Agent operations](agent-operations.md) |
 | Check sources, sequencing and acceptance | [Architecture](architecture.md), [delivery sequence](roadmap.md#operator-dashboard-delivery-sequence) and [scenario checks](operator-scenarios.md) |
 
@@ -59,7 +59,7 @@ For “I cannot tell which enemy acts next”, show the current encounter and kn
 | Plan | See the lead's proposed sequence, dependencies, estimated effort and uncertainty, team, limits, stoppage conditions, criteria and owner evaluations. Select investigation, bounded prototype or delivery. |
 | Start | Preview exact work, revision, recipient, authority and effects. Show independent decisions separately. If permission or integration is missing, explain what is missing and link the authorized process. |
 | Follow | See actual work, remaining obligations, agents, waiting reasons, scope changes and the next automatic action. Open the related decision or execution in place. |
-| Evaluate | Open the [prepared scenario](evaluation-experience.md), judge the result and see where feedback went. Return to the capability with accepted changes and residual gaps. |
+| Evaluate | Open the [prepared scenario](product-understanding.md), judge the result and see where feedback went. Return to the capability with accepted changes and residual gaps. |
 
 Conversation creates a proposal until the owning system records a confirmed change. Preserve abandoned drafts separately. A conflicting source edit must prompt a fresh comparison before applying anything. Keep the original intent and revision visible if a participant changes.
 
@@ -85,7 +85,7 @@ On a phone, switch between the thread and the selected object without losing the
 
 ### Make effects visible
 
-Distinguish drafting, sending, requesting a change and authorizing an effect. Indicate whether a destination can activate an agent. If that effect is unknown or unauthorized, leave the draft unsent. A quoted approval, an attached link and a message receipt cannot confer authority. For a lost response, open [routing operations](routing-operations.md) to inspect the existing request before retrying. Return to the same selection after viewing the evidence.
+Distinguish drafting, sending, requesting a change and authorizing an effect. Indicate whether a destination can activate an agent. If that effect is unknown or unauthorized, leave the draft unsent. A quoted approval, an attached link and a message receipt cannot confer authority. For a lost response, open [routing operations](agent-operations.md) to inspect the existing request before retrying. Return to the same selection after viewing the evidence.
 
 
 ## Trust the connections
