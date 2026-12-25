@@ -76,9 +76,9 @@ Use walkthroughs to settle information needs, explicit owner decisions to settle
 
 ### First routing setup
 
-Start with [existing Orca capabilities](runtime-investigation.md) and keep qualified Archon execution separate. Trace one same-project request from its workstream to the responsible participant and back. Check a stopped worker, an old revision and a duplicate before enabling an unattended route. Verify [operator visibility](routing-operations.md) independently of the ability to send.
+Start with existing Orca capabilities and the [Orca-first qualification proposal](https://github.com/magtheo/dev-blueprint/pull/314). The first supervised D1 fixed-plan trial does not depend on Vault Coordinator or Archon execution. D2 objective autonomy follows separately. Trace one same-project request from its workstream to the responsible participant and back. Check a stopped worker, an old revision and a duplicate before enabling an unattended route. Verify [operator visibility](routing-operations.md) independently of the ability to send.
 
-The eventual target is bounded continuation of one approved workstream. Before considering automatic initiation of additional streams, require evidence from one autonomous stream and a separate decision on delegation. A successful messaging test cannot establish that outcome.
+The eventual target is bounded continuation of one approved workstream. Before considering automatic initiation of additional streams, require evidence from D2 objective autonomy and a separate decision on delegation. A successful messaging test cannot establish that outcome.
 
 ## Regression examples
 
@@ -102,3 +102,9 @@ Automatic routing, browser capture, write actions and execution controls have no
 ## Conditional path for assisted work
 
 First compare direct links with scoped discussion and highlighting. If repeated manual transfer remains costly, evaluate editable drafts and handoff preparation. Consider one visual adapter only for a demonstrated gap. Keep confirmed actions, unattended work and any standing delegation as independent later decisions. Each step needs evidence of lower total owner effort and [boundary checks](qualification.md#assistant-and-computer-use). None is a dependency of the [Q-54 pilot](https://github.com/magtheo/vault-coordinator/pull/4).
+
+## Runtime assessment and integration priorities
+
+The local lead's reported assessment is the basis for the Orca-first direction in [#314](https://github.com/magtheo/dev-blueprint/pull/314); local observations are not independently verified here. Prefer verified navigation, then scoped non-consuming native reads of identity, pending requests, sessions and receipts. The lead owns native qualification, including duplicate handling, event waits, stopped workers and bot-process restart. Do not confuse a headless connection service with the bot process. Do not expose controls until identity, authority, effects and recovery are qualified. Keep external messaging M0–M4 independent. No new broker, scheduler or orchestration runtime for D1.
+
+For each adapter, record demonstrated/documented/limited/unknown support and source coverage. Compare owner minutes, manual relays, missed requests, duplicate effects and maintenance against direct Orca/GitHub use. Keep link-only fallback. Product evaluation can progress independently of agent control.
