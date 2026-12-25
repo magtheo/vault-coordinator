@@ -51,9 +51,9 @@ Beyond the pilot, Projects opens a portfolio with active objectives, meaningful 
 Inside one stream group the following by the task at hand, with stable links to the underlying selection.
 
 - **Overview and conversation** show the core objective, progress, next step, blocking decision and chosen [agent thread](messaging.md#conversations-inside-the-dashboard).
-- **Definition, design and plan** expose requirements, assumptions, acceptance criteria, alternatives, dependencies, sequence and [revision differences](development-experience.md).
+- **Definition, design and plan** expose requirements, assumptions, acceptance criteria, alternatives, dependencies, sequence and [revision differences](operator-dashboard.md).
 - **Work and decisions** connect issues, changes, unanswered choices and original answers. History retains handoffs, significant changes and superseded decisions.
-- **Verification** opens [prepared evaluation](evaluation-experience.md) and prior evidence.
+- **Verification** opens [prepared evaluation](product-understanding.md) and prior evidence.
 - **Agents and operations** distinguish responsibility, contactability and [executions](agent-operations.md).
 
 Keep conversations and operations scoped when switching views. The pilot's Messages and Infrastructure reads can supply parts of these destinations. On a phone return to the originating question without losing selection. On desktop compare the selected record and chat side by side. Hide routine events from Today and keep them discoverable in history.
