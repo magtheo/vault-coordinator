@@ -4,6 +4,8 @@
 
 **Scope.** This is an optional extension for participants that cannot receive Orca messages, such as a ChatGPT or Claude web conversation. Automatic routing between Orca agents, such as a project lead and its Orca-native advisor on the same host, uses Orca messaging and is proposed in [Dev Blueprint #264](https://github.com/magtheo/dev-blueprint/issues/264). That routing needs no hub, gateway or web client and does not wait for the milestones below. A web conversation cannot be woken by a message, so this extension reduces copying while Theo is present. It does not make the system unattended.
 
+See [conversation experience](conversation-experience.md) for the operator journey and [routing operations](routing-operations.md) for failures and pending work. The [communication proposal](https://github.com/magtheo/dev-blueprint/pull/309) defines what the participants exchange.
+
 ## Conversations inside the dashboard
 
 The target includes native Orca threads as well as optional external participants. A conversation row identifies the workstream, role, verified participant, host, thread key, freshness and available actions. Resolve questions to their exact origin. If several chats are present let the owner choose. Never redirect a reply to a replacement with the same display name.

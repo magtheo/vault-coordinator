@@ -74,6 +74,12 @@ Proposed extensions to the [operator experience](operator-dashboard.md). No sche
 
 Use walkthroughs to settle information needs, explicit owner decisions to settle delegation and separately authorized probes to settle runtime capability. Stop expanding any step that adds more upkeep than it saves.
 
+### First routing setup
+
+Start with [existing Orca capabilities](runtime-investigation.md) and keep qualified Archon execution separate. Trace one same-project request from its workstream to the responsible participant and back. Check a stopped worker, an old revision and a duplicate before enabling an unattended route. Verify [operator visibility](routing-operations.md) independently of the ability to send.
+
+The eventual target is bounded continuation of one approved workstream. Before considering automatic initiation of additional streams, require evidence from one autonomous stream and a separate decision on delegation. A successful messaging test cannot establish that outcome.
+
 ## Regression examples
 
 These are historical observations for fixtures. Refresh the authoritative sources before any operational conclusion.

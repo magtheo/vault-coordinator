@@ -19,6 +19,10 @@ This is a target experience. [Cockpit v0](https://github.com/magtheo/vault-coord
 
 Use the [development method proposal](https://github.com/magtheo/dev-blueprint/pull/309) for responsibilities and the [workstream model proposal](https://github.com/magtheo/workstreams/pull/27) for continuity. These designs describe the goal. The existing pilot remains narrower.
 
+### Agent coordination
+
+Use [conversation experience](conversation-experience.md) for contextual chat, [routing operations](routing-operations.md) for outstanding responsibilities, and the [runtime investigation](runtime-investigation.md) to check the installed Orca setup before proposing new infrastructure.
+
 ## Enter through the product or the work
 
 | Destination | First question | What the owner can do in the target experience |
