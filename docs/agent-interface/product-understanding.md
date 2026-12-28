@@ -8,6 +8,61 @@ Start with the project vision and active priorities. Show changes since the last
 
 For example, follow **Explore the world → Travel quickly → Terrain streaming**. See what happens at a boundary, which terrain and rendering systems collaborate, what changed in the candidate, why that trade-off was chosen and how to replay it. From the same place ask about a limitation or propose an improvement.
 
+## Enduring product understanding — owner-supported refinement, 28 December
+
+The owner supports extending the objective workspace into a product understanding environment. This is a design decision, not authorization to implement. The test is whether the owner can explain and steer the system as a whole while delegating more of its construction. A good delivery digest is necessary but insufficient.
+
+### Three connected perspectives
+
+| Perspective | First useful content | Source and fallback |
+| --- | --- | --- |
+| Product | Vision, intended user journeys, capabilities, demonstrated experience, limitations and gaps worth exploring | Project vision/design, ratified scope, existing capability or area documents, exact-build evaluation. Missing capability catalog is a coverage gap, not an empty product. |
+| System | Purpose of a subsystem, inputs/outputs, boundaries, dependencies, design rationale, trade-offs and limitations | Existing architecture, area and interface contracts, design decisions and selected implementation evidence. Distinguish proposed architecture from inspected implementation; missing dependency information means impact unknown, not no impact. |
+| Development | Related active/finished workstreams, delivery objectives, decisions, candidate changes and next evaluations | Explicit Workstreams references, project plans/issues/PRs, review and evaluation records. Completed work stays discoverable from the enduring product/system subject; it need not remain an active stream. |
+
+Use a project-level Overview, Capabilities, Systems and Development navigation (sections or anchors in the first prototype, not four new application modules). One canonical project identity, existing source identifiers and shared document surface. A capability describes what the user can accomplish; a subsystem explains how; a delivery changes some part of either. They are many-to-many relationships, not a forced hierarchy or additional task system. A simple tree or list is a navigation aid; use explicit cross-links for dependencies and overlapping capabilities. Do not infer relationships from file names or co-occurrence. No new registry, automated architecture discovery, dependency engine or required documentation family.
+
+The enduring project brief answers what the product is, who it serves, the current milestone and why it matters. Its vision-to-reality comparison groups intended outcomes, demonstrated behavior, known limitations and open questions. Distinguish intended direction, agreed scope, implemented candidate, verified behavior, human acceptance and release. Show exact revision, environment and observation date; unverified does not mean absent, and a candidate is not the shipped product. Do not treat a future design pillar as a committed requirement. A meaningful gap may become an investigation or proposed delivery only through the existing owner process.
+
+Selecting a subsystem opens a readable document, not a roster or issue board: purpose and user impact; simple architecture/flow; contracts and interfaces; important decisions and alternatives; current limitations and measurements; relevant requirements, development and evidence. Link source sections and revisions. For proposed changes show known affected interfaces/criteria and unknowns; the lead assesses actual impact rather than VC calculating it. On desktop keep the document central and a compact Discuss entry visible; on phone use a focused page with section navigation and return. Discuss a capability, architecture boundary, requirement, graph, screenshot, build or decision in the same persistent contextual conversation mechanism as a delivery. The selected subject and pinned discussion stay distinct; a role or scope change never silently retargets private context.
+
+### First populated project example — Waydown
+
+Captured at [candidate 52b1074](https://github.com/magtheo/waydown/pull/17), 28 December. [Phase 0 decisions](https://github.com/magtheo/waydown/blob/52b107428e727c39e61fda86cc084a37aba36f69/docs/decisions/phase-0.md) ratify the identity and bounded M0/M1 scope: a compact tactical party roguelike, combat primary moment-to-moment, builds primary progression, exploration in support. [Game design](https://github.com/magtheo/waydown/blob/52b107428e727c39e61fda86cc084a37aba36f69/docs/GAME_DESIGN.md) explains the fantasy and design pillars; its ideal game is direction, not a promise. [Roadmap](https://github.com/magtheo/waydown/blob/52b107428e727c39e61fda86cc084a37aba36f69/docs/ROADMAP.md) describes M1's combat-lab gate; #16 is an M1 experiment, not acceptance of M1.
+
+| Intended capability | Demonstrated or recorded behavior | Gap / question |
+| --- | --- | --- |
+| Make meaningful tactical choices | #17 implements pressure moves and crisis fixtures; see exact-candidate review evidence below | Human enjoyment and tactical legibility remain to be judged; no release established. |
+| Coordinate distinctive heroes | Bound M1 design has three heroes, two skills each, shared CP and setup interactions; #17 review reports crisis-box setup line | Depth across heroes and ordinary encounters not established by this experiment. |
+| Read enemy intent and act confidently | Committed-cell resolution and pressure move reviewed at #17 | Review A reports misleading “would fizzle” marker. |
+| Discover builds and explore expeditions | M2/M3+ direction in Phase 0 and roadmap | Outside the captured M1 experiment; no delivery claim. |
+
+Populate only the first capability and one related subsystem for the prototype; the other rows give context, not a complete capability catalog.
+
+**System document: combat simulation and presentation boundary.** [DEVELOPMENT §3](https://github.com/magtheo/waydown/blob/52b107428e727c39e61fda86cc084a37aba36f69/docs/DEVELOPMENT.md#3-system-boundary) specifies the designed boundary:
+
+```text
+Authored scenario / content → deterministic core → state + ordered events
+                                  ↑                       ↓
+                             player action ← web presentation
+                                  ↑
+                            replay / tests
+```
+
+The core owns legality, outcomes and ordering; presentation consumes state/events and must not independently decide outcomes. Preview uses the same transition path without committing. This supports reproducibility and legible feedback. The architecture is the documented design, not a complete implementation audit. The [#17 changed files](https://github.com/magtheo/waydown/pull/17/files) include core/combatEffects.ts, core/combatContent.ts, web/combat.ts, web/fast-combat.ts and corresponding tests. They corroborate the relevant change surfaces, not every dependency. [COMBAT_SPEC §6](https://github.com/magtheo/waydown/blob/52b107428e727c39e61fda86cc084a37aba36f69/docs/COMBAT_SPEC.md) and [approved #16](https://github.com/magtheo/waydown/issues/16) explain the pressure-move amendment: vacating a committed strike now costs ground; if another hero occupies the cell the strike still resolves against that hero. Other fizzle causes retain their contracted behavior. This is why preview wording matters.
+
+**Walkthrough:** Project → Capabilities → Meaningful tactical choices → Systems → Combat simulation and presentation → #16 → AC-4 evidence → exact fast-combat build → discuss the marker finding → inspect the illustrative follow-up proposal. From the system document ask “Why should the UI not calculate the outcome?” or “Would changing pressure movement affect previews, replay compatibility and balance?” Show the relevant source links and contract boundaries; the latter question is an impact investigation, not an approved change. Keep one pinned reference/draft and explicit recipient across navigation. On return to the project, retain the distinction between the intended combat experience, the reviewed candidate and the still-required human gate.
+
+**Portability:** Evershift's illustrative World → terrain generation (biomes, landforms, hydrology, caves), streaming, rendering, persistence; Characters → behavior/navigation/appearance; Gameplay → combat/exploration/progression is a possible browse structure, not a verified current architecture or hierarchy. Resolve actual area/interface documents before presenting as fact. Kodeverket's student arrival capability can similarly link session-state, access-boundary and presentation contracts (#541/#315) while showing candidate evidence missing. Neither needs a new tracker or another registered workstream.
+
+### Preserve learning after delivery
+
+At meaningful delivery/evaluation completion, link the updated existing project design, interface or capability record if knowledge changed; retain the previous rationale, accepted limitations, unresolved feedback and exact candidate evidence. The lead coordinates maintenance in the owning project under its existing authorization; the advisor checks whether the maintained explanation still matches the vision and observed product. If an update is missing, expose the knowledge gap and propose a correction, never silently rewrite a canonical record or add a universal documentation gate. VC presents source-bound knowledge and relationships; it does not own product truth or generate mandatory parallel reports. Closed workstreams and superseded proposals remain historical evidence, not active tasks.
+
+### Comprehension evaluation
+
+In addition to the retrieval/evaluation trial, give the owner 5–10 minutes to explore the Waydown project, then ask without chat reconstruction: (1) what is the product trying to achieve; (2) what can the captured candidate actually do; (3) how does the combat/presentation boundary work; (4) why is it designed that way; (5) what are the biggest known limitations and unknowns; (6) what changed recently; (7) what would a proposed pressure/preview change affect; (8) what should be improved next and why? Score against a short source-bound answer key agreed before the test: correct and justified / partial / incorrect or unsupported, with explicit unknowns counted as correct when warranted. Record misconceptions (especially direction vs implemented vs released, and green tests vs enjoyment), source opens, owner time and preparation/upkeep. Compare direct sources, a linked brief with identical facts and the workspace; vary task/order to reduce recall bias. No claim of general user comprehension from one owner trial. Proposed success: at least 7/8 correct and justified, no critical misconception about authority, release or human acceptance, and no greater effort than the linked brief for equivalent understanding; review qualitative value rather than optimize a score. If the brief works as well, simplify.
+
 ## Connect existing records
 
 | Question | Record to resolve | If unavailable |
@@ -27,7 +82,7 @@ Show KPI definitions and targets with units, dates, samples and environment. A p
 
 Reference capture, 28 December 2026. This is a real contract/plan case, **not a verified completed delivery**. The accessible [#541](https://github.com/magtheo/platform-core/issues/541) and [#315](https://github.com/magtheo/platform-core/issues/315) are open. Their [approval record](https://github.com/magtheo/platform-core/issues/315#issuecomment-8089419811) and [fixed sequence](https://github.com/magtheo/dev-blueprint/issues/252#issuecomment-8086939423) are available. The [Q1 report](https://github.com/magtheo/dev-blueprint/issues/252#issuecomment-8117479319) records seeded grant checks, not product delivery. The retrieved records do not establish a signed real grant, #541/#315 delivery PRs, final candidate, owner evaluation or release. The draft [Trial 13](https://github.com/magtheo/dev-blueprint/pull/314) is not proof of activation. Ask the responsible lead for the exact delivery/evaluation references; do not invent them or treat the old checkpoint as a current queue. The fixture can be enriched with those records once available.
 
-**Objective:** a child opening the course link understands whether class is happening, what comes next and what they can do meanwhile. The privacy prerequisite ensures the browser gets only permitted session fields. The objective is a product outcome, not “complete two issues”. The recorded plan is #541 first, owner merge gate, then #315 (also depends on #535 landed); #542 reissue and production timetable correction are outside the fixed grant/require separate decisions. Link to the existing Workstreams #12 Kodeverket collaboration for context; no independent stream registration or membership is inferred from this plan.
+**Objective:** a child opening the course link understands whether class is happening, what comes next and what they can do meanwhile. The privacy prerequisite ensures the browser gets only permitted session fields. The objective is a product outcome, not “complete two issues”. The recorded plan is #541 first, owner merge gate, then #315 (also depends on #535 landed); #542 reissue and production timetable correction are outside the fixed grant/require separate decisions. The [accepted Workstreams #12 checkpoint](https://github.com/magtheo/workstreams/issues/12#issuecomment-8146652280) explicitly links this delivery to the existing Kodeverket collaboration; it records a D1 advisor session, not verified native reachability or new registration. #535 was observed merged at 50d64ce7 in the supplementary assessment; the remaining delivery/start state is not established.
 
 | Outcome / criterion | Contract | Captured evidence / next proof |
 | --- | --- | --- |
@@ -45,7 +100,7 @@ Title: **Can a child tell what to do before, during and after class?** Show the 
 Once the actual candidate is linked and checked, the evaluation steps are:
 
 1. Open the seeded link before the first session, and a later session before opening. Check no false refusal, correct date/time and one useful action.
-2. In the continuous UTC/Pilot scenario leave the page open, observe the transition to the correct room, teacher late/join, earlier lesson navigation, teacher drop/return, class end and next-day bookmark. Verify expected behavior against AC-16; the parent pass compares email and Min side times.
+2. In the continuous UTC/Pilot scenario leave the page open, observe the transition to the correct room, teacher late/join, earlier lesson navigation, teacher drop/return, class end and next-day bookmark. Verify expected behavior against AC-16 (agent-run/reviewer-judged environmental journey, distinct from the owner's AC-8 evaluation); the parent pass compares email and Min side times.
 3. On a real phone and laptop inspect both layouts; judge clarity and status/action placement. Automated width checks are not a real-phone judgment.
 4. Review AC-12 boundary and AC-10b seeded correction evidence; these are not established by visual evaluation. Record feedback against the exact build through the existing project process. Acceptance, merge and production correction are separate.
 
