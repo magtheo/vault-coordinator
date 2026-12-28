@@ -41,7 +41,7 @@ This is a source/design inspection, not a new test of #5/#7, an audit of host st
 
 ### Information architecture and first-screen hierarchy
 
-**Projects** explains what the product is, why it matters, demonstrated capabilities, priorities and related objectives. **Workstreams** is the usual entry for pursuing an objective (pin/search/filter by project or area; same issue appears once). **Today** interrupts only for confirmed owner decisions, prepared human evaluations or consequential failures needing the owner; keep personal productivity accessible. **Review** is a filtered view of those evaluations, not a new tracker. Conversations and Operations are scoped panels, not mandatory global destinations. Keep the existing personal navigation and configurable home.
+**Projects** explains what the product is, why it matters, demonstrated capabilities, priorities and related objectives. **Workstreams** is the usual entry for a registered continuity objective (pin/search/filter by project or area; same issue appears once). Unregistered deliveries open from Projects. **Today** interrupts only for confirmed owner decisions, prepared human evaluations or consequential failures needing the owner; keep personal productivity accessible. **Review** is a filtered view of those evaluations, not a new tracker. Conversations and Operations are scoped panels, not mandatory global destinations. Keep the existing personal navigation and configurable home.
 
 A workstream has four primary views with one shared context, not six disconnected dashboards:
 
@@ -119,19 +119,19 @@ Use project + workstream identity, contract fingerprint, criterion ID, candidate
 
 ### Representative interactions
 
-- **Return after a week:** open Kodeverket → Honest student arrival (existing objective/plan references; do not register a stream) → see what changed, approved contract, prerequisite #541, #315 next, and the actual pending decision if one is confirmed. Open criterion evidence and the exact prepared build if available; if missing, show why and the lead entry. See [the reference case](product-understanding.md#trial-13-reference-case--honest-student-arrival). The comparison must include missing build and stale evidence, not just a happy path.
+- **Return after a week:** open Projects → Kodeverket → Honest student arrival (existing delivery objective/plan references; do not register a stream) → see what changed, approved contract, prerequisite #541, #315 next, and the actual pending decision if one is confirmed. Open criterion evidence and the exact prepared build if available; if missing, show why and the lead entry. See [the reference case](product-understanding.md#trial-13-reference-case--honest-student-arrival). The comparison must include missing build and stale evidence, not just a happy path.
 - **Evaluate and steer:** from Evaluate, select the early-arrival scenario and its candidate. Open the preview or captured screenshots, keep criterion AC-8/AC-11 and known limitations beside it. Discuss with advisor; on phone switch without losing the selected scenario. Advisor proposes a requirement/plan difference; lead identifies affected evidence and work that can continue. Review the diff and use the existing approval process; no click or chat quote grants a new start.
 - **Follow development:** open Work & evidence, see #541 prerequisite and #315 dependent delivery, their independent review records and next gate. Drill into a review finding or builder attempt only if needed. A newly found requirement is a proposal; D1 cannot silently expand to #542 or production correction.
 - **Cross-area and creative work:** Evershift smooth traversal links terrain and rendering to the same objective, matched camera path, memory/frame-time evidence and human visual judgment. Waydown combat links a seeded encounter, prior/candidate build and separate tactical clarity/enjoyment judgment. These are design examples, not current claims about either project. A benchmark and a game replay use the same evidence model, not a bespoke tracker.
 
-### Consequential choices for Theo
+### Initial choices and owner disposition
 
 1. Recommend objective Overview as the default workstream screen, not a chat transcript; let the user choose a native conversation or evidence pane without losing context.
 2. Recommend a link-first shared room (not group chat). Prioritize exact build/evidence access over live agent presence or automatic routing.
 3. Recommend an outcome-by-criterion matrix with no overall percentage; show separate technical, human and release facts. A compact progress summary is acceptable only when its denominator and coverage are explicit.
 4. Recommend a single read-only, captured-record prototype using Trial 13, then a second project fixture. No new project-wide schema until the source mapping fails on a real case. See [roadmap](roadmap.md#first-objective-workspace-prototype).
 
-Owner approval of this design, a prototype authorization, #5/#7 acceptance, merges, live access, messaging and execution remain distinct decisions. No runtime changes follow.
+Theo subsequently supported the objective-centered direction, four views and independent lifecycle dimensions; see the 28 December refinement above. Owner visual acceptance of the refined design, prototype authorization, #5/#7 acceptance, merges, live access, messaging and execution remain distinct decisions. No runtime changes follow.
 
 ## Enter through the product or the work
 
