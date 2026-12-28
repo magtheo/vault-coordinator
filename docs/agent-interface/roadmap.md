@@ -74,6 +74,25 @@ Proposal for owner approval only; preserve #5/#7 and their existing acceptance s
 
 P0–P3 are the proposed first prototype, not approval to implement. No broker, new database, generalized ingestion platform, execution controls, group-chat service, new role cards or live credentials. Do not block on an actual build being unavailable: test the honest gap, then repeat with real prepared evidence when supplied. Reuse existing code only after inspecting current PR heads and owner disposition; choose the branch/base explicitly, do not silently expand #5/#7. Stop after the useful vertical slice and review with Theo before any live integration.
 
+### Smallest useful implementation scope — refinement candidate
+
+Owner supports four views and document/artifact-centered persistent contextual conversations. The following is a proposed **single fixture-only vertical slice** for separate implementation authorization, after independent design review and owner visual evaluation. Do not wait for D1. No new backend or persistent tracker, no native transcript/send, live read, grant, start, merge, deployment, or changes to personal features.
+
+Use two captured delivery objectives (Kodeverket #541/#315 with missing candidate; Waydown #16/#17 with recorded candidate and review evidence), plus existing registered stream references. One data-driven workspace layout, project entry and Workstreams entry with correct identity. Reuse #7 navigation/projector only after explicit base choice; keep original Cockpit acceptance separate. Four views, a persistent role/context dock, a proposal comparison, source links and a pinned build entry. Local ephemeral draft and copy only; native conversation link/locator only when verified. No playable game implementation or embedded viewer; open the recorded external build with a return path. Use the existing build if reachable; otherwise show the honest gap.
+
+| Acceptance | Required demonstration |
+| --- | --- |
+| A1 identity | Project → delivery and registered stream → linked delivery use explicit references. Unregistered objective is not listed as registered; same cross-area stream appears once by canonical issue. No auto-registration. |
+| A2 return | From a visible dated baseline, recover objective, why, approved plan, changes, next action and decision coverage; Kodeverket missing proof is not a pending owner decision. Waydown required playtest is not a confirmed queue item. |
+| A3 evidence | Trace #541 AC-1 and Waydown AC-4 to source, contract and candidate/baseline; show aborted search, review findings and human/release gaps. Change candidate in a labelled synthetic test; old evidence remains historical, no false pass. |
+| A4 conversation continuity | Desktop: select advisor, pin criterion, draft feedback, switch to Evaluate and another artifact, return with same recipient/draft/pin. Explicitly attach new reference; switch lead and back without cross-recipient leakage. Phone: same via Discuss sheet/full page, Back restores artifact/scroll. Unavailable locator is honest; no send or wake. |
+| A5 proposal | Inspect agreed #16 scope vs illustrative follow-up marker wording, rationale, impacted criteria/tests and separate authority; draft remains unsent. Simulated changed base disables any disposition and requests reconciliation. No invented approval or scope change. |
+| A6 build | Waydown opens exact fast-combat path (not landing shell), scenario and revision remain visible; return retains evaluation. If unavailable, show repair path. Kodeverket has no open-build action until candidate supplied. No implicit embedding or credentials. |
+| A7 accessibility and integrity | 1440 desktop and 360 CSS px phone, enlarged text, keyboard focus/escape/back, 44px interactive targets, no horizontal overflow, no color-only states; no inaccessible/private source data; no new API writes or network sends. |
+| A8 value | Matched direct GitHub/Orca comparison: correct decision/conversation or explicit unavailable within 60s; prepared evaluation or honest blocker within 3min excluding playtest; record actual owner time, source opens, relays and maintenance. Zero wrong builds, hidden gaps, invented acceptance or duplicate owner decisions. Independent review and owner evaluation; stop if no net benefit. |
+
+A1–A8 are proposed criteria, not a claim of completed implementation. Synthetic stale-base/decision cases are visibly labelled. A real week-away comparison needs two dated captures seven days apart; the current shorter reference interval is not a completed week trial. If the prototype fails A8, simplify rather than add infrastructure.
+
 ## Operator dashboard delivery sequence
 
 Proposed extensions to the [operator experience](operator-dashboard.md). No scheduling or activation follows. Keep native routing qualification independent of web chat integration and the existing pilot.
