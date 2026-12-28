@@ -58,6 +58,10 @@ Inside one stream group the following by the task at hand, with stable links to 
 
 Keep conversations and operations scoped when switching views. The pilot's Messages and Infrastructure reads can supply parts of these destinations. On a phone return to the originating question without losing selection. On desktop compare the selected record and chat side by side. Hide routine events from Today and keep them discoverable in history.
 
+### Consolidated objective workspace (target, not pilot)
+
+For the broader workstream experience, [the interaction contract](operator-dashboard.md#workstream-interaction-contract--proposal-28-december-2026) is the detailed design authority proposal, consolidating the room idea from [#10](https://github.com/magtheo/vault-coordinator/pull/10). Its Overview, Definition & plan, Work & evidence and Evaluate views group the same records by owner task. The six-section ordering above remains the narrower Cockpit preview's scope; do not reinterpret that scope as product delivery/evaluation or change it without a separate decision. [Screen designs](workstream-room-screens.html) illustrate the target. Preserve existing personal features and native navigation.
+
 ## Phone first
 
 Reuse Today as the interruption entry point; Workstreams is the usual entry point for continuing an intention. Keep calendar and personal tasks available. The engineering section starts with the decision and its coverage. No charts, agent roster or machine statistics above the first request.
