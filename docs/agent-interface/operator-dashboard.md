@@ -23,6 +23,82 @@ Use the [development method proposal](https://github.com/magtheo/dev-blueprint/p
 
 Start with native Orca links and qualified non-consuming observations. [Agent operations](agent-operations.md) owns routing visibility; [roadmap](roadmap.md) owns qualification. No new agent runtime or messaging service is required for the first workstream.
 
+## Workstream interaction contract — proposal, 28 December 2026
+
+This section consolidates the room concept from [VC #10 at d9d05b8](https://github.com/magtheo/vault-coordinator/pull/10) into this existing operator design home (VC #9 at 07f9466). The room is a durable **objective workspace**, not an agent roster, a new issue board, or a group-chat service. Its documents and evidence survive replacement of participants. A project is enduring product context; a workstream is one core objective, optionally with supporting objectives, crossing areas or projects by explicit reference. Follow [Workstreams #27](https://github.com/magtheo/workstreams/pull/27), [Blueprint #309](https://github.com/magtheo/dev-blueprint/pull/309) and the operational proposal [#314](https://github.com/magtheo/dev-blueprint/pull/314); none of those drafts changes existing authority. This proposal is not a change to the approved Cockpit v0 contract.
+
+### Assessment of the current designs and implementation
+
+| Record (observed 28 December) | Keep | Gap / disposition |
+| --- | --- | --- |
+| [VC #5 at 1ac540b7](https://github.com/magtheo/vault-coordinator/pull/5), open | Pinned Workstreams projection, scoped reads, explicit unknown, routing, question and workspace components | The original owner evaluation rejected the data-viewer UX. PR's P6 is unclaimed. No verified product delivery or evaluation model. Do not infer acceptance of the newer head. |
+| [VC #7 at f8cbb8d](https://github.com/magtheo/vault-coordinator/pull/7), open, stacked on #5 | Multi-workstream fixture preview, explicit conversation choice, scoped question links, registry-driven list and per-device home preference (see its experience.md); reported browser/test evidence | Workspace still emphasizes intention, asks, latest Resume and expandable conversation/evidence text. A Resume is not a delivery plan; the typed snapshot contains no requirements, candidate build, criterion verdict or evaluation. No live qualification; personal service actions unverified. |
+| [VC #9](https://github.com/magtheo/vault-coordinator/pull/9), open | Product understanding, evaluation, native routing and operations; four canonical design homes | Broad destinations and lifecycle are useful but do not specify the first workstream screen, evidence joins or minimum prototype. |
+| [VC #10](https://github.com/magtheo/vault-coordinator/pull/10), open | Durable project/room documents, shared responsibility, meaningful handoffs | A room must not imply a shared live thread, a second record or one permanent team per stream. Consolidate here; retain #10 as historical proposal and ask its author/owner to reconcile rather than merge competing definitions. |
+| [Blueprint #309](https://github.com/magtheo/dev-blueprint/pull/309), [#314](https://github.com/magtheo/dev-blueprint/pull/314), [Workstreams #27](https://github.com/magtheo/workstreams/pull/27), open | Objective trace, lead/advisor responsibility, P1–P3 advice, native Orca, D1 fixed plan and D2 objective autonomy, continuity across replacement | Link operational rules; do not copy them or assume activation. Authentication of a grant is distinct from procedural execution compliance. Persistent advisor, runtime observation, routing and controls need their own qualification. |
+
+This is a source/design inspection, not a new test of #5/#7, an audit of host state or acceptance of any PR. The narrower preview remains useful for navigation; it is not the target product workspace. Preserve its reviewed projector and permission semantics.
+
+### Information architecture and first-screen hierarchy
+
+**Projects** explains what the product is, why it matters, demonstrated capabilities, priorities and related objectives. **Workstreams** is the usual entry for pursuing an objective (pin/search/filter by project or area; same issue appears once). **Today** interrupts only for confirmed owner decisions, prepared human evaluations or consequential failures needing the owner; keep personal productivity accessible. **Review** is a filtered view of those evaluations, not a new tracker. Conversations and Operations are scoped panels, not mandatory global destinations. Keep the existing personal navigation and configurable home.
+
+A workstream has four primary views with one shared context, not six disconnected dashboards:
+
+| View | First useful content | Next action |
+| --- | --- | --- |
+| Overview (default) | Project and objective, why now, since-last-visit changes, outcome/criterion coverage, most consequential confirmed attention item, next eligible step or blocker | Review decision, open prepared evaluation, or discuss direction/delivery |
+| Definition & plan | Agreed requirements, assumptions, design alternatives, plan and dependencies, exclusions, proposed diff from agreed revision | Inspect criterion, discuss with advisor, inspect plan with lead; draft only until separately authorized |
+| Work & evidence | Outcome-grouped assignments and dependency order; exact candidate, test/review results, designs, screenshots, assets, builds, benchmarks; meaningful change history | Inspect evidence or open the correct candidate; drill into worker and attempt |
+| Evaluate | Prepared scenarios, expected observations, before/after, environment and candidate, human judgments and unresolved gaps | Open build/scenario, compare, discuss feedback; record only through existing authorized procedure |
+
+The Overview header holds a short owner-authored objective and linked project priority, not a generated status paragraph. Put a concrete **Needs your attention** card before routine details when present. If coverage is incomplete, say what is unknown without fabricating a request. Show at most three meaningful changes with dates and a history link. Show outcome progress in plain language: e.g. “student arrival states: verification pending; privacy boundary: evidence not linked; human evaluation: not ready.” Never use task-count percentage as product completion. Below, a concise next step and relevant artifact; deeper links expose the plan, criterion matrix, history and source health. An investigation without a delivery plan shows its question, findings, uncertainty and next experiment; no empty engineering board.
+
+**Desktop:** left navigation and pinned objectives, central selected document/evidence, right conversation/context panel when opened. Allow the central artifact to take full width; keep the conversation selected. **Phone:** workstream list → Overview → focused detail, with persistent section switcher and a compact Discuss button; conversation sheet/full page returns to the same selected criterion or artifact, draft and scroll. No squeezed desktop columns. [Concrete screen designs](workstream-room-screens.html) illustrate the hierarchy and responsive transitions; they are static design illustrations, not a working preview. Use stable IDs, explicit external-link labels, 44px targets, keyboard focus, no horizontal overflow at 360 CSS px, and Back restoring state. Never put question text, credentials or private context in URLs.
+
+### Responsibility and conversation
+
+The persistent project lead coordinates delivery and integration; the guiding advisor challenges direction, missing requirements and integrated product quality (P1/P2/P3 where applicable). Display two compact **Discuss with advisor** and **Discuss delivery with lead** entries beside the objective, with explicit responsibility and verified locator; if vacant/unverified, say so. A project role may serve several objectives. Show the maintainer only for relevant integration, merge, release or infrastructure questions; do not assume authority from that label. Temporary builders, reviewers and specialists appear under assignments/evidence and People & operations. Preserve their separate reviews and original history; never make the advisor an extra mandatory gate or substitute for independent technical review.
+
+A shared room initially means a common document context with native conversation links and selected meaningful handoffs. It does not mean a shared transcript. In the first prototype, opening a verified native link or copying a locator does not send, wake or launch; a local context card may be copied deliberately. Later, a qualified non-consuming read can show selected messages beside the artifact; a separately qualified send can preview recipient, context, scope and effect. A private advisor discussion is not an instruction to the lead. Keep drafts private until deliberately handed off; viewing is never acknowledgment or acceptance. Replacement preserves original obligation and candidate, not just the most recent chat. Follow [agent operations](agent-operations.md) and [authority](authority.md); D1 must not depend on VC, and D2 is separate.
+
+### Source mapping and evidence joins
+
+This is a presentation contract, not a new persistent schema. Resolve explicit links from the owning record, verify permissions independently for every source, preserve original identifiers and observation time. A compact normalized view may be derived for display; no second source of truth. “Available” below means records exist or a fixture projection exists, not that VC has live access.
+
+| Surface | Authoritative source / join | Availability and honest fallback |
+| --- | --- | --- |
+| Objective, lifecycle, rationale, continuity | Workstreams issue body + accepted events via pinned projector; issue URL/ID | #5/#7 fixture read; owner body controls intent. Missing context: show recorded objective only. |
+| Project relevance, capability, priorities | Project direction/brief and explicit area/capability references (e.g. platform-core docs/DIRECTION.md); no inferred membership from name | Project records exist; scoped join not qualified. Link or mark missing. |
+| Requirements, design, plan, dependencies | Approved project issue body/fingerprint, versioned docs, explicit dependencies and lead plan; distinguish proposed vs agreed | Real records exist; new read adapter or curated offline bundle needed. Do not parse arbitrary checkpoint prose as structured authority. |
+| Since last visit | Dated accepted checkpoints, issue/PR revisions and explicit comparison baseline | Existing checkpoint dates only; baseline comparison not qualified. Use a visible selected historical baseline or “changes since date, coverage incomplete”; no fabricated last-visit state. |
+| Assignments / next action | Lead's explicit plan and native assignment/receipt; project dependencies and current grant/hold evidence | Link-only until scoped reads. Plan order is not runtime state; distinguish planned, eligible, started, waiting, unknown. |
+| Criteria and outcomes | Contract revision + criterion ID → candidate revision + verification result/procedure; evidence links | No typed evidence join in #7. Use a curated source-bound example; missing/failed/inconclusive/stale distinct. No aggregate pass if coverage incomplete. |
+| Artifacts / preview | Project PR, artifact manifest, build SHA, environment and scenario version, access and reset prerequisites | Link-only when verified; inaccessible/local-only or wrong build is not ready. Never embed credentials or infer a URL from a branch. |
+| Owner decision | Originating engineering queue or independent accepted Workstreams Ask; exact request ID, source, candidate and coverage | Workstreams asks available offline; engineering queue link-only. Do not duplicate a request mentioned in both; proposed example separate from confirmed actionable count. |
+| Human evaluation / release | Owner decision at exact candidate, project merge record, deployment/release observation | No qualified write or release adapter. Show separately; green tests or merge do not establish acceptance or release. |
+| Lead/advisor/maintainer | Explicit project role record + verified native locator; Workstreams attached/reference records | Existing references/locators; role binding and native availability not qualified. Show missing role or copy locator. Never infer presence from attachment. |
+| Runtime / grant | Orca/Archon native IDs, responsible lead's records and signed grant/verification source | Not connected; no inferred running, safe-to-start or enforced stop. Signed authorization is not technical enforcement. |
+| Source health | Per-source last attempt, coverage, revision, freshness and last success if known | #5/#7 Workstreams coverage only. Unknown, stale, inaccessible and incomplete remain distinct. Clear restricted data on revocation. |
+
+Use project + workstream identity, contract fingerprint, criterion ID, candidate SHA/build ID, scenario/procedure version, environment and evidence locator as applicable. Bind all verdicts to their actual revision. If a new candidate appears, retain earlier evidence as history; require a documented applicability decision or fresh verification for affected criteria. Show implementation, technical verification, independent review, human acceptance, merge and release as separate facts. A source conflict is visible and assigned for reconciliation, never silently settled by recency.
+
+### Representative interactions
+
+- **Return after a week:** open Kodeverket → Honest student arrival (existing objective/plan references; do not register a stream) → see what changed, approved contract, prerequisite #541, #315 next, and the actual pending decision if one is confirmed. Open criterion evidence and the exact prepared build if available; if missing, show why and the lead entry. See [the reference case](product-understanding.md#trial-13-reference-case--honest-student-arrival). The comparison must include missing build and stale evidence, not just a happy path.
+- **Evaluate and steer:** from Evaluate, select the early-arrival scenario and its candidate. Open the preview or captured screenshots, keep criterion AC-8/AC-11 and known limitations beside it. Discuss with advisor; on phone switch without losing the selected scenario. Advisor proposes a requirement/plan difference; lead identifies affected evidence and work that can continue. Review the diff and use the existing approval process; no click or chat quote grants a new start.
+- **Follow development:** open Work & evidence, see #541 prerequisite and #315 dependent delivery, their independent review records and next gate. Drill into a review finding or builder attempt only if needed. A newly found requirement is a proposal; D1 cannot silently expand to #542 or production correction.
+- **Cross-area and creative work:** Evershift smooth traversal links terrain and rendering to the same objective, matched camera path, memory/frame-time evidence and human visual judgment. Waydown combat links a seeded encounter, prior/candidate build and separate tactical clarity/enjoyment judgment. These are design examples, not current claims about either project. A benchmark and a game replay use the same evidence model, not a bespoke tracker.
+
+### Consequential choices for Theo
+
+1. Recommend objective Overview as the default workstream screen, not a chat transcript; let the user choose a native conversation or evidence pane without losing context.
+2. Recommend a link-first shared room (not group chat). Prioritize exact build/evidence access over live agent presence or automatic routing.
+3. Recommend an outcome-by-criterion matrix with no overall percentage; show separate technical, human and release facts. A compact progress summary is acceptable only when its denominator and coverage are explicit.
+4. Recommend a single read-only, captured-record prototype using Trial 13, then a second project fixture. No new project-wide schema until the source mapping fails on a real case. See [roadmap](roadmap.md#first-objective-workspace-prototype).
+
+Owner approval of this design, a prototype authorization, #5/#7 acceptance, merges, live access, messaging and execution remain distinct decisions. No runtime changes follow.
+
 ## Enter through the product or the work
 
 | Destination | First question | What the owner can do in the target experience |
