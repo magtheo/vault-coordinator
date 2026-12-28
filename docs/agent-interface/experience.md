@@ -46,17 +46,7 @@ For the coordinated-team pattern, the owner contacts the existing lead for contr
 
 ## Project and workstream workspaces
 
-Beyond the pilot, Projects opens a portfolio with active objectives, meaningful changes and owner requests per accessible project. Selecting a project shows vision, priorities, areas, capabilities, current streams, product health, leadership and proposed next steps. Distinguish missing coverage from no work. Open a [capability](product-understanding.md) or filter the shared workstream list by project, area, objective, advisor, state or needs me. Preserve pinned streams and the device's chosen home.
-
-Inside one stream group the following by the task at hand, with stable links to the underlying selection.
-
-- **Overview and conversation** show the core objective, progress, next step, blocking decision and chosen [agent thread](messaging.md#conversations-inside-the-dashboard).
-- **Definition, design and plan** expose requirements, assumptions, acceptance criteria, alternatives, dependencies, sequence and [revision differences](operator-dashboard.md).
-- **Work and decisions** connect issues, changes, unanswered choices and original answers. History retains handoffs, significant changes and superseded decisions.
-- **Verification** opens [prepared evaluation](product-understanding.md) and prior evidence.
-- **Agents and operations** distinguish responsibility, contactability and [executions](agent-operations.md).
-
-Keep conversations and operations scoped when switching views. The pilot's Messages and Infrastructure reads can supply parts of these destinations. On a phone return to the originating question without losing selection. On desktop compare the selected record and chat side by side. Hide routine events from Today and keep them discoverable in history.
+The target (not the Cockpit pilot) is defined once in [operator-dashboard.md](operator-dashboard.md#workstream-interaction-contract--proposal-28-december-2026): Projects uses Overview, Product (capabilities), Systems, Development; delivery workspaces use Overview, Plan (definition & plan), Evidence (work & evidence), Evaluate. The quiet Today entry, progressive disclosure and uncoached usability targets are defined in the same interaction contract and roadmap; no new primary destination. Registered Workstreams retain their own identity and explicit links to deliveries. The central document and compact Discuss entry are shared; operations and conversation are contextual, not additional primary views. [Product understanding](product-understanding.md) owns source-bound content and evaluation; [roadmap](roadmap.md#smallest-useful-implementation-scope--refinement-candidate) owns the bounded first slice. [Storyboard](workstream-room-screens.html) illustrates it. The narrower Cockpit six-section ordering above, personal navigation, home preference and existing acceptance remain unchanged. No live integration implied.
 
 ## Phone first
 
