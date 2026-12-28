@@ -59,6 +59,21 @@ The [Cockpit v0 contract](build.md#cockpit-v0--operational-visibility) is the pr
 3. Test on a phone against direct navigation and review time, correctness and maintenance cost with Theo. Require zero invented approvals, hidden source failures, misdirected links or duplicate representations of the same confirmed decision. Check the one-minute resume target on each case. Record failures even if the average improves.
 4. If the view proves useful, consider a second project to test portability. Qualify Orca identity persistence and cross-host discovery independently. A scoped agent read client can follow only if it reduces repeated lookups.
 
+## First objective workspace prototype
+
+Proposal for owner approval only; preserve #5/#7 and their existing acceptance scope. Use [the consolidated contract](operator-dashboard.md#workstream-interaction-contract--proposal-28-december-2026) and [Trial 13 reference](product-understanding.md#trial-13-reference-case--honest-student-arrival). No runtime or schema change is authorized.
+
+| Priority | Smallest useful increment | Acceptance / stop |
+| --- | --- | --- |
+| P0 · Source capture | Lead supplies exact #541/#315 delivery PRs, final heads, criterion evidence, prepared evaluation entry and current decision if they exist; otherwise record gaps. Freeze approved contract, earlier baseline and current capture. Use only permitted sanitized records; link inaccessible artifacts. | Every displayed claim has source and revision; no fabricated completion. |
+| P1 · Fixture workspace | Reuse #7 navigation/selection and existing projector, with a separate explicitly demo-labelled read-only captured-record fixture for one objective. Overview, Definition & plan, Work & evidence, Evaluate, native lead/advisor link/copy, optional maintainer context. No new backend or persistent tracker; use a small fixture adapter, not hard-coded product branches. | Browser walkthrough at 360 and desktop; correct back/selection, criterion provenance, missing/stale/partial states, no false action. No changes to existing personal behavior. |
+| P2 · Evaluate | Open an accessible pinned build/scenario or show not ready. Compare prior/candidate evidence and keep a selected artifact beside conversation entry; local copyable feedback draft only. | Matched return-after-week comparison, no wrong revision or unsupported claim; independent review and Theo's actual product judgment. |
+| P3 · Portability | Same fixture adapter and screen contract with Evershift traversal or Waydown combat; explicit cross-area relation and different evidence type. | No project-specific frontend branch; no invented role or duplicated request. |
+| P4 · Scoped live reads (separate authorization) | Qualify minimal project/evidence sources, per-source permissions and freshness; native Orca identity/read separately. | Revoke access, partial source failure, stale build, replacement and rollback tests; compare upkeep. |
+| Later · Qualified interactions | Contextual conversation read/send, feedback/decision write, runtime observations/controls only where evidence shows value. | Each effect has its own authority and receipt/recovery tests. D1/D2 and product delivery remain independent. |
+
+P0–P3 are the proposed first prototype, not approval to implement. No broker, new database, generalized ingestion platform, execution controls, group-chat service, new role cards or live credentials. Do not block on an actual build being unavailable: test the honest gap, then repeat with real prepared evidence when supplied. Reuse existing code only after inspecting current PR heads and owner disposition; choose the branch/base explicitly, do not silently expand #5/#7. Stop after the useful vertical slice and review with Theo before any live integration.
+
 ## Operator dashboard delivery sequence
 
 Proposed extensions to the [operator experience](operator-dashboard.md). No scheduling or activation follows. Keep native routing qualification independent of web chat integration and the existing pilot.
