@@ -46,25 +46,7 @@ For the coordinated-team pattern, the owner contacts the existing lead for contr
 
 ## Project and workstream workspaces
 
-Beyond the pilot, Projects opens a portfolio with active objectives, meaningful changes and owner requests per accessible project. Selecting a project shows vision, priorities, areas, capabilities, current streams, product health, leadership and proposed next steps. Distinguish missing coverage from no work. Open a [capability](product-understanding.md) or filter the shared workstream list by project, area, objective, advisor, state or needs me. Preserve pinned streams and the device's chosen home.
-
-Inside one stream group the following by the task at hand, with stable links to the underlying selection.
-
-- **Overview and conversation** show the core objective, progress, next step, blocking decision and chosen [agent thread](messaging.md#conversations-inside-the-dashboard).
-- **Definition, design and plan** expose requirements, assumptions, acceptance criteria, alternatives, dependencies, sequence and [revision differences](operator-dashboard.md).
-- **Work and decisions** connect issues, changes, unanswered choices and original answers. History retains handoffs, significant changes and superseded decisions.
-- **Verification** opens [prepared evaluation](product-understanding.md) and prior evidence.
-- **Agents and operations** distinguish responsibility, contactability and [executions](agent-operations.md).
-
-Keep conversations and operations scoped when switching views. The pilot's Messages and Infrastructure reads can supply parts of these destinations. On a phone return to the originating question without losing selection. On desktop compare the selected record and chat side by side. Hide routine events from Today and keep them discoverable in history.
-
-### Enduring project understanding (target, not pilot)
-
-Projects opens an enduring product brief with local Overview, Capabilities, Systems and Development sections. These are connected perspectives, not separate tracking systems. Open a capability or subsystem as the central document, with the same compact contextual Discuss entry and explicit pin/return behavior as a delivery. Link intended experience to demonstrated behavior, system boundaries, design rationale, limitations, and relevant workstream/delivery/evaluation records. On phone use focused pages and the same navigation/return semantics. The first fixture needs only one Waydown capability and subsystem; see [product understanding](product-understanding.md#enduring-product-understanding--owner-supported-refinement-28-december). No new canonical knowledge store, graph or live integration. Existing Projects and Cockpit behavior remain unchanged until separately authorized.
-
-### Consolidated objective workspace (target, not pilot)
-
-For the broader workstream experience, [the interaction contract](operator-dashboard.md#workstream-interaction-contract--proposal-28-december-2026) is the detailed design authority proposal, consolidating the room idea from [#10](https://github.com/magtheo/vault-coordinator/pull/10). Its Overview, Definition & plan, Work & evidence and Evaluate views group the same records by owner task. The six-section ordering above remains the narrower Cockpit preview's scope; do not reinterpret that scope as product delivery/evaluation or change it without a separate decision. [Screen designs](workstream-room-screens.html) illustrate the target. Preserve existing personal features and native navigation.
+The target (not the Cockpit pilot) is defined once in [operator-dashboard.md](operator-dashboard.md#workstream-interaction-contract--proposal-28-december-2026): Projects uses Overview, Capabilities, Systems, Development; delivery workspaces use Overview, Definition & plan, Work & evidence, Evaluate. Registered Workstreams retain their own identity and explicit links to deliveries. The central document and compact Discuss entry are shared; operations and conversation are contextual, not additional primary views. [Product understanding](product-understanding.md) owns source-bound content and evaluation; [roadmap](roadmap.md#smallest-useful-implementation-scope--refinement-candidate) owns the bounded first slice. [Storyboard](workstream-room-screens.html) illustrates it. The narrower Cockpit six-section ordering above, personal navigation, home preference and existing acceptance remain unchanged. No live integration implied.
 
 ## Phone first
 
