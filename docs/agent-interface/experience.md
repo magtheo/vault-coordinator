@@ -58,6 +58,10 @@ Inside one stream group the following by the task at hand, with stable links to 
 
 Keep conversations and operations scoped when switching views. The pilot's Messages and Infrastructure reads can supply parts of these destinations. On a phone return to the originating question without losing selection. On desktop compare the selected record and chat side by side. Hide routine events from Today and keep them discoverable in history.
 
+### Enduring project understanding (target, not pilot)
+
+Projects opens an enduring product brief with local Overview, Capabilities, Systems and Development sections. These are connected perspectives, not separate tracking systems. Open a capability or subsystem as the central document, with the same compact contextual Discuss entry and explicit pin/return behavior as a delivery. Link intended experience to demonstrated behavior, system boundaries, design rationale, limitations, and relevant workstream/delivery/evaluation records. On phone use focused pages and the same navigation/return semantics. The first fixture needs only one Waydown capability and subsystem; see [product understanding](product-understanding.md#enduring-product-understanding--owner-supported-refinement-28-december). No new canonical knowledge store, graph or live integration. Existing Projects and Cockpit behavior remain unchanged until separately authorized.
+
 ### Consolidated objective workspace (target, not pilot)
 
 For the broader workstream experience, [the interaction contract](operator-dashboard.md#workstream-interaction-contract--proposal-28-december-2026) is the detailed design authority proposal, consolidating the room idea from [#10](https://github.com/magtheo/vault-coordinator/pull/10). Its Overview, Definition & plan, Work & evidence and Evaluate views group the same records by owner task. The six-section ordering above remains the narrower Cockpit preview's scope; do not reinterpret that scope as product delivery/evaluation or change it without a separate decision. [Screen designs](workstream-room-screens.html) illustrate the target. Preserve existing personal features and native navigation.
