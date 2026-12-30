@@ -7,7 +7,7 @@ import { TodaySchedule } from "./components/TodaySchedule";
 import { MachinesView } from "./components/MachinesView";
 import { ProjectsView } from "./components/ProjectsView";
 import { CalendarView } from "./components/CalendarView";
-import { Overview } from "./components/Overview";
+import { Dashboard } from "./components/Dashboard";
 import { getTasks, getToday, getMachines, getProjectsOverview, getLabels } from "./api";
 
 export default function App() {
@@ -71,7 +71,7 @@ export default function App() {
         </button>
       </header>
 
-      {view === "overview" && <Overview />}
+      {view === "overview" && <Dashboard />}
 
       {view === "today" && (
         <TodaySchedule
@@ -100,7 +100,7 @@ export default function App() {
           onClick={() => setView("overview")}
         >
           <span className="tab-icon">🧭</span>
-          Overview
+          Home
         </button>
         <button
           className={`tab ${view === "today" ? "active" : ""}`}

@@ -1,6 +1,6 @@
 /** Overview as controller (M0): live GitHub records (read by the server
  * through `gh`) plus a two-step decision recorder. Comments only. */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchJson } from "../api";
 import "./overview.css";
@@ -24,26 +24,26 @@ interface Data {
   later: { source: Source };
   decisions: { repo: string; number: number; url: string; ok: boolean; fetched_at: string; decision: Comment | null; ack: Ack | null }[];
 }
-interface Page {
+export interface Page {
   title: string; mission: string; cycle_heading: string; design_heading: string; later_text: string;
   targets: [string, string][]; review_lead: string; review_name: string; tracking_heading: string;
 }
 interface Posted { url: string; repo: string; number: number; login: string; posted_at: string }
-interface Preview { login: string; repo: string; number: number; body: string }
+interface Preview { login: string; repo: string; number: number; body: string; revision: string }
 
 const TEMPLATES = ["Approve", "Request changes", "Reject"];
 const STORE = "vc_decisions";
 
-const hm = (iso: string | number) =>
+export const hm = (iso: string | number) =>
   new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-const day = (iso: string) =>
+export const day = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-const stamp = (iso: string) => `${day(iso)} ${hm(iso)}`;
+export const stamp = (iso: string) => `${day(iso)} ${hm(iso)}`;
 
-const request = <T,>(url: string, init?: RequestInit) =>
+export const request = <T,>(url: string, init?: RequestInit) =>
   fetchJson<T>(url, { signal: AbortSignal.timeout(45_000), cache: "no-store", ...init });
 
-const post = <T,>(url: string, body: unknown) =>
+export const post = <T,>(url: string, body: unknown) =>
   request<T>(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-VC-Overview": "1" },
@@ -66,13 +66,8 @@ const Ext = ({ href, children, className }: { href: string; children: React.Reac
   <a href={href} target="_blank" rel="noreferrer" className={className}>{children}</a>
 );
 
-export function Overview() {
+export function Overview({ onBack }: { onBack?: () => void }) {
   const queryClient = useQueryClient();
-  useEffect(() => {
-    document.body.classList.add("overview-theme");
-    return () => document.body.classList.remove("overview-theme");
-  }, []);
-
   const page = useQuery({
     queryKey: ["overview-page"],
     queryFn: () => request<Page>("/api/overview/page"),
@@ -99,6 +94,7 @@ export function Overview() {
 
   return (
     <div className="ov">
+      {onBack && <button className="back" onClick={onBack}>← Dashboard</button>}
       <div className="head">
         <h1>{page.data.title}</h1>
         <button onClick={() => { q.refetch(); queryClient.refetchQueries({ queryKey: ["overview-tracking"] }); }} disabled={q.isFetching}>
@@ -319,11 +315,15 @@ function loadPosted(): Posted[] {
   try { return JSON.parse(localStorage.getItem(STORE) ?? "[]"); } catch { return []; }
 }
 
-function Recorder({ targets }: { targets: [string, string][] }) {
-  const [target, setTarget] = useState(targets[0][0]);
-  const [custom, setCustom] = useState("");
-  const [template, setTemplate] = useState("");
-  const [text, setText] = useState("");
+export interface Seed { target: string; template: string | null; text: string }
+
+export function Recorder({ targets, seed }: { targets: [string, string][]; seed?: Seed }) {
+  // A seed (from "prepare") only fills the draft; posting still takes both steps.
+  const known = !seed || targets.some(([v]) => v === seed.target);
+  const [target, setTarget] = useState(seed ? (known ? seed.target : "") : targets[0][0]);
+  const [custom, setCustom] = useState(known ? "" : seed!.target);
+  const [template, setTemplate] = useState(seed?.template ?? "");
+  const [text, setText] = useState(seed?.text ?? "");
   const [preview, setPreview] = useState<Preview | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -348,7 +348,7 @@ function Recorder({ targets }: { targets: [string, string][] }) {
     setPreview(await post<Preview>("/api/overview/decision/preview", draft));
   });
   const confirm = () => run(async () => {
-    const done = await post<Posted>("/api/overview/decision", { ...draft, login: preview!.login });
+    const done = await post<Posted>("/api/overview/decision", { ...draft, login: preview!.login, revision: preview!.revision });
     const next = [done, ...posted].slice(0, 5);
     localStorage.setItem(STORE, JSON.stringify(next));
     setPosted(next);
@@ -386,6 +386,7 @@ function Recorder({ targets }: { targets: [string, string][] }) {
           <div className="confirm" role="alertdialog">
             <b>Post this comment as {preview.login} on {preview.repo}#{preview.number}?</b>
             <pre>{preview.body.replace("<!-- vc-decision -->", "").trim()}</pre>
+            <p className="asof">One comment. It does not approve a pull request or start any work.</p>
             <button className="cta" onClick={confirm} disabled={busy}>{busy ? "Posting…" : "Post"}</button>
             <button onClick={() => setPreview(null)} disabled={busy}>Back</button>
           </div>

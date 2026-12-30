@@ -1,0 +1,373 @@
+{
+ "_about": "Synthetic records in the shape gh returns them. No real repositories.",
+ "settings": {
+  "title": "Example",
+  "mission": "m",
+  "default_owner": "you",
+  "cycle_heading": "c",
+  "design_heading": "d",
+  "later_text": "l",
+  "records": {
+   "plan": [
+    "issue",
+    "you/game",
+    1
+   ],
+   "design": [
+    "issue",
+    "you/game",
+    2
+   ],
+   "review": [
+    "issue",
+    "you/assets",
+    5
+   ],
+   "track": [
+    "issue",
+    "you/system",
+    6
+   ]
+  },
+  "review": {
+   "lead": "Review.",
+   "name": "assets",
+   "board_dir": "boards"
+  },
+  "targets": [
+   [
+    "you/game#1",
+    "plan"
+   ],
+   [
+    "you/assets#5",
+    "assets"
+   ]
+  ],
+  "tracking": {
+   "heading": "T",
+   "repo": "you/system",
+   "issues": [
+    6
+   ]
+  },
+  "advisor": {
+   "enabled": false,
+   "provider": "",
+   "model": ""
+  },
+  "workstreams": [
+   {
+    "id": "game",
+    "name": "Game development",
+    "project": true,
+    "repos": [
+     "you/game",
+     "you/assets"
+    ],
+    "plan": {
+     "record": "plan",
+     "phase_pr_pattern": "Cycle 1 Phase {n}"
+    },
+    "reviews": [
+     "review"
+    ],
+    "queue": [
+     {
+      "title": "Transport, in a later cycle",
+      "record": "design"
+     }
+    ]
+   },
+   {
+    "id": "system",
+    "name": "Development system",
+    "focus": [
+     "Queue reliability"
+    ],
+    "repos": [
+     "you/system"
+    ],
+    "queue": [
+     {
+      "record": "track"
+     }
+    ]
+   }
+  ],
+  "runtime": {
+   "command": [
+    "fake-runtime",
+    "ps",
+    "--json"
+   ]
+  }
+ },
+ "gh": {
+  "pr list you/game open": [
+   {
+    "number": 12,
+    "title": "Cycle 1 Phase 2: real systems",
+    "state": "OPEN",
+    "url": "https://github.com/you/game/pull/12",
+    "updatedAt": "2030-01-05T10:00:00Z",
+    "mergedAt": null,
+    "isDraft": false,
+    "body": "**Implemented by:** Some Model 2.5 (`some-model`) under Orca (rework).\n"
+   }
+  ],
+  "pr list you/game all": [
+   {
+    "number": 12,
+    "title": "Cycle 1 Phase 2: real systems",
+    "state": "OPEN",
+    "url": "https://github.com/you/game/pull/12",
+    "updatedAt": "2030-01-05T10:00:00Z",
+    "mergedAt": null,
+    "isDraft": false
+   },
+   {
+    "number": 11,
+    "title": "Cycle 1 Phase 1b: character trial",
+    "state": "MERGED",
+    "url": "https://github.com/you/game/pull/11",
+    "updatedAt": "2030-01-04T10:00:00Z",
+    "mergedAt": "2030-01-04T10:00:00Z",
+    "isDraft": false
+   },
+   {
+    "number": 10,
+    "title": "Cycle 1 Phase 1: area",
+    "state": "MERGED",
+    "url": "https://github.com/you/game/pull/10",
+    "updatedAt": "2030-01-03T10:00:00Z",
+    "mergedAt": "2030-01-03T10:00:00Z",
+    "isDraft": false
+   }
+  ],
+  "issue list you/game open": [
+   {
+    "number": 1,
+    "title": "Plan: first cycle (DRAFT, awaiting owner approval)",
+    "state": "OPEN",
+    "url": "https://github.com/you/game/issues/1",
+    "updatedAt": "2030-01-03T10:00:00Z",
+    "body": "### Goal\n\nShip a small slice: playable.\n\n**Phase 1 \u2014 Render the area.**\n**Phase 1b \u2014 Character trial (bounded).**\n**Phase 2 \u2014 Real systems.** (unchanged)\n**Phase 3 \u2014 Close the cycle.**\n",
+    "comments": [
+     {
+      "author": {
+       "login": "owner"
+      },
+      "body": "**Owner approval, revision 2:** approved.",
+      "createdAt": "2030-01-02T10:00:00Z",
+      "url": "https://github.com/you/game/issues/1#issuecomment-11"
+     }
+    ]
+   },
+   {
+    "number": 2,
+    "title": "Direction: transport (DRAFT, awaiting owner approval)",
+    "state": "OPEN",
+    "url": "https://github.com/you/game/issues/2",
+    "updatedAt": "2030-01-03T10:00:00Z",
+    "body": "Status: awaiting owner approval.\nDrafted by the planning lead under Orca.",
+    "comments": []
+   },
+   {
+    "number": 3,
+    "title": "Investigation notes (DRAFT)",
+    "state": "OPEN",
+    "url": "https://github.com/you/game/issues/3",
+    "updatedAt": "2030-01-03T10:00:00Z",
+    "body": "exploratory",
+    "comments": []
+   },
+   {
+    "number": 4,
+    "title": "A bug",
+    "state": "OPEN",
+    "url": "https://github.com/you/game/issues/4",
+    "updatedAt": "2030-01-03T10:00:00Z",
+    "body": "nothing special",
+    "comments": []
+   }
+  ],
+  "pr list you/assets open": [],
+  "issue list you/assets open": [
+   {
+    "number": 5,
+    "title": "Asset request",
+    "state": "OPEN",
+    "url": "https://github.com/you/assets/issues/5",
+    "updatedAt": "2030-01-03T10:00:00Z",
+    "body": "",
+    "comments": [
+     {
+      "author": {
+       "login": "owner"
+      },
+      "body": "## Owner approval recorded (stage 1 only)",
+      "createdAt": "2030-01-02T10:00:00Z",
+      "url": "https://github.com/you/assets/issues/5#issuecomment-51"
+     },
+     {
+      "author": {
+       "login": "owner"
+      },
+      "body": "## Batch 1 ready for stage-2 review (record)",
+      "createdAt": "2030-01-03T10:00:00Z",
+      "url": "https://github.com/you/assets/issues/5#issuecomment-52"
+     },
+     {
+      "author": {
+       "login": "owner"
+      },
+      "body": "## Batch 2 ready for stage-2 review",
+      "createdAt": "2030-01-04T10:00:00Z",
+      "url": "https://github.com/you/assets/issues/5#issuecomment-53"
+     }
+    ]
+   }
+  ],
+  "pr list you/system open": [
+   {
+    "number": 20,
+    "title": "Fix the queue reader",
+    "state": "OPEN",
+    "url": "https://github.com/you/system/pull/20",
+    "updatedAt": "2030-01-02T10:00:00Z",
+    "mergedAt": null,
+    "isDraft": false
+   }
+  ],
+  "issue list you/system open": [
+   {
+    "number": 6,
+    "title": "Track: reliable checkpoints",
+    "state": "OPEN",
+    "url": "https://github.com/you/system/issues/6",
+    "updatedAt": "2030-01-03T10:00:00Z",
+    "body": "",
+    "comments": []
+   }
+  ],
+  "issue view you/game 1": {
+   "number": 1,
+   "title": "Plan: first cycle (DRAFT, awaiting owner approval)",
+   "state": "OPEN",
+   "url": "https://github.com/you/game/issues/1",
+   "updatedAt": "2030-01-03T10:00:00Z",
+   "body": "### Goal\n\nShip a small slice: playable.\n\n**Phase 1 \u2014 Render the area.**\n**Phase 1b \u2014 Character trial (bounded).**\n**Phase 2 \u2014 Real systems.** (unchanged)\n**Phase 3 \u2014 Close the cycle.**\n",
+   "comments": [
+    {
+     "author": {
+      "login": "owner"
+     },
+     "body": "**Owner approval, revision 2:** approved.",
+     "createdAt": "2030-01-02T10:00:00Z",
+     "url": "https://github.com/you/game/issues/1#issuecomment-11"
+    }
+   ]
+  },
+  "issue view you/game 2": {
+   "number": 2,
+   "title": "Direction: transport (DRAFT, awaiting owner approval)",
+   "state": "OPEN",
+   "url": "https://github.com/you/game/issues/2",
+   "updatedAt": "2030-01-03T10:00:00Z",
+   "body": "Status: awaiting owner approval.",
+   "comments": []
+  },
+  "issue view you/assets 5": {
+   "number": 5,
+   "title": "Asset request",
+   "state": "OPEN",
+   "url": "https://github.com/you/assets/issues/5",
+   "updatedAt": "2030-01-03T10:00:00Z",
+   "body": "",
+   "comments": [
+    {
+     "author": {
+      "login": "owner"
+     },
+     "body": "## Owner approval recorded (stage 1 only)",
+     "createdAt": "2030-01-02T10:00:00Z",
+     "url": "https://github.com/you/assets/issues/5#issuecomment-51"
+    },
+    {
+     "author": {
+      "login": "owner"
+     },
+     "body": "## Batch 1 ready for stage-2 review (record)",
+     "createdAt": "2030-01-03T10:00:00Z",
+     "url": "https://github.com/you/assets/issues/5#issuecomment-52"
+    },
+    {
+     "author": {
+      "login": "owner"
+     },
+     "body": "## Batch 2 ready for stage-2 review",
+     "createdAt": "2030-01-04T10:00:00Z",
+     "url": "https://github.com/you/assets/issues/5#issuecomment-53"
+    }
+   ]
+  },
+  "issue view you/system 6": {
+   "number": 6,
+   "title": "Track: reliable checkpoints",
+   "state": "OPEN",
+   "url": "https://github.com/you/system/issues/6",
+   "updatedAt": "2030-01-03T10:00:00Z",
+   "body": "",
+   "comments": []
+  }
+ },
+ "runtime": {
+  "ok": true,
+  "result": {
+   "truncated": false,
+   "worktrees": [
+    {
+     "repo": "Game",
+     "displayName": "phase two build",
+     "agents": [
+      {
+       "agentType": "claude",
+       "state": "working",
+       "updatedAt": 1000000,
+       "prompt": "SECRET-PROMPT",
+       "lastAssistantMessage": "SECRET-REPLY"
+      },
+      {
+       "agentType": "codex",
+       "state": "done",
+       "updatedAt": 0
+      }
+     ]
+    },
+    {
+     "repo": "system",
+     "displayName": "queue fix",
+     "agents": [
+      {
+       "agentType": "opencode",
+       "state": "done",
+       "updatedAt": 900000
+      }
+     ]
+    },
+    {
+     "repo": "unrelated",
+     "displayName": "other",
+     "agents": [
+      {
+       "agentType": "pi",
+       "state": "working",
+       "updatedAt": 1000000
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

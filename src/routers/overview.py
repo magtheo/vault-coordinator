@@ -4,7 +4,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
-from src import overview
+from src import advisor, builders, dashboard, overview
 from src.auth import is_admin
 
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
@@ -41,6 +41,57 @@ class Draft(BaseModel):
 
 class Confirmed(Draft):
     login: str  # the identity shown in the confirmation step
+    revision: str  # the target's updatedAt shown in the confirmation step
+
+
+class Context(BaseModel):
+    refs: list[str]
+
+
+class Question(Context):
+    question: str
+
+
+async def _revision(repo: str, number: int) -> str:
+    rec = await overview.fetch_record("issue", repo, number)
+    if not rec["ok"]:
+        raise HTTPException(502, f"target unreachable, nothing posted: {rec['error']}")
+    return rec["data"]["updatedAt"]
+
+
+@router.get("/overview/dashboard")
+async def get_dashboard() -> dict:
+    return await dashboard.load_dashboard()
+
+
+@router.get("/overview/builders")
+async def get_builders() -> dict:
+    """Separate from the dashboard so a slow runtime never delays the records."""
+    return await builders.load_builders()
+
+
+@router.get("/overview/advisor")
+async def get_advisor() -> dict:
+    return advisor.status(overview.load_settings())
+
+
+@router.post("/overview/advisor/context", dependencies=[Depends(own_page)])
+async def advisor_context(context: Context) -> dict:
+    """What would be shared, rebuilt from live reads. Sends it nowhere."""
+    return {"text": dashboard.context_text(await dashboard.load_dashboard(), context.refs)}
+
+
+@router.post("/overview/advisor/ask", dependencies=[Depends(own_page)])
+async def advisor_ask(question: Question) -> dict:
+    settings = overview.load_settings()
+    if not advisor.status(settings)["ready"]:
+        context = ""  # refuse before reading anything
+    else:
+        context = dashboard.context_text(await dashboard.load_dashboard(), question.refs)
+    try:
+        return await advisor.ask(settings, question.question, context)
+    except advisor.AdvisorUnavailable as exc:
+        raise HTTPException(exc.status, str(exc))
 
 
 def _prepare(draft: Draft) -> tuple[str, int, str]:
@@ -106,7 +157,8 @@ async def get_ack(target: str, comment_url: str, login: str) -> dict:
 async def preview(draft: Draft) -> dict:
     """Step 1: what would be posted, where, and as whom. Writes nothing."""
     repo, number, body = _prepare(draft)
-    return {"login": await _login(), "repo": repo, "number": number, "body": body}
+    return {"login": await _login(), "repo": repo, "number": number, "body": body,
+            "revision": await _revision(repo, number)}
 
 
 @router.post("/overview/decision", dependencies=[Depends(own_page)])
@@ -115,6 +167,8 @@ async def post_decision(confirmed: Confirmed) -> dict:
     repo, number, body = _prepare(confirmed)
     if await _login() != confirmed.login:
         raise HTTPException(409, "gh login changed since confirmation; review again")
+    if await _revision(repo, number) != confirmed.revision:
+        raise HTTPException(409, "the target changed since you reviewed it; review again")
     try:
         url = await overview.post_comment(repo, number, body)
     except overview.GhTimeout:

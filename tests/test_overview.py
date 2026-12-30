@@ -184,7 +184,7 @@ def gh(monkeypatch):
             with open(args[args.index("--body-file") + 1]) as fh:
                 calls.append(["BODY", fh.read()])
             return URL + "\n"
-        return json.dumps({"comments": [
+        return json.dumps({"updatedAt": T0, "comments": [
             comment("mine", url=URL),
             comment("seen", author="fake-lead", at="2026-12-30T13:00:00Z"),
         ]})
@@ -201,27 +201,31 @@ def client(host="127.0.0.1", peer="127.0.0.1"):
 
 HDR = {"X-VC-Overview": "1"}
 DRAFT = {"target": "r#11", "text": "hello"}
+SEEN = {"login": "owner", "revision": T0}
 
 
 def test_preview_writes_nothing(gh):
     body = client().post("/api/overview/decision/preview", json=DRAFT, headers=HDR).json()
     assert body["login"] == "owner" and body["number"] == 11
-    assert gh == [["api", "user", "--jq", ".login"]]
+    assert body["revision"] == T0
+    assert [a[:2] for a in gh] == [["api", "user"], ["issue", "view"]]
 
 
 def test_post_only_comments(gh):
-    res = client().post("/api/overview/decision", json={**DRAFT, "login": "owner"}, headers=HDR)
+    res = client().post("/api/overview/decision", json={**DRAFT, **SEEN}, headers=HDR)
     assert res.json()["url"] == URL
-    post = gh[1]
+    post = gh[2]
     assert post[:5] == ["issue", "comment", "11", "-R", "owner/r"]
     assert post[5] == "--body-file" and len(post) == 7
-    assert gh[2] == ["BODY", f"hello\n\n{overview.MARKER}"]
+    assert gh[3] == ["BODY", f"hello\n\n{overview.MARKER}"]
 
 
 def test_post_guards(gh):
     c = client()
-    assert c.post("/api/overview/decision", json={**DRAFT, "login": "owner"}).status_code == 403
-    assert c.post("/api/overview/decision", json={**DRAFT, "login": "x"}, headers=HDR).status_code == 409
+    assert c.post("/api/overview/decision", json={**DRAFT, **SEEN}).status_code == 403
+    for stale in ({"login": "x"}, {"revision": "2020-01-01T00:00:00Z"}):
+        res = c.post("/api/overview/decision", json={**DRAFT, **SEEN, **stale}, headers=HDR)
+        assert res.status_code == 409
     assert client(host="evil.example").get("/api/overview").status_code == 403
     assert client(peer="10.0.0.9").get("/api/overview").status_code == 403
     assert not any(a[:2] == ["issue", "comment"] for a in gh)
@@ -231,10 +235,12 @@ def test_post_timeout_says_outcome_unknown(monkeypatch):
     async def fake(args, timeout=0):
         if args[0] == "api":
             return "owner"
+        if args[1] == "view":
+            return json.dumps({"updatedAt": T0})
         raise overview.GhTimeout("slow")
 
     monkeypatch.setattr(overview, "run_gh", fake)
-    res = client().post("/api/overview/decision", json={**DRAFT, "login": "owner"}, headers=HDR)
+    res = client().post("/api/overview/decision", json={**DRAFT, **SEEN}, headers=HDR)
     assert res.status_code == 504 and "may or may not" in res.json()["detail"]
 
 

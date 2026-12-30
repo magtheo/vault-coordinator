@@ -68,27 +68,31 @@ def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-async def run_gh(args: list[str], timeout: float = READ_TIMEOUT_S) -> str:
+async def run_command(argv: list[str], timeout: float, name: str) -> str:
     env = {**os.environ, "GH_PROMPT_DISABLED": "1"}
     try:
         proc = await asyncio.create_subprocess_exec(
-            "gh", *args,
+            *argv,
             stdin=asyncio.subprocess.DEVNULL,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
             env=env,
         )
     except OSError as exc:
-        raise GhError(f"cannot run gh: {exc}") from exc
+        raise GhError(f"cannot run {name}: {exc}") from exc
     try:
         out, err = await asyncio.wait_for(proc.communicate(), timeout)
     except asyncio.TimeoutError:
         proc.kill()
         await proc.wait()
-        raise GhTimeout(f"gh timed out after {timeout:g} s")
+        raise GhTimeout(f"{name} timed out after {timeout:g} s")
     if proc.returncode != 0:
-        raise GhError(err.decode(errors="replace").strip()[:300] or "gh failed")
+        raise GhError(err.decode(errors="replace").strip()[:300] or f"{name} failed")
     return out.decode(errors="replace")
+
+
+async def run_gh(args: list[str], timeout: float = READ_TIMEOUT_S) -> str:
+    return await run_command(["gh", *args], timeout, "gh")
 
 
 async def fetch_record(kind: str, repo: str, number: int) -> dict:

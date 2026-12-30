@@ -112,3 +112,46 @@ body.overview-theme #root { max-width: 900px; }
 .ov .ack.responded { color: #15803d; }
 .ov footer { margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--border);
   color: var(--text-dim); font-size: 11.5px; }
+
+/* dashboard */
+.ov button, .ov select { min-height: 44px; }
+.ov a:focus-visible, .ov button:focus-visible, .ov summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ov h2.kicker, .ov h3.kicker { margin-top: 14px; }
+.ov .items, .ov .focus { list-style: none; margin: 0; padding: 0; }
+.ov .item { padding: 9px 0; }
+.ov .item + .item { border-top: 1px solid var(--border); }
+.ov .item-title { display: block; font-weight: 600; padding: 2px 0; }
+.ov .item button { margin-top: 6px; }
+.ov .more summary, .ov .context summary { min-height: 44px; display: list-item; padding: 10px 0; }
+.ov details.more, .ov details.context { padding-left: 0; }
+.ov .empty { margin: 0; padding: 9px 0; color: var(--text-dim); }
+.ov .empty.down { color: #b45309; }
+.ov .stream { padding: 8px 12px; margin-bottom: 8px; }
+.ov .stream-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ov button.link { border: 0; background: none; padding: 0; margin: 0; font-weight: 700; font-size: 15px; color: var(--accent); text-align: left; }
+.ov .count { font-size: 12px; white-space: nowrap; color: var(--text-dim); }
+.ov .count.hot { color: #b45309; font-weight: 700; }
+.ov .state { font-size: 13px; }
+.ov .focus { font-size: 12.5px; color: var(--text-dim); margin-top: 4px; }
+.ov .focus li::before { content: "· "; }
+.ov button.project { display: block; width: 100%; text-align: left; margin-top: 8px; font-weight: 600; }
+.ov button.back { margin-top: 8px; }
+.ov .advisor {
+  position: fixed; inset: 0; z-index: 200; overflow-y: auto; padding: 12px;
+  background: var(--bg); color: var(--text);
+}
+@media (min-width: 900px) {
+  .ov .advisor { left: auto; width: 380px; border-left: 1px solid var(--border); box-shadow: -8px 0 24px rgba(0,0,0,.08); }
+}
+.ov .advisor h2 { font-size: 16px; margin: 0; }
+.ov .advisor-off { padding: 10px 12px; }
+.ov .context label { display: flex; gap: 8px; align-items: center; min-height: 44px; }
+.ov .advisor pre { white-space: pre-wrap; font-size: 11.5px; border: 1px dashed var(--border); border-radius: 8px; padding: 8px; }
+.ov .question { display: block; margin: 12px 0 8px; }
+.ov .question textarea {
+  display: block; width: 100%; font: inherit; font-size: 16px; padding: 8px;
+  border: 1px solid var(--border); border-radius: 8px; background: #fff; color: #171717;
+}
+.ov .session { padding: 4px 0; font-size: 13px; }
+.ov .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; border: 1.5px solid var(--text-dim); }
+.ov .dot.on { border: 0; background: #16a34a; }
