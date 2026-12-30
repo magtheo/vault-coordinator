@@ -33,7 +33,7 @@ function ensureToken(): boolean {
   return false;
 }
 
-async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
+export async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   const doFetch = () =>
     fetch(url, {
       ...init,

@@ -1,0 +1,22 @@
+{
+  "title": "Example project",
+  "mission": "One line about why the project exists.",
+  "default_owner": "your-login",
+  "records": {
+    "cycle": ["issue", "your-login/project", 1],
+    "design": ["issue", "your-login/project", 2],
+    "later": ["issue", "your-login/project", 3],
+    "review": ["issue", "your-login/assets", 4],
+    "first": ["pr", "your-login/project", 5]
+  },
+  "cycle_heading": "CYCLE 1",
+  "rows": [
+    {"title": "First step", "record": "first"},
+    {"title": "Playtest", "record": "cycle", "planned": "last", "sub": "Ends the cycle"}
+  ],
+  "review": {"lead": "Review the delivered files.", "name": "assets #4", "board_dir": "boards"},
+  "design_heading": "What is being designed.",
+  "later_text": "Direction only.",
+  "targets": [["your-login/project#1", "project #1"]],
+  "tracking": {"heading": "TRACKING", "repo": "your-login/plans", "issues": [6]}
+}

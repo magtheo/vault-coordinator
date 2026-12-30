@@ -7,10 +7,11 @@ import { TodaySchedule } from "./components/TodaySchedule";
 import { MachinesView } from "./components/MachinesView";
 import { ProjectsView } from "./components/ProjectsView";
 import { CalendarView } from "./components/CalendarView";
+import { Overview } from "./components/Overview";
 import { getTasks, getToday, getMachines, getProjectsOverview, getLabels } from "./api";
 
 export default function App() {
-  const [view, setView] = useState<View>("today");
+  const [view, setView] = useState<View>("overview");
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
   const [showMachines, setShowMachines] = useState(false);
@@ -70,6 +71,8 @@ export default function App() {
         </button>
       </header>
 
+      {view === "overview" && <Overview />}
+
       {view === "today" && (
         <TodaySchedule
           onSelectTask={setSelectedTask}
@@ -92,6 +95,13 @@ export default function App() {
 
       {/* Bottom tab bar */}
       <nav className="tab-bar">
+        <button
+          className={`tab ${view === "overview" ? "active" : ""}`}
+          onClick={() => setView("overview")}
+        >
+          <span className="tab-icon">🧭</span>
+          Overview
+        </button>
         <button
           className={`tab ${view === "today" ? "active" : ""}`}
           onClick={() => setView("today")}

@@ -34,6 +34,35 @@ agent backends, and a PWA frontend are implemented and running in production
 (single-user). See `TASKS.md` for the task history (V-001…V-074+) and
 `docs/design/` for the frozen design.
 
+## Project overview (M0)
+
+The first screen: live GitHub records for one project, plus a
+two-step recorder that posts the owner's decision as an issue comment. It
+reads and writes only through your local `gh` CLI (no tokens in the app).
+It cannot edit or close issues, merge, or dispatch agents.
+
+Needs Python 3.11+, Node 20+ and an authenticated `gh` (`gh auth status`).
+Standalone, with no other services. Which repos, issues and labels it shows
+comes from a local JSON file that is never committed (`overview.local.json`,
+`~/.config/vault-coordinator/overview.json`, or `$VC_OVERVIEW_CONFIG`):
+
+```bash
+git clone https://github.com/magtheo/vault-coordinator.git
+cd vault-coordinator
+cp overview.example.json overview.local.json   # edit; skip if you have the ~/.config file
+./scripts/overview.sh      # then open http://127.0.0.1:8655/overview
+```
+
+`PORT=9000 ./scripts/overview.sh` changes the port. The server binds
+127.0.0.1 only. In the full coordinator the same page is the PWA's Overview
+tab, behind the usual bearer token (`gh` must be authenticated for the user
+running the service).
+
+- Each read times out after 5 s and shows "unreachable at HH:MM". Nothing is cached.
+- After posting, the page polls that issue every 60 s while open. "Responded"
+  needs a comment from a **different GitHub account**; agents that comment
+  through your own account are counted but do not flip the state.
+
 ## Quickstart
 
 Backend (Python 3.11+):
