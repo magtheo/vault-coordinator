@@ -81,9 +81,17 @@ class FakeGh:
             if self.record is None:
                 raise rs.GhError("unreadable")
             return base64.b64encode(self.record.encode()).decode()
+        if args[0] == "api" and "contents/" in args[1]:
+            return base64.b64encode(
+                "## Entries\n\n| a |\n| - |\n| *(none)* |\n".encode()).decode()
         if args[:2] == ["issue", "view"]:
-            return json.dumps({"title": "Request", "updatedAt": self.updated,
-                               "url": "https://github.com/example-org/assets/issues/5"})
+            return json.dumps({"title": "Request", "state": "OPEN", "updatedAt": self.updated,
+                               "url": "https://github.com/example-org/assets/issues/5",
+                               "body": RECORD, "comments": []})
+        if args[:2] == ["pr", "view"]:
+            return json.dumps({"number": 12, "title": "Cycle PR", "state": "OPEN",
+                               "url": "https://github.com/example-org/game/pull/12",
+                               "updatedAt": self.updated, "mergedAt": None})
         if args[:2] == ["issue", "comment"]:
             if self.fail_post:
                 raise self.fail_post
@@ -350,3 +358,20 @@ def test_no_private_binding_is_tracked():
 def test_foreign_host_headers_are_refused(client):
     res = client.get("/", headers={"Host": "rebound.example"})
     assert res.status_code == 400
+
+
+def test_trusted_serve_name_can_read_and_preview_but_not_confirm(client, gh, monkeypatch):
+    from src.routers import review as rv
+    from starlette.middleware.trustedhost import TrustedHostMiddleware
+    monkeypatch.setattr(rv, "TRUSTED_NAMES", {"serve.example"})
+    mw = next(m for m in app.user_middleware if m.cls is TrustedHostMiddleware)
+    monkeypatch.setitem(mw.kwargs, "allowed_hosts", ["127.0.0.1", "localhost", "serve.example"])
+    app.middleware_stack = app.build_middleware_stack()
+    served = {"Host": "serve.example", **HEADERS}
+    assert client.get("/api/review/data", headers=served).status_code == 200
+    preview = client.post("/api/review/decision/preview", json=draft(), headers=served).json()
+    assert preview["sent"] is False
+    confirm = client.post("/api/review/decision/confirm",
+                          json={"token": preview["token"], "approved": True}, headers=served)
+    assert confirm.status_code == 403 and "loopback-only" in confirm.json()["detail"]
+    assert gh.posted == []
