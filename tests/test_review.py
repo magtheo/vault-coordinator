@@ -345,3 +345,8 @@ def test_no_private_binding_is_tracked():
     hits = [f"{f}: {t}" for f in files for t in terms
             if t.lower() in (ROOT / f).read_text(errors="replace").lower()]
     assert hits == []
+
+
+def test_foreign_host_headers_are_refused(client):
+    res = client.get("/", headers={"Host": "rebound.example"})
+    assert res.status_code == 400

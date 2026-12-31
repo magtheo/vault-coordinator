@@ -6,6 +6,7 @@ local model gateway and the untracked review config. Run through
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -19,7 +20,8 @@ from src.routers import review
 DIST = Path(__file__).parent.parent / "frontend" / "dist-review"
 
 app = FastAPI(title="Vault Coordinator — review", docs_url=None, redoc_url=None, openapi_url=None)
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+_EXTRA_HOSTS = [h for h in os.environ.get("VC_REVIEW_EXTRA_HOSTS", "").split(",") if h]
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", *_EXTRA_HOSTS])
 app.include_router(review.router, prefix="/api")
 
 
