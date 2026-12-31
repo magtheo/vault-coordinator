@@ -201,6 +201,14 @@ def test_preview_writes_nothing_then_confirm_posts_once(client, gh):
     assert again.status_code == 409 and len(gh.posted) == 1
 
 
+@pytest.mark.parametrize("decision_type", rs.DECISION_TYPES)
+def test_only_an_approval_states_what_acceptance_leaves_out(decision_type):
+    body = rs.compose_body(decision_type, draft()["revisions"], "yes")
+    assert (rs.ACCEPTANCE_SCOPE in body) == (decision_type == "Approve exact revision")
+    assert "does not admit them into the asset manifest" in rs.ACCEPTANCE_SCOPE
+    assert "does not authorize integration" in rs.ACCEPTANCE_SCOPE
+
+
 def test_confirm_needs_explicit_approval(client, gh):
     token = client.post("/api/review/decision/preview", json=draft(), headers=HEADERS).json()["token"]
     for body in ({"token": token}, {"token": token, "approved": False}, {"token": token, "approved": "true"}):

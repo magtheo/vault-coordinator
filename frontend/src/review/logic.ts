@@ -17,12 +17,76 @@ export function emptyDraft(view: View): Draft {
   return { target: view.decision.targets[0]?.id ?? "", type: "", text: "", quote: "" };
 }
 
-const DISPOSITION = /^\W*recommended disposition\W*?:.*$/gim;
+// An explicit ask for the advisor's own ruling, and the ways of declining one.
+const ASKS = /\brecommend|\bwhich would you\b|\bwhat would you (do|choose|pick|rule|decide)\b|\bwhat do you suggest\b|\bshould i (approve|accept|reject|hold|defer|request)|\b(your|which|what|a) (ruling|recommendation)\b/i;
+const DECLINES = /\b(don['’]?t|do not|without|no) (\w+ )?(recommend|ruling)/i;
+
+const MENU = /approve exact revision\W*\|\W*request changes|recommended disposition.*[|<]/i;
+const LABEL = /[*_]*\b(recommended (disposition|ruling|decision)|(my )?recommendation)\b[*_]*\s*(:|\bis\b)[*_]*/i;
+const HEADING = /^\W*(my )?(recommendation|recommended (disposition|ruling|decision))\W*$/i;
+const RULING = /^\W*(approve exact revision|request changes|hold\s*\/\s*defer|reject)\b/i;
+const VERDICT = /\b(accept(ing)?|approv\w*|request(ing)? changes|hold|defer\w*|reject\w*)\b/i;
+const ADVISES = /\b(i(['’]d| would)? (strongly )?(recommend|suggest|advise)|my recommendation|i(['’]d| would) (accept|approve|reject|hold|defer|request)|you should (accept|approve|reject|hold|defer|request))|^\W*(recommend|suggest)(ed|ing)?\b/i;
+
+export interface Shown {
+  body: string;
+  /** The advisor's ruling, only when the owner asked for one. */
+  ruling: string;
+  hidden: boolean;
+}
+
+/** An advisor reply as the page may show it. The prompt asks the model not to
+ *  volunteer rulings; this is what holds when it does anyway. */
+export function shownReply(reply: string, question: string): Shown {
+  const asked = ASKS.test(question) && !DECLINES.test(question);
+  const kept: string[] = [];
+  let ruling = "";
+  let hidden = false;
+  let section = false; // inside an unasked "Recommendation" heading
+  let started = false;
+  for (const line of reply.split("\n")) {
+    if (MENU.test(line)) continue;
+    if (section) {
+      if (line.trim()) { started = true; continue; }
+      if (!started) continue;
+      section = false;
+    }
+    if (!asked && HEADING.test(line)) {
+      hidden = section = true;
+      started = false;
+      continue;
+    }
+    let text = line;
+    const label = LABEL.exec(line);
+    if (label) {
+      const rest = line.slice(label.index + label[0].length);
+      const named = RULING.exec(rest);
+      const formal = /recommended/i.test(label[1]);
+      if (named || (!asked && (formal || VERDICT.test(rest)))) {
+        if (asked && named) ruling = (named[1] + rest.slice(named[0].length)).replace(/[*_`]/g, "").trim();
+        else hidden = true;
+        text = line.slice(0, label.index).replace(/[\s>*_`'"(-]+$/, "");
+        if (!text) continue;
+      }
+    }
+    if (!asked) {
+      const sentences = text.split(/(?<=[.!?])\s+/);
+      const rest = sentences.filter((s) => !(ADVISES.test(s) && VERDICT.test(s)));
+      if (rest.length < sentences.length) {
+        hidden = true;
+        text = rest.join(" ");
+        if (!text.trim()) continue;
+      }
+    }
+    kept.push(text);
+  }
+  return { body: kept.join("\n").replace(/\n{3,}/g, "\n\n").trim(), ruling, hidden };
+}
 
 /** Carry an advisor reply into the draft as a labelled quote. The ruling and the
  *  owner's direction are never written for them. */
 export function quoteReply(draft: Draft, reply: string): Draft {
-  const quote = reply.replace(DISPOSITION, "").replace(/\n{3,}/g, "\n\n").trim();
+  const quote = shownReply(reply, "").body.replace(/\n{3,}/g, "\n\n").trim();
   return { ...draft, quote: quote.slice(0, 6000) };
 }
 

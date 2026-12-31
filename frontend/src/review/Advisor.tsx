@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import { chat } from "./api";
-import { contextText, sharedSections, type Overrides } from "./logic";
+import { contextText, sharedSections, shownReply, type Overrides } from "./logic";
 import type { Turn, View } from "./types";
 
 interface Props {
@@ -19,6 +19,22 @@ interface Props {
   onClose: () => void;
   onUse: (reply: string) => void;
   onDraft: () => void;
+}
+
+function Reply({ turn, question, onUse }: { turn: Turn; question: string; onUse: (reply: string) => void }) {
+  const { body, ruling, hidden } = shownReply(turn.content, question);
+  return (
+    <>
+      <Markdown>{body}</Markdown>
+      {ruling && <p className="ruling"><strong>Advisor's recommended disposition:</strong> {ruling}</p>}
+      {hidden && <p className="muted">A ruling recommendation you did not ask for was hidden.</p>}
+      {body && (
+        <button type="button" className="quiet" onClick={() => onUse(body)}>
+          Quote in Lead Decision Draft
+        </button>
+      )}
+    </>
+  );
 }
 
 export function Advisor(p: Props) {
@@ -104,10 +120,7 @@ export function Advisor(p: Props) {
             </p>
             {t.role === "user" ? <p>{t.content}</p> : (
               <>
-                <Markdown>{t.content}</Markdown>
-                <button type="button" className="quiet" onClick={() => p.onUse(t.content)}>
-                  Quote in Lead Decision Draft
-                </button>
+                <Reply turn={t} question={p.turns[i - 1]?.content ?? ""} onUse={p.onUse} />
               </>
             )}
           </div>

@@ -124,6 +124,7 @@ input[type=checkbox] { width:22px; height:22px; flex:0 0 22px; }
 .dockscroll { flex:1; overflow-y:auto; overscroll-behavior:contain; padding:8px 14px; }
 .turn { border-top:1px solid var(--line); padding:10px 0; font-size:.93rem; }
 .turn.user { color:var(--muted); }
+.turn .ruling { border-top:1px dashed var(--line); padding-top:8px; }
 .ctx textarea { font-size:.8rem; }
 .suggest button { display:flex; text-align:left; width:100%; margin:8px 0; font-weight:500; }
 .ask { border-top:1px solid var(--line); padding:8px 14px; }

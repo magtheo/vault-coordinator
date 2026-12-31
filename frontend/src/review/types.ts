@@ -54,7 +54,7 @@ export interface Receipt {
 /** `text` is only ever the owner's own words; advisor text stays in `quote`. */
 export interface Draft { target: string; type: string; text: string; quote: string }
 export interface Compare {
-  board: string; width: number; height: number;
+  board: string; width: number; height: number; heading?: string;
   crop: { width: number; height: number };
   columns: { label: string; x: number }[];
   rows: { label: string; y: number }[];

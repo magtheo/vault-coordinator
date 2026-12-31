@@ -693,6 +693,10 @@ def find_target(settings: dict, target: str) -> dict:
     raise DecisionError(422, "unknown target record")
 
 
+ACCEPTANCE_SCOPE = ("_Acceptance of these exact hashes only: it does not admit them into the asset "
+                    "manifest and does not authorize integration or game use._")
+
+
 def compose_body(decision_type: str, revisions: list[dict], text: str, advisor_quote: str = "") -> str:
     """The owner's direction, then any advisor text in a labelled blockquote."""
     text = (text or "").strip()
@@ -719,7 +723,8 @@ def compose_body(decision_type: str, revisions: list[dict], text: str, advisor_q
     quote_block = ""
     if quoted:
         quote_block = QUOTE_HEADER + "\n\n" + "\n".join(f"> {ln}".rstrip() for ln in quoted.splitlines())
-    parts = [f"**Owner decision: {decision_type}**", bound, text, quote_block, MARKER]
+    scope = ACCEPTANCE_SCOPE if decision_type == "Approve exact revision" else ""
+    parts = [f"**Owner decision: {decision_type}**", bound, scope, text, quote_block, MARKER]
     body = "\n\n".join(p for p in parts if p)
     if len(body) > MAX_BODY_CHARS:  # never truncate: that would cut the marker
         raise DecisionError(422, "the comment is too long")

@@ -95,7 +95,9 @@ export function Comparison({ compare, boards, version }: {
                     top: pct(-row.y / compare.crop.height),
                   }} />
                 </button>
-                <figcaption>{col.label}</figcaption>
+                <figcaption>
+                  {[col.label, row.label, compare.heading && `${compare.heading} heading`].filter(Boolean).join(" · ")}
+                </figcaption>
               </figure>
             ))}
           </div>

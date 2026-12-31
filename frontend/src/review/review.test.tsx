@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
-import { contextText, emptyDraft, quoteReply } from "./logic";
+import { contextText, emptyDraft, quoteReply, shownReply } from "./logic";
 import type { View } from "./types";
 
 const view: View = {
@@ -66,6 +66,60 @@ describe("logic", () => {
   it("quotes a reply without writing the owner's ruling or direction", () => {
     const draft = quoteReply({ ...emptyDraft(view), text: "mine" }, "Why.\n**Recommended disposition:** Request changes.");
     expect(draft).toEqual({ ...emptyDraft(view), text: "mine", quote: "Why." });
+  });
+});
+
+describe("unasked rulings", () => {
+  const unasked = "How should I weigh the key finding for these revisions?";
+  const menu = "Recommended disposition: Approve exact revision | Request changes | Hold / Defer | Reject";
+
+  it("hides a volunteered ruling however it is written", () => {
+    for (const extra of [
+      "Recommended disposition: Approve exact revision",
+      "**Recommended disposition:** **Approve exact revision**",
+      "'Recommended disposition: Approve exact revision'.",
+      "Recommendation: approve.",
+      "## Recommendation\n\nApprove exact revision.",
+      "I would recommend approving these revisions.",
+      "Recommendation: accept as is, by sha256.",
+      "I'd accept them.",
+    ]) {
+      expect(shownReply(`The finding is minor.\n\n${extra}`, unasked), extra)
+        .toEqual({ body: "The finding is minor.", ruling: "", hidden: true });
+    }
+    expect(shownReply("Weigh it lightly. Recommended disposition: Reject", "list every step still needed"))
+      .toEqual({ body: "Weigh it lightly.", ruling: "", hidden: true });
+  });
+
+  it("shows an asked-for ruling on its own line", () => {
+    for (const q of ["What do you recommend?", "Which would you do?", "Give me your ruling"]) {
+      expect(shownReply("Fine. Recommended disposition: Hold / Defer", q), q)
+        .toEqual({ body: "Fine.", ruling: "Hold / Defer", hidden: false });
+    }
+    expect(shownReply("Recommended disposition: Reject", "do not recommend anything").ruling).toBe("");
+  });
+
+  it("never shows the template menu line, and leaves other advice alone", () => {
+    for (const q of [unasked, "What do you recommend?"]) {
+      expect(shownReply(`Why.\n${menu}`, q).body).toBe("Why.");
+      expect(shownReply(`Why.\n${menu}`, q).ruling).toBe("");
+    }
+    const gating = "Accepting does not admit anything into the manifest. I recommend checking the hashes.";
+    expect(shownReply(gating, unasked)).toEqual({ body: gating, ruling: "", hidden: false });
+  });
+
+  it("applies to the rendered reply and to the quote", async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByText("Discuss with Advisor (carries this evidence)"));
+    fireEvent.change(screen.getByLabelText("Your question"), { target: { value: "list every step" } });
+    fireEvent.click(screen.getByText("Ask"));
+    expect(await screen.findByText("Looks fine.")).toBeTruthy();
+    expect(screen.queryByText(/Recommended disposition/i)).toBeNull();
+    fireEvent.change(screen.getByLabelText("Your question"), { target: { value: "What do you recommend?" } });
+    fireEvent.click(screen.getByText("Ask"));
+    expect((await screen.findByText("Advisor's recommended disposition:")).parentElement!.textContent)
+      .toBe("Advisor's recommended disposition: Hold / Defer");
+    expect(screen.getAllByText("Advisor's recommended disposition:")).toHaveLength(1);
   });
 });
 
