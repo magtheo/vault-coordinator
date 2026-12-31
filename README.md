@@ -36,11 +36,11 @@ agent backends, and a PWA frontend are implemented and running in production
 
 ## Operator dashboard
 
-The app's home. It reads live GitHub records and shows, per workstream: what
-needs you, relevant tasks, the build list, the planning board and open
-questions, with a drill-down into one project's overview. Every item links to
-its record and says when it was read. It reads and writes only through your
-local `gh` CLI (no tokens in the app). The only write is an issue comment you
+The app's home. It reads live GitHub records and shows, per workstream and in
+this order: its purpose, now / next / later, what needs you, who is building,
+and every other record (collapsed, each listed once). Every item links to its
+record and says when it was read. It reads and writes only through your local
+`gh` CLI (no tokens in the app). The only write is an issue comment you
 confirm; it cannot edit or close issues, merge, or dispatch agents.
 
 Needs Python 3.11+, Node 20+ and an authenticated `gh` (`gh auth status`).
@@ -64,23 +64,38 @@ Repos, issue numbers and labels live in a local JSON file that is never
 committed (`overview.local.json`, `~/.config/vault-coordinator/overview.json`,
 or `$VC_OVERVIEW_CONFIG`). See `overview.example.json`.
 
-- `workstreams[]`: `id`, `name`, `repos` (open pull requests and drafts),
-  optional `focus` (otherwise the unfinished plan phases), `plan` (an approved
-  issue with `**Phase N — title**` lines, plus `phase_pr_pattern` to find each
-  phase's pull request by title), `reviews`, `queue`, `project`.
+- `workstreams[]`: `id`, `name`, `purpose` (one line shown first), `repos`
+  (open pull requests and drafts), optional `focus` and `later`, `plan` (an
+  approved issue with `**Phase N — title**` lines, plus `phase_pr_pattern` to
+  find each phase's pull request by title), `reviews`, `queue`, `project`.
+  The `project` workstream shows the project page's `rows` as now / next, under
+  the same names; `queue` titles join its "later" line.
 - `runtime.command`: the local agent runtime's JSON worktree listing, for the
-  Live builders section (agent kind, workspace title, state, age; never prompts
-  or transcripts). Sessions join a workstream by repo name; `runtime_repos` on a
-  workstream overrides which names. 5 s timeout, loaded separately from records.
+  builders list (agent kind, task and workspace titles, linked pull request,
+  state, age; never prompts or transcripts). Sessions join a workstream by repo
+  name; `runtime_repos` on a workstream overrides which names. A session counts
+  as active only if it had activity in the last 30 minutes; otherwise it is
+  shown as idle. 5 s timeout, loaded separately from records.
 - `advisor`: `enabled` (default `false`), `provider`, `model`. **No model is
   wired**: there is no provider client, so enabling it calls nothing.
 
 ### Behaviour
 
-- Each read times out after 5 s and shows "unreachable at HH:MM"; counts from
-  a partial read say "at least". Nothing is cached.
+- **Needs you** is one list, computed once and shown on the home, workstream and
+  project pages: drafts that ask for approval and have none recorded, and
+  reviews with batches ready and no stage-2 acceptance. Each says what is asked
+  and quotes what the record says is waiting on it (or says it does not say).
+- A draft is **superseded** (listed, marked, never asked about) when its title
+  names an earlier cycle than the approved plan's, or it is the "contract for PR
+  #N" of a closed or merged pull request in the plan's repository.
 - Drafts are issues whose title or first lines say draft or awaiting approval.
-  Approval is read from comments, never from the title.
+  Approval is read from comments (an owner approval or "Approval record"
+  headline), never from the title.
+- "Respond…" opens the form under the item itself. The bottom form preselects a
+  record only inside a workstream or project. "Approve" requires text.
+- Each read times out after 5 s and is retried once; then the banner names what
+  is missing from the page, and counts say "at least". Nothing is cached. The
+  comment post is never retried.
 - After posting, the page polls that issue every 60 s while open. "Responded"
   needs a comment from a **different GitHub account**; agents that comment
   through your own account are counted but do not flip the state.

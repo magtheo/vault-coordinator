@@ -52,11 +52,11 @@ class Question(Context):
     question: str
 
 
-async def _revision(repo: str, number: int) -> str:
+async def _target(repo: str, number: int) -> dict:
     rec = await overview.fetch_record("issue", repo, number)
     if not rec["ok"]:
-        raise HTTPException(502, f"target unreachable, nothing posted: {rec['error']}")
-    return rec["data"]["updatedAt"]
+        raise HTTPException(502, f"Nothing posted. {rec['error']}")
+    return rec["data"]
 
 
 @router.get("/overview/dashboard")
@@ -119,6 +119,13 @@ async def get_page() -> dict:
     """Headings and targets; no gh call, so the recorder works if reads fail."""
     settings = overview.load_settings()
     return {
+        "workstreams": [
+            {"id": w["id"], "name": w["name"], "purpose": w.get("purpose") or "",
+             "project": bool(w.get("project")),
+             "repos": sorted({*w.get("repos", []),
+                              *(settings["records"][k][1] for k in w.get("reviews", []))})}
+            for w in settings.get("workstreams", [])
+        ],
         **{k: settings[k] for k in
            ("title", "mission", "cycle_heading", "design_heading", "later_text", "targets")},
         "review_lead": settings["review"]["lead"],
@@ -157,8 +164,9 @@ async def get_ack(target: str, comment_url: str, login: str) -> dict:
 async def preview(draft: Draft) -> dict:
     """Step 1: what would be posted, where, and as whom. Writes nothing."""
     repo, number, body = _prepare(draft)
-    return {"login": await _login(), "repo": repo, "number": number, "body": body,
-            "revision": await _revision(repo, number)}
+    login, record = await _login(), await _target(repo, number)
+    return {"login": login, "repo": repo, "number": number, "body": body,
+            "title": record.get("title") or "", "revision": record["updatedAt"]}
 
 
 @router.post("/overview/decision", dependencies=[Depends(own_page)])
@@ -167,7 +175,7 @@ async def post_decision(confirmed: Confirmed) -> dict:
     repo, number, body = _prepare(confirmed)
     if await _login() != confirmed.login:
         raise HTTPException(409, "gh login changed since confirmation; review again")
-    if await _revision(repo, number) != confirmed.revision:
+    if (await _target(repo, number))["updatedAt"] != confirmed.revision:
         raise HTTPException(409, "the target changed since you reviewed it; review again")
     try:
         url = await overview.post_comment(repo, number, body)

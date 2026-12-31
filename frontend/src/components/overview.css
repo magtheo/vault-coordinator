@@ -155,3 +155,19 @@ body.overview-theme #root { max-width: 900px; }
 .ov .session { padding: 4px 0; font-size: 13px; }
 .ov .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; border: 1.5px solid var(--text-dim); }
 .ov .dot.on { border: 0; background: #16a34a; }
+
+/* orientation, needs-you, records */
+.ov .purpose { margin: 4px 0 2px; font-size: 14px; }
+.ov .stream h3.kicker { margin-top: 14px; }
+.ov .stream .card { background: var(--bg); }
+.ov .chip.focus { border: 1.5px solid var(--border); color: var(--text-dim); }
+.ov .need > div { margin-top: 2px; }
+.ov .links a { display: inline-block; margin-right: 10px; }
+.ov .need .form { margin-top: 6px; }
+.ov .tag { font-size: 10px; font-weight: 700; letter-spacing: 1px; color: #b45309; border: 1px solid #b45309; border-radius: 4px; padding: 0 4px; }
+.ov .stream details.more { padding-left: 0; }
+.ov .session .asof { margin-left: 14px; }
+@media (max-width: 480px) {
+  .ov .row { flex-wrap: wrap; }
+  .ov .row .meta { flex-basis: calc(100% - 30px); text-align: left; margin-left: 30px; white-space: normal; }
+}

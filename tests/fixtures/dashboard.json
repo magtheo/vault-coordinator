@@ -336,6 +336,7 @@
        "state": "working",
        "updatedAt": 1000000,
        "prompt": "SECRET-PROMPT",
+       "taskTitle": "Build phase two",
        "lastAssistantMessage": "SECRET-REPLY"
       },
       {

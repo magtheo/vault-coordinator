@@ -1,24 +1,20 @@
 /** Overview as controller (M0): live GitHub records (read by the server
  * through `gh`) plus a two-step decision recorder. Comments only. */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchJson } from "../api";
+import { Rows, type TimelineRow } from "./DashboardView";
 import "./overview.css";
 
 interface Source { label: string; url: string; ok: boolean; as_of: string }
 interface Comment { author: string; at: string; url: string; headline: string }
 interface Ack { state: "waiting" | "responded"; author?: string; at?: string; url?: string; same_account_later: number }
-interface Row {
-  title: string; sub: string | null; status: "done" | "doing" | "todo" | "unknown";
-  when_label: string | null; when: string | null; source: Source;
-  evidence: (Source & { state: string | null })[];
-}
 interface Board { url: string; ref: string; path: string; name: string }
 interface Item { source: Source; title: string | null; state: string | null; latest_at: string | null }
 interface Data {
   generated_at: string;
   cycle: { source: Source; approved_at: string | null; approval_url: string | null; goal: string | null };
-  rows: Row[];
+  rows: TimelineRow[];
   review: { source: Source; state: string | null; batches: Comment[]; latest: Comment | null; acceptances: Comment[]; boards: Board[] };
   design: { source: Source; approved_at: string | null; approval_url: string | null; approved: string | null; limit: string | null; boundary: string | null };
   later: { source: Source };
@@ -27,9 +23,10 @@ interface Data {
 export interface Page {
   title: string; mission: string; cycle_heading: string; design_heading: string; later_text: string;
   targets: [string, string][]; review_lead: string; review_name: string; tracking_heading: string;
+  workstreams: { id: string; name: string; purpose: string; project: boolean; repos: string[] }[];
 }
 interface Posted { url: string; repo: string; number: number; login: string; posted_at: string }
-interface Preview { login: string; repo: string; number: number; body: string; revision: string }
+interface Preview { login: string; repo: string; number: number; body: string; title: string; revision: string }
 
 const TEMPLATES = ["Approve", "Request changes", "Reject"];
 const STORE = "vc_decisions";
@@ -40,8 +37,20 @@ export const day = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 export const stamp = (iso: string) => `${day(iso)} ${hm(iso)}`;
 
-export const request = <T,>(url: string, init?: RequestInit) =>
-  fetchJson<T>(url, { signal: AbortSignal.timeout(45_000), cache: "no-store", ...init });
+/** Messages a person can act on, instead of "Failed to fetch" or "502: …". */
+export async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  try {
+    return await fetchJson<T>(url, { signal: AbortSignal.timeout(45_000), cache: "no-store", ...init });
+  } catch (e) {
+    const { name, message } = e as Error;
+    // A lost connection during the post leaves the outcome unknown.
+    const unsure = url === "/api/overview/decision"
+      ? " The comment may or may not have been posted: check the record before retrying." : "";
+    if (name === "TimeoutError") throw new Error(`The dashboard server did not answer in time.${unsure}`);
+    if (e instanceof TypeError) throw new Error(`Could not reach the dashboard server. Check that it is still running.${unsure}`);
+    throw new Error(message.replace(/^\d{3}: /, ""));
+  }
+}
 
 export const post = <T,>(url: string, body: unknown) =>
   request<T>(url, {
@@ -66,7 +75,15 @@ const Ext = ({ href, children, className }: { href: string; children: React.Reac
   <a href={href} target="_blank" rel="noreferrer" className={className}>{children}</a>
 );
 
-export function Overview({ onBack }: { onBack?: () => void }) {
+interface Slots {
+  onBack?: () => void;
+  /** The shared needs-you list; the argument adds this page's review detail. */
+  needs: (reviewExtra: ReactNode) => ReactNode;
+  actions?: ReactNode;
+  seed?: Seed & { n: number };
+}
+
+export function Overview({ onBack, needs, actions, seed }: Slots) {
   const queryClient = useQueryClient();
   const page = useQuery({
     queryKey: ["overview-page"],
@@ -97,9 +114,16 @@ export function Overview({ onBack }: { onBack?: () => void }) {
       {onBack && <button className="back" onClick={onBack}>← Dashboard</button>}
       <div className="head">
         <h1>{page.data.title}</h1>
-        <button onClick={() => { q.refetch(); queryClient.refetchQueries({ queryKey: ["overview-tracking"] }); }} disabled={q.isFetching}>
-          {q.isFetching ? "Reading…" : "Refresh"}
-        </button>
+        <div>
+          <button onClick={() => {
+            q.refetch();
+            queryClient.refetchQueries({ queryKey: ["overview-tracking"] });
+            queryClient.refetchQueries({ queryKey: ["dashboard"] });
+          }} disabled={q.isFetching}>
+            {q.isFetching ? "Reading…" : "Refresh"}
+          </button>
+          {actions}
+        </div>
       </div>
       <p className="mission">{page.data.mission}</p>
 
@@ -107,9 +131,15 @@ export function Overview({ onBack }: { onBack?: () => void }) {
         <div className="card needsyou"><div className="ny-lead">
           <b>Overview unreachable at {hm(q.errorUpdatedAt)}.</b> {(q.error as Error).message}
         </div></div>
-      ) : q.data ? <Records data={q.data} page={page.data} /> : <p className="later">Reading GitHub records…</p>}
+      ) : q.data ? <Records data={q.data} page={page.data} needs={needs} />
+        : <Skeleton names={["Now", "Needs you", "Being designed", "Later"]} />}
 
-      <Recorder targets={page.data.targets} />
+      {(q.data || q.isError) && (
+        <div id="record">
+          <Recorder key={seed?.n ?? 0} seed={seed}
+            targets={scopeTargets(page.data, page.data.workstreams.find((w) => w.project)?.id ?? null)} />
+        </div>
+      )}
 
       <Tracking heading={page.data.tracking_heading} />
 
@@ -123,10 +153,33 @@ export function Overview({ onBack }: { onBack?: () => void }) {
   );
 }
 
-const CHIP = { done: "✓", doing: "→", todo: "○", unknown: "?" };
+export function Skeleton({ names }: { names: string[] }) {
+  return (
+    <>
+      {names.map((n) => (
+        <section key={n}>
+          <p className="kicker">{n.toUpperCase()}</p>
+          <div className="card"><p className="empty">Reading GitHub records…</p></div>
+        </section>
+      ))}
+    </>
+  );
+}
 
-function Records({ data, page }: { data: Data; page: Page }) {
+function Records({ data, page, needs }: { data: Data; page: Page; needs: Slots["needs"] }) {
   const { cycle, rows, review, design, later } = data;
+  const boards = (
+    <>
+      <div className="boards">
+        {review.boards.map((b) => <Thumb key={b.url} board={b} />)}
+      </div>
+      {review.latest && (
+        <div className="asof">
+          Latest comment: <Ext href={review.latest.url}>{review.latest.headline.split(" (")[0]}</Ext> · {stamp(review.latest.at)}
+        </div>
+      )}
+    </>
+  );
   return (
     <>
       <section>
@@ -140,65 +193,13 @@ function Records({ data, page }: { data: Data; page: Page }) {
           <div className="goal">
             {cycle.goal ? `Cycle goal: ${cycle.goal}. ` : ""}<AsOf source={cycle.source} />
           </div>
-          {rows.map((row) => (
-            <div className="row" key={row.title} data-status={row.status}>
-              <div className={`chip ${row.status}`}>{CHIP[row.status]}</div>
-              <div className="main">
-                <div className="title">{row.title}</div>
-                {row.sub && <div className="sub">{row.sub}</div>}
-                {row.evidence.length > 0 && (
-                  <details>
-                    <summary>evidence</summary>
-                    {row.evidence.map((ev) => (
-                      <div key={ev.url}><AsOf source={ev} />{ev.state && ` · ${ev.state}`}</div>
-                    ))}
-                  </details>
-                )}
-                {row.status === "doing" && row.when && <div className="sub">updated {stamp(row.when)}</div>}
-              </div>
-              <div className="meta">
-                <div>
-                  {row.status === "done" && row.when ? `${day(row.when)} · `
-                    : row.status === "doing" ? "in progress · "
-                    : row.when_label && `${row.when_label} · `}
-                  <Ext href={row.source.url}>{row.source.label}</Ext>
-                </div>
-                {row.source.ok
-                  ? <div>as of {hm(row.source.as_of)}</div>
-                  : <div className="down">unreachable at {hm(row.source.as_of)}</div>}
-              </div>
-            </div>
-          ))}
+          <Rows rows={rows} />
         </div>
       </section>
 
       <section>
         <p className="kicker">NEEDS YOU</p>
-        <div className="card needsyou">
-          {!review.source.ok ? <div className="ny-lead"><AsOf source={review.source} /></div> : (
-            <>
-              <div className="ny-lead">
-                <b>{page.review_lead}</b> {review.batches.length} "batch ready" comments; the review is {review.state}.{" "}
-                {review.acceptances.length === 0
-                  ? "Nothing has been accepted yet: there is no stage-2 acceptance comment."
-                  : <>Possible stage-2 acceptance recorded: <Ext href={review.acceptances[0].url}>check it</Ext>.</>}
-              </div>
-              <div className="boards">
-                {review.boards.map((b) => <Thumb key={b.url} board={b} />)}
-              </div>
-              <div className="ny-items">
-                {review.batches.map((b) => (
-                  <div key={b.url}><Ext href={b.url}>{b.headline.split(" (")[0]}</Ext> · {stamp(b.at)}</div>
-                ))}
-                {review.latest && (
-                  <div className="latest">Latest: <Ext href={review.latest.url}>{review.latest.headline.split(" (")[0]}</Ext> · {stamp(review.latest.at)}</div>
-                )}
-                <AsOf source={review.source} />
-              </div>
-            </>
-          )}
-          <Ext className="cta" href={review.source.url}>Open the review — {page.review_name} →</Ext>
-        </div>
+        {needs(boards)}
       </section>
 
       <section>
@@ -239,7 +240,7 @@ function Thumb({ board }: { board: Board }) {
     <figure>
       <Ext href={board.url}>
         {q.data && <img src={q.data.src} alt={board.name} />}
-        <figcaption>{board.name}{q.isError && " — image unreachable"}</figcaption>
+        <figcaption>{board.name}{q.isError && " — image could not be read from GitHub (tried twice)"}</figcaption>
       </Ext>
     </figure>
   );
@@ -317,11 +318,33 @@ function loadPosted(): Posted[] {
 
 export interface Seed { target: string; template: string | null; text: string }
 
-export function Recorder({ targets, seed }: { targets: [string, string][]; seed?: Seed }) {
+/** The record choices for one workstream; all of them when there is no scope. */
+export function scopeTargets(page: Page, scope: string | null) {
+  const repos = page.workstreams.find((w) => w.id === scope)?.repos;
+  return {
+    list: repos ? page.targets.filter(([v]) => repos.includes(v.split("#")[0])) : page.targets,
+    // Preselect only inside a workstream: with no scope there is no safe default.
+    preselect: !!repos,
+  };
+}
+
+interface RecorderProps {
+  targets?: ReturnType<typeof scopeTargets>;
+  /** Answering one item: the target is not a choice and its title stays visible. */
+  fixed?: { target: string; title: string };
+  seed?: Seed;
+  titles?: Record<string, string>;
+}
+
+const OTHER = "__other";
+
+export function Recorder({ targets, fixed, seed, titles = {} }: RecorderProps) {
   // A seed (from "prepare") only fills the draft; posting still takes both steps.
-  const known = !seed || targets.some(([v]) => v === seed.target);
-  const [target, setTarget] = useState(seed ? (known ? seed.target : "") : targets[0][0]);
-  const [custom, setCustom] = useState(known ? "" : seed!.target);
+  const list = targets?.list ?? [];
+  const first = targets?.preselect ? list[0]?.[0] ?? "" : "";
+  const [choice, setChoice] = useState(
+    seed ? (list.some(([v]) => v === seed.target) ? seed.target : OTHER) : first);
+  const [custom, setCustom] = useState(seed?.target ?? "");
   const [template, setTemplate] = useState(seed?.template ?? "");
   const [text, setText] = useState(seed?.text ?? "");
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -329,7 +352,10 @@ export function Recorder({ targets, seed }: { targets: [string, string][]; seed?
   const [error, setError] = useState("");
   const [posted, setPosted] = useState<Posted[]>(loadPosted);
 
-  const draft = { target: target || custom, template: template || null, text };
+  const target = fixed?.target ?? (choice === OTHER ? custom.trim() : choice);
+  const title = fixed?.title ?? titles[target];
+  const needsText = template === "Approve" && !text.trim();
+  const draft = { target, template: template || null, text };
   const edit = (set: (v: string) => void) => (e: { target: { value: string } }) => {
     set(e.target.value);
     setPreview(null);
@@ -357,17 +383,22 @@ export function Recorder({ targets, seed }: { targets: [string, string][]; seed?
     setTemplate("");
   });
 
+  const mine = fixed ? posted.filter((p) => `${p.repo}#${p.number}` === fixed.target) : posted;
+
   return (
     <section>
-      <p className="kicker">RECORD A DECISION</p>
+      {!fixed && <p className="kicker">RECORD A DECISION</p>}
       <div className="card form">
-        <label>Target
-          <select value={target} onChange={edit(setTarget)} disabled={busy}>
-            {targets.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
-            <option value="">Other (repo#number)…</option>
-          </select>
-        </label>
-        {!target && (
+        {fixed ? <p>Answering <b>{fixed.title}</b> ({fixed.target})</p> : (
+          <label>Target
+            <select value={choice} onChange={edit(setChoice)} disabled={busy}>
+              <option value="">Choose a record…</option>
+              {list.map(([v, label]) => <option key={v} value={v}>{label}{titles[v] ? ` — ${titles[v]}` : ""}</option>)}
+              <option value={OTHER}>Other (repo#number)…</option>
+            </select>
+          </label>
+        )}
+        {!fixed && choice === OTHER && (
           <label>Repo#number
             <input value={custom} onChange={edit(setCustom)} placeholder="owner/repo#123" disabled={busy} />
           </label>
@@ -379,25 +410,30 @@ export function Recorder({ targets, seed }: { targets: [string, string][]; seed?
           </select>
         </label>
         <label>Text
-          <textarea rows={3} value={text} onChange={edit(setText)} disabled={busy} />
+          <textarea rows={3} value={text} onChange={edit(setText)} disabled={busy}
+            placeholder={template === "Approve" ? "What exactly are you approving?" : ""} />
         </label>
 
         {preview ? (
           <div className="confirm" role="alertdialog">
-            <b>Post this comment as {preview.login} on {preview.repo}#{preview.number}?</b>
+            <b>Post this comment as {preview.login} on {preview.repo}#{preview.number} “{preview.title}”?</b>
+            {template === "Approve" && <p>You are approving: <b>{preview.title || title}</b></p>}
             <pre>{preview.body.replace("<!-- vc-decision -->", "").trim()}</pre>
             <p className="asof">One comment. It does not approve a pull request or start any work.</p>
             <button className="cta" onClick={confirm} disabled={busy}>{busy ? "Posting…" : "Post"}</button>
             <button onClick={() => setPreview(null)} disabled={busy}>Back</button>
           </div>
         ) : (
-          <button className="cta" onClick={review} disabled={busy || (!template && !text.trim())}>
-            Review before posting
-          </button>
+          <>
+            {needsText && <p className="asof">An approval needs text: say what you are approving.</p>}
+            <button className="cta" onClick={review} disabled={busy || !target || needsText || (!template && !text.trim())}>
+              Review before posting
+            </button>
+          </>
         )}
         {error && <div className="down" role="alert">{error}</div>}
       </div>
-      {posted.map((p) => <PostedCard key={p.url} posted={p} />)}
+      {mine.map((p) => <PostedCard key={p.url} posted={p} />)}
     </section>
   );
 }

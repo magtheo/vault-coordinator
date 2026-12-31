@@ -69,42 +69,124 @@ def titles(items):
     return [i["title"] for i in items]
 
 
+def row_titles(ws, part):
+    return [r["title"] for r in ws["timeline"][part]]
+
+
+def everywhere(model):
+    """Record URLs across needs-you, the timeline and the record list."""
+    urls = [i["url"] for i in model["attention"] + model["records"] if i.get("group") != "gap"]
+    urls += [r["source"]["url"] for w in model["workstreams"]
+             for part in ("now", "next") for r in w["timeline"][part] if r["source"]]
+    return [u.split("#")[0] for u in urls]
+
+
 def test_every_section_joins_from_fixtures(world):
     m = world.model()
     game, system = m["workstreams"]
     assert m["complete"] and m["failures"] == []
     assert (game["needs_you"], system["needs_you"]) == (2, 0)
-    assert sorted(i["kind"] for i in m["attention"]) == ["draft", "review"]
-    assert game["focus"] == ["Phase 2 — Real systems", "Phase 3 — Close the cycle"]
-    assert system["focus"] == ["Queue reliability"]
-    assert game["state"] == "Phase 2 in progress (PR #12) · 1 open pull request"
-    assert len(game["recent"]) == 3
-    assert set(titles(m["tasks"])) == {
-        "Cycle 1 Phase 2: real systems", "Fix the queue reader", "Phase 3 — Close the cycle",
-        "Batch 1 ready for stage-2 review", "Batch 2 ready for stage-2 review"}
-    assert [i["kind"] for i in m["tasks"]] == ["batch", "batch", "phase", "pr", "pr"]
-    assert titles(m["build"]) == [
-        "Phase 3 — Close the cycle", "Transport, in a later cycle", "Track: reliable checkpoints"]
-    assert [(i["title"], i["status"]) for i in m["planning"]] == [
-        ("Direction: transport", "awaiting"), ("Investigation notes", "draft"),
-        ("Plan: first cycle", "approved")]
-    assert sorted(i["kind"] for i in m["questions"]) == ["gap", "waiting", "waiting"]
-    for section in ("attention", "tasks", "planning", "build", "questions"):
-        for item in m[section]:
-            assert item["url"].startswith("https://github.com/") and item["as_of"] and item["ok"]
-            assert item["ws"] in ("game", "system")
+    assert [i["kind"] for i in m["attention"]] == ["review", "draft"]
+    for need in m["attention"]:
+        assert need["ask"] and need["blocks"]
+    assert row_titles(game, "now") == [
+        "Phase 1 — Render the area", "Phase 1b — Character trial", "Phase 2 — Real systems"]
+    # The queued record that is waiting for the owner is listed there, not twice.
+    assert row_titles(game, "next") == ["Phase 3 — Close the cycle"]
+    assert [r["status"] for r in game["timeline"]["now"]] == ["done", "done", "doing"]
+    assert row_titles(system, "now") == ["Queue reliability"]
+    assert row_titles(system, "next") == ["Track: reliable checkpoints"]
+    assert game["state"] == "1 open pull request"
+    assert [(i["group"], i["title"]) for i in m["records"]] == [
+        ("open", "Fix the queue reader"), ("draft", "Investigation notes")]
+    for item in m["attention"] + m["records"]:
+        assert item["url"].startswith("https://github.com/") and item["as_of"] and item["ok"]
+        assert item["ws"] in ("game", "system")
+
+
+def test_each_record_appears_once(world):
+    urls = everywhere(world.model())
+    # Phases without a pull request share the plan issue's link; nothing else repeats.
+    repeats = {u for u in urls if urls.count(u) > 1}
+    assert repeats <= {"https://github.com/you/game/issues/1"}
+
+
+def test_project_rows_replace_plan_phase_names(world):
+    world.settings["rows"] = [
+        {"title": "Real systems", "record": "live"},
+        {"title": "The ending", "record": "plan", "planned": "next", "sub": "s"}]
+    world.settings["records"]["live"] = ["pr", "you/game", 12]
+    world.gh["pr view you/game 12"] = world.gh["pr list you/game all"][0]
+    world.settings["later_text"] = "Someday."
+    game = world.model()["workstreams"][0]
+    assert row_titles(game, "now") == ["Real systems"]
+    assert row_titles(game, "next") == ["The ending"]
+    assert game["timeline"]["later"] == "Someday. Transport, in a later cycle."
+    assert not any(t.startswith("Phase") for t in row_titles(game, "now") + row_titles(game, "next"))
+
+
+def draft(number, title, body="Status: awaiting owner approval.", comments=()):
+    return {"number": number, "title": title, "state": "OPEN", "body": body,
+            "url": f"https://github.com/you/game/issues/{number}",
+            "updatedAt": "2030-01-03T10:00:00Z",
+            "comments": [{"author": {"login": "owner"}, "body": c,
+                          "createdAt": "2030-01-04T00:00:00Z", "url": "c"} for c in comments]}
+
+
+def test_superseded_and_settled_drafts_are_never_asked_for(world):
+    world.settings["workstreams"][0]["plan"]["phase_pr_pattern"] = "Cycle 4 Phase {n}"
+    world.gh["pr list you/game all"].append(
+        {**world.gh["pr list you/game all"][0], "number": 41, "state": "CLOSED"})
+    world.gh["issue list you/game open"] += [
+        draft(30, "Discovery cycle 3: darkness (DRAFT)"),
+        draft(31, "Contract for PR #41 (DRAFT)"),
+        draft(32, "Representation study (DRAFT)", comments=["**Approval record (rev 2)**"]),
+        draft(33, "Another study (DRAFT)", comments=["Approval record pending"])]
+    m = world.model()
+    asked = titles(m["attention"])
+    assert "Another study" in asked
+    groups = {i["title"]: (i["group"], i["note"]) for i in m["records"]}
+    assert groups["Discovery cycle 3: darkness"] == (
+        "superseded", "superseded: cycle 4 is approved and current")
+    assert groups["Contract for PR #41"][0] == "superseded"
+    assert groups["Representation study"][0] == "approved"
+    for title in groups:
+        assert title not in asked
+
+
+@pytest.mark.parametrize("body,expected", [
+    ("> **Status: DRAFT.** It authorizes no implementation. Nothing is changed until this is approved.",
+     "Nothing is changed until this is approved."),
+    ("Approving records intent, so PR #5 can merge.", "Approving records intent, so PR #5 can merge."),
+    ("Just notes.", None),
+])
+def test_what_waits_is_quoted_from_the_record(body, expected):
+    assert dashboard.blocks_line(body) == expected
+
+
+def test_reads_retry_once(world, monkeypatch):
+    real, seen = overview.run_gh, []
+
+    async def flaky(args, timeout=overview.READ_TIMEOUT_S):
+        seen.append(tuple(args))
+        if seen.count(tuple(args)) == 1:
+            raise overview.GhTimeout("gh timed out after 5 s")
+        return await real(args, timeout)
+
+    monkeypatch.setattr(overview, "run_gh", flaky)
+    assert world.model()["complete"]
 
 
 def test_phase_number_does_not_match_its_sibling(world):
     world.gh["pr list you/game all"] = [
         p for p in world.gh["pr list you/game all"] if p["number"] != 10]
-    assert "Phase 1 — Render the area" in titles(world.model()["build"])
+    assert "Phase 1 — Render the area" in row_titles(world.model()["workstreams"][0], "next")
 
 
 def test_unapproved_plan_starts_nothing(world):
     world.gh["issue view you/game 1"]["comments"] = []
     m = world.model()
-    assert not [i for i in m["build"] if i["kind"] == "phase"]
+    assert not [t for t in row_titles(m["workstreams"][0], "next") if t.startswith("Phase")]
     assert "plan has no owner approval" in m["workstreams"][0]["state"]
 
 
@@ -122,12 +204,15 @@ def test_unreachable_is_never_zero(world):
     assert not m["complete"] and not game["complete"] and system["complete"]
     assert "some records unreachable" in game["state"]
     assert [f["url"] for f in m["failures"]] == ["https://github.com/you/game/issues"]
-    assert m["planning"] == []
+    assert not [i for i in m["attention"] if i["kind"] == "draft"]
+    assert m["failures"][0]["title"] == (
+        "Game development: drafts and approvals from game may be missing")
+    assert "tried twice" in m["failures"][0]["note"]
 
 
 def test_truncated_list_is_a_gap(world):
     world.gh["issue list you/system open"] *= dashboard.LIST_LIMIT
-    assert "Issue list is truncated" in titles(world.model()["questions"])
+    assert "Issue list is truncated" in titles(world.model()["records"])
 
 
 def render(model, scope=None, builders=None) -> str:
@@ -141,31 +226,29 @@ def render(model, scope=None, builders=None) -> str:
 
 
 def section(html: str, name: str) -> str:
-    return html.split(f'<section id="{name}"')[1].split("</section>")[0]
+    """One top-level section, up to the next one."""
+    return html.split(f'<section id="{name}"')[1].split('<section id="')[0]
 
 
-def test_every_section_renders_from_fixtures(world):
+def test_workstream_is_read_in_order(world):
+    world.settings["workstreams"][0]["purpose"] = "Why the game exists"
     model = world.model()
-    html = render(model)  # node only reads the model handed to it
-    assert "Direction: transport" in section(html, "attention")
-    assert "Game development" in section(html, "workstreams")
-    assert "Development system" in section(html, "workstreams")
-    assert "Project: Example" in section(html, "workstreams")
-    assert "Fix the queue reader" in section(html, "tasks")
-    assert "Transport, in a later cycle" in section(html, "build")
-    assert "Investigation notes" in section(html, "planning")
-    assert "no response from another account" in section(html, "questions")
-    assert "as of " in html and "unreachable" not in html
+    html = section(render(model), "ws-game")  # node only reads the model handed to it
+    order = ["Why the game exists", ">NOW<", ">NEXT<", ">NEEDS YOU<", ">BUILDERS<", ">ALL OTHER RECORDS<"]
+    positions = [html.index(mark) for mark in order]
+    assert positions == sorted(positions)
+    assert "Direction: transport" in html and "Asked of you:" in html and "Waits on it:" in html
+    assert "Project: Example" in html and "as of " in html and "unreachable" not in html
+    assert "Fix the queue reader" in section(render(model), "ws-system")
 
 
 def test_workstream_view_and_outage_render(world):
     del world.gh["issue list you/game open"]
     html = render(world.model(), scope="game")
     assert "Fix the queue reader" not in html
-    assert "unreachable at " in section(html, "failures")
-    assert "at least 1 need you" in section(html, "workstreams")
-    assert "Incomplete: some records were unreachable." in section(html, "planning")
-    assert "No open drafts." not in html
+    assert "may be missing" in section(html, "failures")
+    assert "at least 1 need you" in section(html, "ws-game")
+    assert "Incomplete: some records were unreachable." in section(html, "ws-game")
 
 
 def test_example_config_is_generic_and_complete(world):
@@ -274,20 +357,31 @@ def test_runtime_outage_is_reported(world, monkeypatch):
     assert out["configured"] and not out["ok"] and out["workstreams"] == {} and out["as_of"]
 
 
+def test_quiet_working_session_is_idle_and_carries_its_task(world):
+    out = joined(world)
+    assert out["workstreams"]["game"][0]["phase"] == "active"
+    assert out["workstreams"]["game"][0]["task"] == "Build phase two"
+    late = joined(world, now=1000.0 + 10 * 3600)
+    assert late["workstreams"]["game"][0]["phase"] == "idle"
+
+
 def test_builders_render_and_filter_by_workstream(world):
     model = world.model()
     floor = {"configured": True, "ok": True, "as_of": "2030-01-01T00:00:00Z", **joined(world)}
-    home = section(render(model, builders=floor), "builders")
-    assert "phase two build" in home and "queue fix" in home
-    drill = section(render(model, "system", floor), "builders")
-    assert "queue fix" in drill and "phase two build" not in drill
-    assert "Asking the runtime" in section(render(model), "builders")
-    down = {**floor, "ok": False}
-    assert "Runtime unreachable at " in section(render(model, builders=down), "builders")
+    home = render(model, builders=floor)
+    assert "Build phase two" in section(home, "ws-game") and "queue fix" in section(home, "ws-system")
+    drill = render(model, "system", floor)
+    assert "queue fix" in drill and "Build phase two" not in drill
+    assert "Asking the runtime" in render(model)
+    assert "Runtime unreachable at " in render(model, builders={**floor, "ok": False})
+    late = {**floor, **joined(world, now=1000.0 + 10 * 3600)}
+    html = section(render(model, builders=late), "ws-game")
+    assert "Nobody is actively building" in html and "idle · quiet for 10 h" in html
 
 
 def test_attribution_comes_from_the_records(world):
     m = world.model()
     built = m["workstreams"][0]["built"]
     assert built["title"] == "last built by Some Model 2.5" and built["url"].endswith("/pull/12")
-    assert any("drafted by the planning lead" in i["note"] for i in m["planning"])
+    world.gh["issue list you/game open"][2]["body"] = "Drafted by the planning lead under Orca."
+    assert any("drafted by the planning lead" in i["note"] for i in world.model()["records"])

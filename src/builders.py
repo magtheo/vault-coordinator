@@ -1,8 +1,9 @@
 """Live builders: which agent sessions are on each workstream's projects.
 
 Reads the local agent runtime's worktree listing (command from the untracked
-config). Coordination level only: agent kind, workspace title, state and age.
-The listing also carries prompts and messages; those fields are never copied.
+config). Coordination level only: agent kind, task and workspace titles, linked pull
+request, state and age. The listing also carries prompts and messages; those
+fields are never copied.
 """
 from __future__ import annotations
 
@@ -13,6 +14,25 @@ from src import overview as ov
 
 # A finished session stays listed this long.
 RECENT_DONE_S = 24 * 3600
+# "working" with no activity for longer than this is shown as idle.
+ACTIVE_S = 30 * 60
+
+
+def _task(agent: dict) -> str | None:
+    """The session's task title; never its prompt or messages."""
+    for field in ("taskTitle", "displayName", "conversationName"):
+        lines = str(agent.get(field) or "").strip().splitlines()
+        if lines:
+            return lines[0][:120]
+    return None
+
+
+def _phase(state: str, age: int | None) -> str:
+    if state == "done":
+        return "done"
+    if age is None or age > ACTIVE_S:
+        return "idle"
+    return "active" if state == "working" else "waiting"
 
 
 def _repos(ws: dict) -> set[str]:
@@ -42,9 +62,12 @@ def join_sessions(workstreams: list[dict], listing: dict, now: float) -> dict:
                     "agent": str(agent.get("agentType") or "agent"),
                     "workspace": str(tree.get("displayName") or tree.get("branch") or repo),
                     "repo": repo, "state": state, "age_s": age,
+                    "task": _task(agent), "phase": _phase(state, age),
+                    "pr": (tree.get("linkedPR") or {}).get("number"),
                 })
     for sessions in streams.values():
-        sessions.sort(key=lambda s: (s["state"] == "done", s["age_s"] or 0))
+        rank = ("active", "waiting", "idle", "done")
+        sessions.sort(key=lambda s: (rank.index(s["phase"]), s["age_s"] or 0))
     return {"workstreams": streams, "elsewhere_active": elsewhere,
             "truncated": bool(result.get("truncated"))}
 

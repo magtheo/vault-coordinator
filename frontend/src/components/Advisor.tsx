@@ -1,16 +1,15 @@
 /** Advisor pane: what would be shared, a question, proposed actions the owner
  * must take through the recorder. No model is wired. */
 import { useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import type { Item } from "./DashboardView";
-import { post, request, type Seed } from "./Overview";
+import { post, type Seed } from "./Overview";
 
-interface Status { enabled: boolean; provider: string; model: string; ready: boolean }
+export interface AdvisorStatus { enabled: boolean; provider: string; model: string; ready: boolean }
 interface Reply { answer: string; proposals: (Seed & { why: string })[] }
 
 /** Remounted per scope by the parent, so a switch asks for a fresh context. */
-export function AdvisorPane({ title, items, draft, onDraft, onClose, onPrepare }: {
-  title: string; items: Item[]; draft: string; onDraft: (v: string) => void;
+export function AdvisorPane({ title, items, status, draft, onDraft, onClose, onPrepare }: {
+  title: string; items: Item[]; status?: AdvisorStatus; draft: string; onDraft: (v: string) => void;
   onClose: () => void; onPrepare: (seed: Seed) => void;
 }) {
   const [removed, setRemoved] = useState<Set<string>>(new Set());
@@ -19,11 +18,6 @@ export function AdvisorPane({ title, items, draft, onDraft, onClose, onPrepare }
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
-  const status = useQuery({
-    queryKey: ["advisor"], queryFn: () => request<Status>("/api/overview/advisor"),
-    retry: false, networkMode: "always",
-  });
-
   useEffect(() => {
     heading.current?.focus();
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -40,6 +34,10 @@ export function AdvisorPane({ title, items, draft, onDraft, onClose, onPrepare }
     try { await work(); } catch (e) { setNote((e as Error).message); } finally { setBusy(false); }
   };
   const context = async () => (await post<{ text: string }>("/api/overview/advisor/context", { refs })).text;
+  const chosen = unique.filter((i) => !removed.has(i.url));
+  const waiting = chosen.filter((i) => "ask" in i).length;
+  const failed = chosen.filter((i) => !i.ok).length;
+  const read = chosen.map((i) => i.as_of).sort()[0];
   const toggle = (url: string) => {
     const next = new Set(removed);
     if (!next.delete(url)) next.add(url);
@@ -50,18 +48,24 @@ export function AdvisorPane({ title, items, draft, onDraft, onClose, onPrepare }
   return (
     <aside className="advisor" role="dialog" aria-label="Advisor">
       <div className="head">
-        <h2 tabIndex={-1} ref={heading}>Discuss: {title}</h2>
+        <h2 tabIndex={-1} ref={heading}>Advisor: {title}</h2>
         <button onClick={onClose}>Close</button>
       </div>
-      {status.data && !status.data.ready && (
+      {status && !status.ready && (
         <p className="card advisor-off">
-          The advisor is off: {status.data.enabled ? "no model is wired." : "no model has been chosen."}{" "}
+          The advisor is off: {status.enabled ? "no model is wired." : "no model has been chosen."}{" "}
           Nothing is sent to any model. You can inspect and copy what it would see.
         </p>
       )}
 
+      <p>
+        It would see {chosen.length} records: {waiting} waiting for you and {chosen.length - waiting} others
+        {failed > 0 && `, ${failed} unreachable`}
+        {read && `, read at ${new Date(read).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`}.
+        Titles, status and links only.
+      </p>
       <details className="context">
-        <summary>What the advisor sees: {refs.length} of {unique.length} records</summary>
+        <summary>Choose records ({refs.length} of {unique.length})</summary>
         {unique.map((i) => (
           <label key={i.url}>
             <input type="checkbox" checked={!removed.has(i.url)} onChange={() => toggle(i.url)} />
@@ -70,14 +74,19 @@ export function AdvisorPane({ title, items, draft, onDraft, onClose, onPrepare }
         ))}
       </details>
       <button onClick={() => run(async () => setShared(await context()))} disabled={busy}>
-        Inspect exactly what would be shared
+        Prepare the exact text
       </button>
-      {shared !== null && <pre>{shared || "Nothing selected."}</pre>}
+      {shared !== null && (
+        <details className="context">
+          <summary>Show the exact text ({shared.length} characters)</summary>
+          <pre>{shared || "Nothing selected."}</pre>
+        </details>
+      )}
 
       <label className="question">Your question
         <textarea rows={3} value={draft} onChange={(e) => onDraft(e.target.value)} />
       </label>
-      <button className="cta" disabled={busy || !status.data?.ready || !draft.trim()}
+      <button className="cta" disabled={busy || !status?.ready || !draft.trim()}
         onClick={() => run(async () => setReply(await post<Reply>("/api/overview/advisor/ask", { refs, question: draft })))}>
         Ask
       </button>

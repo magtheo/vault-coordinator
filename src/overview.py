@@ -95,6 +95,23 @@ async def run_gh(args: list[str], timeout: float = READ_TIMEOUT_S) -> str:
     return await run_command(["gh", *args], timeout, "gh")
 
 
+async def read_gh(args: list[str]) -> str:
+    """A read, retried once: GitHub is occasionally slow or returns a 5xx.
+    Never used for the comment post, which must not be repeated."""
+    try:
+        return await run_gh(args)
+    except GhError:
+        return await run_gh(args)
+
+
+def read_error(exc: Exception) -> str:
+    """One line a person can act on."""
+    if isinstance(exc, GhTimeout):
+        return f"GitHub timed out after {READ_TIMEOUT_S:g} s (tried twice)"
+    lines = str(exc).strip().splitlines()
+    return f"GitHub could not be read (tried twice): {lines[0][:160] if lines else 'no detail'}"
+
+
 async def fetch_record(kind: str, repo: str, number: int) -> dict:
     """One live record. Never raises: failure is a value the page renders."""
     fields = _PR_FIELDS if kind == "pr" else _ISSUE_FIELDS
@@ -105,10 +122,10 @@ async def fetch_record(kind: str, repo: str, number: int) -> dict:
         "url": f"https://github.com/{repo}/{path}/{number}",
     }
     try:
-        raw = await run_gh([kind, "view", str(number), "-R", repo, "--json", fields])
+        raw = await read_gh([kind, "view", str(number), "-R", repo, "--json", fields])
         rec.update(ok=True, data=json.loads(raw))
     except (GhError, ValueError) as exc:
-        rec.update(ok=False, data=None, error=str(exc))
+        rec.update(ok=False, data=None, error=read_error(exc))
     rec["fetched_at"] = now_iso()
     return rec
 
@@ -263,7 +280,7 @@ async def load_board(ref: str, path: str) -> str:
     if not re.fullmatch(_board_path(settings["review"]["board_dir"]), path) \
             or not re.fullmatch(r"[A-Za-z0-9._-]+", ref):
         raise ValueError("not a review image")
-    content = "".join((await run_gh(
+    content = "".join((await read_gh(
         ["api", f"repos/{repo}/contents/{path}?ref={ref}", "--jq", ".content"])).split())
     if not content:
         raise GhError("image too large to preview")
@@ -328,6 +345,16 @@ def _plan_row(title: str, sub: str, when_label: str, rec: dict) -> dict:
             "when_label": when_label if rec["ok"] else None, "when": None, "evidence": []}
 
 
+def build_rows(settings: dict, r: dict[str, dict]) -> list[dict]:
+    """The project's done / doing / next rows, shared by every page."""
+    return [
+        _plan_row(row["title"], row["sub"], row["planned"], r[row["record"]])
+        if "planned" in row else
+        _pr_row(row["title"], r[row["record"]], [r[k] for k in row.get("evidence", [])])
+        for row in settings.get("rows", [])
+    ]
+
+
 def build_overview(settings: dict, r: dict[str, dict]) -> dict:
     """Settings + one record per settings["records"] key → page model."""
     i40, i50, f35 = r["cycle"], r["design"], r["review"]
@@ -340,12 +367,7 @@ def build_overview(settings: dict, r: dict[str, dict]) -> dict:
             cycle.update(approved_at=approval["createdAt"], approval_url=approval["url"])
         cycle["goal"] = cycle_goal(i40["data"]["body"])
 
-    rows = [
-        _plan_row(row["title"], row["sub"], row["planned"], r[row["record"]])
-        if "planned" in row else
-        _pr_row(row["title"], r[row["record"]], [r[k] for k in row.get("evidence", [])])
-        for row in settings["rows"]
-    ]
+    rows = build_rows(settings, r)
 
     review = {"source": _source(f35), "state": None, "batches": [], "latest": None,
              "acceptances": [], "boards": []}
@@ -422,6 +444,8 @@ def compose_body(template: str | None, text: str) -> str:
     text = (text or "").strip()
     if template and template not in TEMPLATES:
         raise ValueError("unknown template")
+    if template == "Approve" and not text:
+        raise ValueError("say what you are approving: an approval needs text")
     if not template and not text:
         raise ValueError("choose a template or write something")
     parts = [f"**Owner decision: {template}**" if template else "", text, MARKER]

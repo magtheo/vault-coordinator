@@ -15,7 +15,7 @@ try {
   const { DashboardView } = await server.ssrLoadModule("/src/components/DashboardView.tsx");
   const noop = () => {};
   process.stdout.write(renderToStaticMarkup(createElement(DashboardView, {
-    model, builders, scope, projectTitle: "Example", onOpenWorkstream: noop, onOpenProject: noop, onRespond: noop,
+    model, builders, scope, projectTitle: "Example", onOpenWorkstream: noop, onOpenProject: noop, recorder: () => null,
   })));
 } finally {
   await server.close();

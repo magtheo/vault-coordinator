@@ -80,6 +80,7 @@
     {
       "id": "game",
       "name": "Game development",
+      "purpose": "One line: what this workstream is for.",
       "project": true,
       "repos": [
         "your-login/game",
@@ -102,6 +103,8 @@
     {
       "id": "system",
       "name": "Development system",
+      "purpose": "One line: what this workstream is for.",
+      "later": "One line of direction, not yet committed.",
       "focus": [
         "An area you care about"
       ],
