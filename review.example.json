@@ -1,0 +1,50 @@
+{
+  "project": {"name": "Example Game", "repo": "example-org/game", "mission": "A small synthetic project used to show the review route."},
+  "cycle": {"label": "Cycle 1", "issue": 10, "manifest_issue": 11, "merged_prs": [12], "active_prs": [13], "manifest_path": "docs/decisions/asset-manifest.md"},
+  "progress": [
+    {"label": "Manifest rules", "issue": 11},
+    {"label": "Phase 1", "pr": 12},
+    {"label": "Phase 2", "pr": 13},
+    {"label": "Asset manifest", "manifest": true}
+  ],
+  "workstream": {"id": "assets", "name": "[assets] Example asset production", "repo": "example-org/workstreams", "issue": 3},
+  "review": {
+    "title": "Example lantern exact-revision review",
+    "subject": "EX-01a/b Example lantern (off / on)",
+    "repo": "example-org/assets",
+    "issue": 5,
+    "branch": "main",
+    "record_path": "evidence/EXAMPLE-RECORD.md",
+    "board_dir": "evidence/boards",
+    "primary_boards": ["example_lantern.png"],
+    "candidate_ids": ["EX-01a", "EX-01b"],
+    "findings_heading": "Findings",
+    "key_finding": "occlusion",
+    "limit_findings": ["revalidation"],
+    "limits": ["The offline preview is not the game."],
+    "options": ["Accept as is, by sha256", "Request a change", "Hold"],
+    "look_for": ["Does the lit state read at gameplay distance?"],
+    "checks": [{"label": "Deterministic double run", "require": ["deterministic double run"], "pass": "PASS"}],
+    "judgment": {"asked": "Accept, change or hold these exact revisions.", "waits": "The manifest entry waits on your ruling."}
+  },
+  "stages": [
+    {"title": "Stage 1 · Preparation", "owner": "Asset lead"},
+    {"title": "Stage 2 · Exact-revision acceptance", "owner": "Owner"},
+    {"title": "Stage 3 · Manifest admission", "owner": "Game lead"}
+  ],
+  "ownership": [
+    {"when": "now", "label": "Right now", "actor": "You (Owner)", "text": "Exact-revision acceptance by sha256."},
+    {"when": "changes", "label": "If you request changes", "actor": "Asset lead", "text": "Re-render and publish a new sha256.", "recorded_session": true},
+    {"when": "accept", "label": "If you accept", "actor": "Game lead", "text": "Draft the manifest entry."}
+  ],
+  "rulings": [
+    {"title": "Cycle goal", "source": "cycle", "match": "playable"}
+  ],
+  "note_match": "not .*acceptance",
+  "runtime": {"command": ["orca", "worktree", "ps", "--json", "--limit", "500"], "repos": ["assets", "game"]},
+  "advisor": {"enabled": true, "mode": "live", "provider": "openai_compat", "base_url": "http://127.0.0.1:8642/v1", "model": "example-model", "label": "example-model (local gateway)"},
+  "decision_targets": [
+    {"id": "example-org/assets#5", "repo": "example-org/assets", "number": 5, "label": "Review request (default)"},
+    {"id": "example-org/workstreams#3", "repo": "example-org/workstreams", "number": 3, "label": "Workstream continuity"}
+  ]
+}

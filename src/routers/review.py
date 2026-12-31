@@ -1,0 +1,121 @@
+"""/api/review — one review route: live records, advisor chat, gated decision."""
+from __future__ import annotations
+
+import time
+from typing import Literal
+
+import httpx
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import Response
+from pydantic import BaseModel, Field, StrictBool
+
+from src import llm, review_service as rs
+from src.auth import is_admin
+
+LOOPBACK = {"127.0.0.1", "localhost", "::1"}
+MAX_CONTEXT_CHARS = 40_000
+
+
+def local_or_admin(request: Request) -> None:
+    """These routes act with the owner's gh login and local gateway.
+
+    The coordinator's admin principal is enough; otherwise only loopback
+    requests addressed to a loopback name are served (defeats DNS rebinding).
+    """
+    if is_admin(request):
+        return
+    client = request.client.host if request.client else ""
+    if client not in LOOPBACK or request.url.hostname not in LOOPBACK:
+        raise HTTPException(403, "local access or the coordinator token required")
+
+
+def own_page(request: Request) -> None:
+    """A custom header forces a CORS preflight, so other sites cannot post."""
+    if request.headers.get("X-VC-Review") != "1":
+        raise HTTPException(403, "missing X-VC-Review header")
+
+
+router = APIRouter(prefix="/review", dependencies=[Depends(local_or_admin)])
+
+
+class Message(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=12_000)
+
+
+class Chat(BaseModel):
+    messages: list[Message] = Field(min_length=1, max_length=40)
+    context: str = Field(default="", max_length=MAX_CONTEXT_CHARS)
+
+
+class Revision(BaseModel):
+    id: str
+    sha256: str
+
+
+class Draft(BaseModel):
+    target: str
+    decision_type: str
+    revisions: list[Revision] = Field(default_factory=list, max_length=12)
+    text: str = ""
+
+
+class Confirm(BaseModel):
+    token: str
+    approved: StrictBool = False
+
+
+@router.get("/data")
+async def data() -> dict:
+    return await rs.load_view()
+
+
+@router.get("/board/{name}")
+async def board(name: str) -> Response:
+    try:
+        png = await rs.load_board(name)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+    except rs.GhError as exc:
+        raise HTTPException(502, str(exc)[:200])
+    return Response(png, media_type="image/png", headers={"Cache-Control": "private, max-age=60"})
+
+
+@router.post("/advisor/chat", dependencies=[Depends(own_page)])
+async def advisor_chat(chat: Chat) -> dict:
+    settings = rs.load_settings()
+    status = rs.advisor_status(settings)
+    if not status["ready"]:
+        raise HTTPException(503, "the advisor is not configured")
+    cfg = settings["advisor"]
+    context = chat.context.strip() or "(the owner shared no evidence)"
+    config = llm.LlmConfig(
+        base_url=cfg["base_url"], model=cfg["model"], api_key=cfg.get("api_key"),
+        timeout_s=float(cfg.get("timeout_s", 150)),
+        system_prompt=f"{rs.ADVISOR_PROMPT}\n\nCARRIED EVIDENCE:\n{context}",
+    )
+    started = time.monotonic()
+    try:
+        reply = await llm.chat_completion(config, [m.model_dump() for m in chat.messages])
+    except (httpx.HTTPError, RuntimeError, ValueError) as exc:
+        raise HTTPException(502, f"The advisor could not be reached; no reply was generated "
+                                 f"({type(exc).__name__}: {str(exc)[:160]})")
+    return {"reply": reply, "mode": "live", "model": status["model"], "label": status["label"],
+            "elapsed_ms": int((time.monotonic() - started) * 1000)}
+
+
+@router.post("/decision/preview", dependencies=[Depends(own_page)])
+async def preview(draft: Draft) -> dict:
+    try:
+        return await rs.preview_decision(
+            draft.target, draft.decision_type, [r.model_dump() for r in draft.revisions], draft.text)
+    except rs.DecisionError as exc:
+        raise HTTPException(exc.status, str(exc))
+
+
+@router.post("/decision/confirm", dependencies=[Depends(own_page)])
+async def confirm(body: Confirm) -> dict:
+    try:
+        return await rs.confirm_decision(body.token, body.approved)
+    except rs.DecisionError as exc:
+        raise HTTPException(exc.status, str(exc))

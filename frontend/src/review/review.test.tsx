@@ -1,0 +1,137 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import App from "./App";
+import { contextText, draftFromReply, emptyDraft } from "./logic";
+import type { View } from "./types";
+
+const view: View = {
+  generated_at: "2000-01-02T00:00:00+00:00",
+  errors: [],
+  project: { name: "Example", mission: "m", cycle_title: "Cycle 1", cycle_goal: null, cycle_url: "u", active: [], progress: [] },
+  judgment: { title: "Lantern review", asked: "a", waits: "w", state: "open", label: "Open" },
+  workstream: {
+    id: "assets", name: "Assets", title: "Assets", url: "u", updated_at: null, objective: "o",
+    ownership: [], stages: [], note: null, timeline: [],
+    sessions: { configured: false, ok: false, error: null, sessions: [] }, locator: null,
+  },
+  plan: { rulings: [], links: [] },
+  evidence: {
+    subject: "Lantern", record: { ok: true, url: "u", error: null }, candidates: [], checks: [],
+    finding: null, limits: [], look_for: [], boards_ok: true, boards: [],
+  },
+  advisor: {
+    ready: true, model: "m", label: "m (local)", system_prompt: "advise",
+    sections: [{ id: "a", title: "Revisions", text: "EX-01a abc" }, { id: "b", title: "Limits", text: "offline" }],
+  },
+  decision: {
+    types: ["Approve exact revision", "Request changes", "Hold / Defer", "Reject"],
+    targets: [{ id: "o/r#1", label: "Request" }],
+    revisions: [{ id: "EX-01a", sha256: "aaaaaaaaaaaa" }],
+    request_url: "https://github.com/o/r/issues/1",
+  },
+};
+
+const sent: { path: string; body: any }[] = [];
+let failChat = false;
+
+beforeEach(() => {
+  sent.length = 0;
+  failChat = false;
+  sessionStorage.clear();
+  localStorage.clear();
+  vi.stubGlobal("fetch", vi.fn(async (path: string, init?: RequestInit) => {
+    const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+    sent.push({ path, body });
+    const json = (status: number, data: unknown) => new Response(JSON.stringify(data), { status });
+    if (path.endsWith("/data")) return json(200, view);
+    if (path.endsWith("/advisor/chat")) {
+      return failChat
+        ? json(502, { detail: "The advisor could not be reached" })
+        : json(200, { reply: "Looks fine.\nRecommended disposition: Hold / Defer", elapsed_ms: 1200, label: "m (local)" });
+    }
+    if (path.endsWith("/preview")) {
+      return json(200, { token: "t1", body: "BODY", login: "me", target: "o/r#1", target_title: "T", url: "https://x", target_updated_at: "2000-01-01T00:00:00Z" });
+    }
+    return json(409, { detail: "Nothing posted. The record changed since your preview" });
+  }));
+  window.history.pushState(null, "", "/workstream/assets?tab=evaluate");
+});
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+describe("logic", () => {
+  it("shares only ticked sections, with edits", () => {
+    expect(contextText(view.advisor.sections, { b: { include: false }, a: { text: "edited" } }))
+      .toBe("## Revisions\nedited");
+  });
+  it("turns a reply into an editable draft without losing the owner's words", () => {
+    const draft = draftFromReply(view, { ...emptyDraft(view), text: "mine" }, "Why.\n**Recommended disposition:** Request changes.");
+    expect(draft.type).toBe("Request changes");
+    expect(draft.text).toBe("mine\n\nWhy.");
+    expect(draft.revisions).toEqual(view.decision.revisions);
+  });
+});
+
+describe("decision gate", () => {
+  it("needs a preview and the checkbox, and shows a conflict", async () => {
+    render(<App />);
+    fireEvent.change(await screen.findByLabelText("Decision type"), { target: { value: "Hold / Defer" } });
+    const previewButton = screen.getByText("Step 1 · Preview") as HTMLButtonElement;
+    expect(previewButton.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Direction for the lead"), { target: { value: "wait" } });
+    fireEvent.click(previewButton);
+    const confirm = (await screen.findByText(/Confirm & Post to GitHub/)) as HTMLButtonElement;
+    expect(screen.getByText(/nothing has been sent to GitHub yet/)).toBeTruthy();
+    expect(confirm.disabled).toBe(true);
+    expect(sent.some((s) => s.path.endsWith("/confirm"))).toBe(false);
+    fireEvent.click(screen.getByLabelText(/I approve posting/));
+    fireEvent.click(confirm);
+    expect(await screen.findByText(/record changed since your preview/)).toBeTruthy();
+    expect(screen.queryByText(/Confirm & Post/)).toBeNull();
+  });
+
+  it("warns when a saved draft binds a hash the record no longer has", async () => {
+    sessionStorage.setItem("review.draft", JSON.stringify({ ...emptyDraft(view), revisions: [{ id: "EX-01a", sha256: "cccccccccccc" }] }));
+    render(<App />);
+    expect(await screen.findByText(/differs from the one in the live record/)).toBeTruthy();
+  });
+
+  it("drops the preview when the draft is edited", async () => {
+    render(<App />);
+    fireEvent.change(await screen.findByLabelText("Decision type"), { target: { value: "Reject" } });
+    fireEvent.change(screen.getByLabelText("Direction for the lead"), { target: { value: "no" } });
+    fireEvent.click(screen.getByText("Step 1 · Preview"));
+    await screen.findByText(/Confirm & Post/);
+    fireEvent.change(screen.getByLabelText("Direction for the lead"), { target: { value: "no, because" } });
+    expect(screen.queryByText(/Confirm & Post/)).toBeNull();
+  });
+});
+
+describe("advisor", () => {
+  const open = async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByText("Discuss with Advisor (carries this evidence)"));
+  };
+  const ask = () => {
+    fireEvent.change(screen.getByLabelText("Your question"), { target: { value: "ok?" } });
+    fireEvent.click(screen.getByText("Ask"));
+  };
+
+  it("sends the ticked evidence and carries the reply into the draft", async () => {
+    await open();
+    expect(screen.getByText("2 pinned")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Limits"));
+    ask();
+    fireEvent.click(await screen.findByText("Use in Lead Decision Draft"));
+    expect(sent.find((s) => s.path.endsWith("/chat"))!.body.context).toBe("## Revisions\nEX-01a abc");
+    await waitFor(() => expect((screen.getByLabelText("Decision type") as HTMLSelectElement).value).toBe("Hold / Defer"));
+  });
+
+  it("never invents a reply when the gateway fails", async () => {
+    failChat = true;
+    await open();
+    ask();
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.queryByText("Use in Lead Decision Draft")).toBeNull();
+    expect((screen.getByLabelText("Your question") as HTMLTextAreaElement).value).toBe("ok?");
+  });
+});
