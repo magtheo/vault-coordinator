@@ -364,8 +364,7 @@ def test_trusted_serve_name_can_read_and_preview_but_not_confirm(client, gh, mon
     from src.routers import review as rv
     from starlette.middleware.trustedhost import TrustedHostMiddleware
     monkeypatch.setattr(rv, "TRUSTED_NAMES", {"serve.example"})
-    monkeypatch.setattr(rv, "TRUSTED_CLIENTS", {"100.99.112.53"})
-    served_client = TestClient(app, base_url="http://serve.example", client=("100.99.112.53", 0))
+    served_client = TestClient(app, base_url="http://serve.example", client=("100.98.192.16", 0))
     mw = next(m for m in app.user_middleware if m.cls is TrustedHostMiddleware)
     monkeypatch.setitem(mw.kwargs, "allowed_hosts", ["127.0.0.1", "localhost", "serve.example"])
     app.middleware_stack = app.build_middleware_stack()
