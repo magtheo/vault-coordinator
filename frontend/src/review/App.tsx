@@ -3,7 +3,7 @@ import { Advisor } from "./Advisor";
 import { getView } from "./api";
 import { Decision } from "./Decision";
 import { Home } from "./Home";
-import { emptyDraft, quoteReply, sharedSections, type Overrides } from "./logic";
+import { checkHashes, emptyDraft, quoteReply, recordHashes, sharedSections, type Overrides } from "./logic";
 import { Room, TABS, type Tab } from "./Room";
 import type { Draft, Receipt, Turn, View } from "./types";
 
@@ -106,7 +106,11 @@ export default function App() {
     setScrollToDraft(true);
   };
 
-  const current = view && (draft ?? emptyDraft(view));
+  const known = view ? recordHashes(view) : [];
+  // A quote stored earlier is checked again against the records as they are now.
+  const current = view && (draft
+    ? { ...draft, quote: checkHashes(draft.quote, known) }
+    : emptyDraft(view));
   const docked = open && inRoom && !!view;
 
   return (
@@ -164,7 +168,7 @@ export default function App() {
           <Advisor view={view} turns={turns} setTurns={setTurns} overrides={overrides} setOverrides={setOverrides}
             question={question} setQuestion={setQuestion} busy={busy} setBusy={setBusy}
             error={chatError} setError={setChatError} onClose={() => setOpen(false)} onDraft={toDraft}
-            onUse={(reply) => { setDraft(quoteReply(current, reply)); toDraft(); }} />
+            onUse={(reply) => { setDraft(quoteReply(current, reply, known)); toDraft(); }} />
         )}
       </div>
     </div>

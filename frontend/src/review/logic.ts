@@ -17,6 +17,22 @@ export function emptyDraft(view: View): Draft {
   return { target: view.decision.targets[0]?.id ?? "", type: "", text: "", quote: "" };
 }
 
+// Any hex run long enough to pass for a sha256 (16 or 64 characters, or a near miss).
+const HASH = /(?<![0-9a-z])[0-9a-f]{16,}(?![0-9a-z])/gi;
+export const UNKNOWN_HASH = "⚠ [hash not in the record: removed]";
+
+/** The hashes the live records carry. Owner edits to the shared context add none. */
+export function recordHashes(view: View): string[] {
+  const quoted = view.advisor.sections.flatMap((s) => s.text.match(HASH) ?? []);
+  return [...view.decision.revisions.map((r) => r.sha256), ...quoted].map((h) => h.toLowerCase());
+}
+
+/** Removes every hash that is not a record hash or a prefix of one. A record
+ *  prefix lengthened with further characters is invented, so it goes too. */
+export function checkHashes(text: string, known: string[]): string {
+  return text.replace(HASH, (h) => (known.some((k) => k.startsWith(h.toLowerCase())) ? h : UNKNOWN_HASH));
+}
+
 // An explicit ask for the advisor's own ruling, and the ways of declining one.
 const ASKS = /\brecommend|\bwhich would you\b|\bwhat would you (do|choose|pick|rule|decide)\b|\bwhat do you suggest\b|\bshould i (approve|accept|reject|hold|defer|request)|\b(your|which|what|a) (ruling|recommendation)\b/i;
 const DECLINES = /\b(don['’]?t|do not|without|no) (\w+ )?(recommend|ruling)/i;
@@ -37,14 +53,14 @@ export interface Shown {
 
 /** An advisor reply as the page may show it. The prompt asks the model not to
  *  volunteer rulings; this is what holds when it does anyway. */
-export function shownReply(reply: string, question: string): Shown {
+export function shownReply(reply: string, question: string, known: string[] = []): Shown {
   const asked = ASKS.test(question) && !DECLINES.test(question);
   const kept: string[] = [];
   let ruling = "";
   let hidden = false;
   let section = false; // inside an unasked "Recommendation" heading
   let started = false;
-  for (const line of reply.split("\n")) {
+  for (const line of checkHashes(reply, known).split("\n")) {
     if (MENU.test(line)) continue;
     if (section) {
       if (line.trim()) { started = true; continue; }
@@ -85,8 +101,8 @@ export function shownReply(reply: string, question: string): Shown {
 
 /** Carry an advisor reply into the draft as a labelled quote. The ruling and the
  *  owner's direction are never written for them. */
-export function quoteReply(draft: Draft, reply: string): Draft {
-  const quote = shownReply(reply, "").body.replace(/\n{3,}/g, "\n\n").trim();
+export function quoteReply(draft: Draft, reply: string, known: string[] = []): Draft {
+  const quote = shownReply(reply, "", known).body.replace(/\n{3,}/g, "\n\n").trim();
   return { ...draft, quote: quote.slice(0, 6000) };
 }
 

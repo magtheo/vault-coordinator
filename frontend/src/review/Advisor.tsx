@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import { chat } from "./api";
-import { contextText, sharedSections, shownReply, type Overrides } from "./logic";
+import { contextText, recordHashes, sharedSections, shownReply, type Overrides } from "./logic";
 import type { Turn, View } from "./types";
 
 interface Props {
@@ -21,8 +21,10 @@ interface Props {
   onDraft: () => void;
 }
 
-function Reply({ turn, question, onUse }: { turn: Turn; question: string; onUse: (reply: string) => void }) {
-  const { body, ruling, hidden } = shownReply(turn.content, question);
+function Reply({ turn, question, known, onUse }: {
+  turn: Turn; question: string; known: string[]; onUse: (reply: string) => void;
+}) {
+  const { body, ruling, hidden } = shownReply(turn.content, question, known);
   return (
     <>
       <Markdown>{body}</Markdown>
@@ -120,7 +122,8 @@ export function Advisor(p: Props) {
             </p>
             {t.role === "user" ? <p>{t.content}</p> : (
               <>
-                <Reply turn={t} question={p.turns[i - 1]?.content ?? ""} onUse={p.onUse} />
+                <Reply turn={t} question={p.turns[i - 1]?.content ?? ""}
+                  known={recordHashes(p.view)} onUse={p.onUse} />
               </>
             )}
           </div>

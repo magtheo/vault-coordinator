@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
-import { contextText, emptyDraft, quoteReply, shownReply } from "./logic";
+import { contextText, emptyDraft, quoteReply, recordHashes, shownReply, UNKNOWN_HASH } from "./logic";
 import type { View } from "./types";
 
 const view: View = {
@@ -33,10 +33,12 @@ const view: View = {
 
 const sent: { path: string; body: any }[] = [];
 let failChat = false;
+let reply = "";
 
 beforeEach(() => {
   sent.length = 0;
   failChat = false;
+  reply = "Looks fine.\nRecommended disposition: Hold / Defer";
   sessionStorage.clear();
   localStorage.clear();
   vi.stubGlobal("fetch", vi.fn(async (path: string, init?: RequestInit) => {
@@ -47,7 +49,7 @@ beforeEach(() => {
     if (path.endsWith("/advisor/chat")) {
       return failChat
         ? json(502, { detail: "The advisor could not be reached" })
-        : json(200, { reply: "Looks fine.\nRecommended disposition: Hold / Defer", elapsed_ms: 1200, label: "m (local)" });
+        : json(200, { reply, elapsed_ms: 1200, label: "m (local)" });
     }
     if (path.endsWith("/preview")) {
       return json(200, { token: "t1", body: "BODY", login: "me", target: "o/r#1", target_title: "T", url: "https://x", target_updated_at: "2000-01-01T00:00:00Z" });
@@ -205,5 +207,61 @@ describe("advisor", () => {
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.queryByText("Quote in Lead Decision Draft")).toBeNull();
     expect((screen.getByLabelText("Your question") as HTMLTextAreaElement).value).toBe("ok?");
+  });
+});
+
+describe("invented hashes", () => {
+  const real = "0123456789abcdef";
+  const longer = real + "f".repeat(48); // a record prefix with a made-up tail
+  const other = "9".repeat(16);
+  const withRecord: View = {
+    ...view,
+    decision: { ...view.decision, revisions: [{ id: "EX-01a", sha256: real }] },
+  };
+  const text = `Real ${real}, long \`${longer}\`, other sha256:${other.toUpperCase()}.`;
+  const checked = `Real ${real}, long \`${UNKNOWN_HASH}\`, other sha256:${UNKNOWN_HASH}.`;
+
+  it("keeps record hashes and their prefixes only", () => {
+    const known = recordHashes(withRecord);
+    expect(shownReply(text, "ok?", known).body).toBe(checked);
+    expect(shownReply(`Recommended disposition: Reject ${longer}`, "What do you recommend?", known).ruling)
+      .toBe(`Reject ${UNKNOWN_HASH}`);
+    const full = "ab".repeat(32);
+    expect(shownReply(`${full} ${full.slice(0, 16)}`, "ok?", [full]).body).toBe(`${full} ${full.slice(0, 16)}`);
+  });
+
+  it("stores the quote with the same removal", () => {
+    expect(quoteReply(emptyDraft(view), text, recordHashes(withRecord)).quote).toBe(checked);
+  });
+
+  const invented = () => {
+    expect(document.body.textContent).not.toContain(longer);
+    expect(document.body.textContent).not.toContain(other.toUpperCase());
+    expect(sessionStorage.getItem("review.draft.v2")).not.toContain(longer);
+  };
+
+  it("never renders or previews an invented hash from a reply", async () => {
+    reply = `Matches ${longer}.`;
+    render(<App />);
+    fireEvent.click(await screen.findByText("Discuss with Advisor (carries this evidence)"));
+    fireEvent.change(screen.getByLabelText("Your question"), { target: { value: "ok?" } });
+    fireEvent.click(screen.getByText("Ask"));
+    fireEvent.click(await screen.findByText("Quote in Lead Decision Draft"));
+    invented();
+    fireEvent.change(screen.getByLabelText("Decision type"), { target: { value: "Reject" } });
+    fireEvent.change(screen.getByLabelText("Direction for the lead"), { target: { value: "no" } });
+    fireEvent.click(screen.getByText("Step 1 · Preview"));
+    await screen.findByText(/Confirm & Post/);
+    expect(sent.find((x) => x.path.endsWith("/preview"))!.body.advisor_quote).toBe(`Matches ${UNKNOWN_HASH}.`);
+  });
+
+  it("checks a quote that an earlier page stored", async () => {
+    sessionStorage.setItem("review.draft.v2",
+      JSON.stringify({ target: "o/r#1", type: "Reject", text: "no", quote: `Matches ${longer}.` }));
+    render(<App />);
+    fireEvent.click(await screen.findByText("Step 1 · Preview"));
+    await screen.findByText(/Confirm & Post/);
+    expect(sent.find((x) => x.path.endsWith("/preview"))!.body.advisor_quote).toBe(`Matches ${UNKNOWN_HASH}.`);
+    expect(document.body.textContent).not.toContain(longer);
   });
 });
