@@ -364,14 +364,16 @@ def test_trusted_serve_name_can_read_and_preview_but_not_confirm(client, gh, mon
     from src.routers import review as rv
     from starlette.middleware.trustedhost import TrustedHostMiddleware
     monkeypatch.setattr(rv, "TRUSTED_NAMES", {"serve.example"})
+    monkeypatch.setattr(rv, "TRUSTED_CLIENTS", {"100.99.112.53"})
+    served_client = TestClient(app, base_url="http://serve.example", client=("100.99.112.53", 0))
     mw = next(m for m in app.user_middleware if m.cls is TrustedHostMiddleware)
     monkeypatch.setitem(mw.kwargs, "allowed_hosts", ["127.0.0.1", "localhost", "serve.example"])
     app.middleware_stack = app.build_middleware_stack()
     served = {"Host": "serve.example", **HEADERS}
-    assert client.get("/api/review/data", headers=served).status_code == 200
-    preview = client.post("/api/review/decision/preview", json=draft(), headers=served).json()
+    assert served_client.get("/api/review/data", headers=served).status_code == 200
+    preview = served_client.post("/api/review/decision/preview", json=draft(), headers=served).json()
     assert preview["sent"] is False
-    confirm = client.post("/api/review/decision/confirm",
-                          json={"token": preview["token"], "approved": True}, headers=served)
+    confirm = served_client.post("/api/review/decision/confirm",
+                                 json={"token": preview["token"], "approved": True}, headers=served)
     assert confirm.status_code == 403 and "loopback-only" in confirm.json()["detail"]
     assert gh.posted == []

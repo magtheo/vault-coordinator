@@ -15,21 +15,23 @@ from src.auth import is_admin
 
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 TRUSTED_NAMES = {h for h in os.environ.get("VC_REVIEW_EXTRA_HOSTS", "").split(",") if h}
+TRUSTED_CLIENTS = {h for h in os.environ.get("VC_REVIEW_EXTRA_CLIENTS", "").split(",") if h}
 MAX_CONTEXT_CHARS = 40_000
 
 
 def local_or_admin(request: Request) -> None:
     """These routes act with the owner's gh login and local gateway.
 
-    The coordinator's admin principal is enough; otherwise only loopback
-    requests addressed to a loopback or trusted serve name are served
-    (defeats DNS rebinding; trusted names come from VC_REVIEW_EXTRA_HOSTS,
-    so the tailnet hostname never enters the repo).
+    The coordinator's admin principal is enough; otherwise only requests
+    from loopback or a trusted local source (the tailscale serve forward)
+    addressed to a loopback or trusted serve name are served (defeats DNS
+    rebinding; trusted names and clients come from the environment, so no
+    machine-specific value enters the repo).
     """
     if is_admin(request):
         return
     client = request.client.host if request.client else ""
-    if client not in LOOPBACK or request.url.hostname not in LOOPBACK | TRUSTED_NAMES:
+    if client not in LOOPBACK | TRUSTED_CLIENTS or request.url.hostname not in LOOPBACK | TRUSTED_NAMES:
         raise HTTPException(403, "local access or the coordinator token required")
 
 
