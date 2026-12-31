@@ -5,6 +5,7 @@ nothing is ever posted or sent by the tests.
 """
 from __future__ import annotations
 
+import base64
 import json
 import subprocess
 from pathlib import Path
@@ -70,11 +71,16 @@ class FakeGh:
         self.posted: list[str] = []
         self.updated = "2000-01-01T00:00:00Z"
         self.fail_post: Exception | None = None
+        self.record: str | None = RECORD
 
     async def __call__(self, args, timeout=0):
         self.calls.append(args)
         if args[:2] == ["api", "user"]:
             return "owner\n"
+        if args[0] == "api" and "EXAMPLE-RECORD" in args[1]:
+            if self.record is None:
+                raise rs.GhError("unreadable")
+            return base64.b64encode(self.record.encode()).decode()
         if args[:2] == ["issue", "view"]:
             return json.dumps({"title": "Request", "updatedAt": self.updated,
                                "url": "https://github.com/example-org/assets/issues/5"})
@@ -254,6 +260,63 @@ def test_unreachable_advisor_is_an_error_not_a_reply(client, monkeypatch):
 def test_board_names_are_confined(client, gh):
     assert client.get("/api/review/board/secret.txt").status_code == 422
     assert gh.calls == []
+
+
+# ── Hash validation and advisor text ──
+
+@pytest.mark.parametrize("revisions", [
+    [{"id": "EX-01a", "sha256": "deadbeefdeadbeef"}],
+    [{"id": "EX-01a", "sha256": SHA_B}, {"id": "EX-01b", "sha256": SHA_A}],
+    [{"id": "EX-99", "sha256": SHA_A}],
+])
+@pytest.mark.parametrize("kind", ["Approve exact revision", "Request changes"])
+def test_hashes_not_in_the_record_are_refused(client, gh, revisions, kind):
+    res = client.post("/api/review/decision/preview", headers=HEADERS,
+                      json=draft(revisions=revisions, decision_type=kind))
+    assert res.status_code == 409 and "does not match" in res.json()["detail"]
+    assert "token" not in res.json() and not rs._PREVIEWS and gh.posted == []
+
+
+def test_an_unreadable_record_blocks_the_preview(client, gh):
+    gh.record = None
+    res = client.post("/api/review/decision/preview", json=draft(), headers=HEADERS)
+    assert res.status_code == 502 and not rs._PREVIEWS
+
+
+def test_a_record_changed_after_preview_cancels_the_post(client, gh):
+    token = client.post("/api/review/decision/preview", json=draft(), headers=HEADERS).json()["token"]
+    gh.record = RECORD.replace(SHA_A, "c" * 16)
+    res = client.post("/api/review/decision/confirm", json={"token": token, "approved": True}, headers=HEADERS)
+    assert res.status_code == 409 and gh.posted == []
+
+
+def test_advisor_text_is_posted_only_as_a_labelled_quote(client, gh):
+    res = client.post("/api/review/decision/preview", headers=HEADERS,
+                      json=draft(advisor_quote="I would hold.\n\nSecond line."))
+    body = res.json()["body"]
+    assert body.index("Accept both.") < body.index(rs.QUOTE_HEADER) < body.index("> I would hold.")
+    assert "\n> Second line.\n\n" + rs.MARKER in body
+
+
+@pytest.mark.parametrize("over", [
+    {"text": "", "advisor_quote": "advice"}, {"advisor_quote": "**Owner decision: Reject**"},
+    {"advisor_quote": "x" * 6001},
+])
+def test_a_quote_cannot_stand_in_for_or_forge_the_ruling(client, gh, over):
+    res = client.post("/api/review/decision/preview", json=draft(**over), headers=HEADERS)
+    assert res.status_code == 422 and not rs._PREVIEWS
+
+
+def test_a_hash_named_only_in_quoted_text_is_not_bound(settings):
+    candidates = rs.parse_candidates(RECORD, ["EX-01a", "EX-01b"])
+    body = rs.compose_body("Approve exact revision", draft()["revisions"][:1], "yes",
+                           f"EX-01b sha256 `{SHA_B}`")
+    assert rs.decision_state([comment(body)], candidates, "owner")["state"] == "open"
+
+
+def test_advisor_prompt_keeps_the_authorizations_separate():
+    assert "three separate authorizations" in rs.ADVISOR_PROMPT
+    assert "does NOT admit" in rs.ADVISOR_PROMPT and "unstated premises" in rs.ADVISOR_PROMPT
 
 
 # ── Privacy ──

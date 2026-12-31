@@ -58,6 +58,7 @@ class Draft(BaseModel):
     decision_type: str
     revisions: list[Revision] = Field(default_factory=list, max_length=12)
     text: str = ""
+    advisor_quote: str = Field(default="", max_length=rs.MAX_QUOTE_CHARS)
 
 
 class Confirm(BaseModel):
@@ -108,7 +109,8 @@ async def advisor_chat(chat: Chat) -> dict:
 async def preview(draft: Draft) -> dict:
     try:
         return await rs.preview_decision(
-            draft.target, draft.decision_type, [r.model_dump() for r in draft.revisions], draft.text)
+            draft.target, draft.decision_type, [r.model_dump() for r in draft.revisions], draft.text,
+            draft.advisor_quote)
     except rs.DecisionError as exc:
         raise HTTPException(exc.status, str(exc))
 

@@ -106,7 +106,7 @@ export function Advisor(p: Props) {
               <>
                 <Markdown>{t.content}</Markdown>
                 <button type="button" className="quiet" onClick={() => p.onUse(t.content)}>
-                  Use in Lead Decision Draft
+                  Quote in Lead Decision Draft
                 </button>
               </>
             )}

@@ -14,27 +14,27 @@ export function contextText(sections: Section[], overrides: Overrides): string {
 }
 
 export function emptyDraft(view: View): Draft {
-  return {
-    target: view.decision.targets[0]?.id ?? "",
-    type: "",
-    revisions: view.decision.revisions.map((r) => ({ ...r })),
-    text: "",
-  };
+  return { target: view.decision.targets[0]?.id ?? "", type: "", text: "", quote: "" };
 }
 
-const DISPOSITION = /^\W*recommended disposition\W*?:\s*(.+)$/im;
+const DISPOSITION = /^\W*recommended disposition\W*?:.*$/gim;
 
-/** An advisor reply → a draft the owner can edit. Never sends anything. */
-export function draftFromReply(view: View, draft: Draft, reply: string): Draft {
-  const said = DISPOSITION.exec(reply)?.[1].replace(/[*_`.<>]/g, "").trim().toLowerCase() ?? "";
-  const type = view.decision.types.find((t) => said.startsWith(t.toLowerCase())) ?? draft.type;
-  const note = reply.replace(DISPOSITION, "").replace(/\n{3,}/g, "\n\n").trim();
-  return {
-    target: draft.target || view.decision.targets[0]?.id || "",
-    type,
-    revisions: draft.revisions.length ? draft.revisions : emptyDraft(view).revisions,
-    text: draft.text.trim() && !draft.text.includes(note) ? `${draft.text.trim()}\n\n${note}` : note,
-  };
+/** Carry an advisor reply into the draft as a labelled quote. The ruling and the
+ *  owner's direction are never written for them. */
+export function quoteReply(draft: Draft, reply: string): Draft {
+  const quote = reply.replace(DISPOSITION, "").replace(/\n{3,}/g, "\n\n").trim();
+  return { ...draft, quote: quote.slice(0, 6000) };
+}
+
+/** What each ruling does, shown wherever the choice is made. */
+export function outcomes(view: View): { type: string; effect: string }[] {
+  const next = view.workstream.ownership.find((o) => o.when === "changes")?.actor ?? "the asset lead";
+  return [
+    { type: "Approve exact revision", effect: "Accepts these exact hashes only. It does not admit them into the asset manifest and does not authorize integration or game use; that is a separate owner decision recording the manifest entry." },
+    { type: "Request changes", effect: `Nothing is accepted. The next action passes to ${next} for new revisions with new hashes.` },
+    { type: "Hold / Defer", effect: "Nothing is accepted or rejected. The next action stays with you and later stages stay blocked." },
+    { type: "Reject", effect: `These revisions are refused and later stages stay blocked. The next action passes to ${next}.` },
+  ];
 }
 
 export function when(iso: string | null | undefined): string {

@@ -1,6 +1,7 @@
 import { useState } from "react";
+import Markdown from "react-markdown";
 import { ApiError, confirmDecision, previewDecision } from "./api";
-import { when } from "./logic";
+import { outcomes, when } from "./logic";
 import type { Draft, Preview, Receipt, View } from "./types";
 
 interface Props {
@@ -44,7 +45,9 @@ export function Decision({ view, draft, setDraft, receipts, addReceipt, onRefres
   const [approved, setApproved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
-  const key = JSON.stringify(draft);
+  // Hashes are never typed or stored: they are whatever the live record lists.
+  const revisions = view.decision.revisions;
+  const key = JSON.stringify([draft, revisions]);
   const preview = held?.key === key ? held.preview : null;
   const patch = (p: Partial<Draft>) => { setDraft({ ...draft, ...p }); setApproved(false); setError(null); };
   const ready = draft.target && draft.type && draft.text.trim();
@@ -77,26 +80,30 @@ export function Decision({ view, draft, setDraft, receipts, addReceipt, onRefres
           {view.decision.types.map((t) => <option key={t}>{t}</option>)}
         </select>
       </label>
-      <fieldset>
-        <legend>Bound revision / sha256</legend>
-        {draft.revisions.map((r, i) => (
-          <label key={r.id} className="rev">{r.id}
-            <input value={r.sha256} spellCheck={false} onChange={(e) => patch({
-              revisions: draft.revisions.map((x, j) => (j === i ? { ...x, sha256: e.target.value } : x)),
-            })} />
-          </label>
+      <ul className="outcomes" aria-label="What each ruling does">
+        {outcomes(view).map((o) => (
+          <li key={o.type} className={draft.type === o.type ? "chosen" : ""}><strong>{o.type}.</strong> {o.effect}</li>
         ))}
-        {draft.revisions.some((r) => !view.decision.revisions.some((v) => v.id === r.id && v.sha256 === r.sha256.trim())) && (
-          <p className="notice" role="status">A bound hash differs from the one in the live record. Check it before previewing.</p>
-        )}
-        {draft.revisions.length === 0 && <p className="muted">No hashes could be read from the record.</p>}
+      </ul>
+      <fieldset>
+        <legend>Bound revision / sha256 (read-only, from the live record)</legend>
+        {revisions.map((r) => <p key={r.id} className="rev">{r.id} <code>{r.sha256}</code></p>)}
+        {revisions.length === 0 && <p className="muted">No hashes could be read from the record.</p>}
       </fieldset>
       <label>Direction for the lead
         <textarea rows={6} value={draft.text} onChange={(e) => patch({ text: e.target.value })}
           placeholder="What you accept, change or hold, in your words." />
       </label>
+      {draft.quote && (
+        <section className="quoted" aria-label="Quoted advisor text">
+          <p><strong>Quoted advisor text (AI-generated, not your words)</strong></p>
+          <p className="muted">Posted below your direction, under this label.</p>
+          <blockquote><Markdown>{draft.quote}</Markdown></blockquote>
+          <button type="button" className="quiet" onClick={() => patch({ quote: "" })}>Remove quote</button>
+        </section>
+      )}
       <button type="button" className="action" disabled={!ready || busy}
-        onClick={() => run(async () => setHeld({ key, preview: await previewDecision(draft) }))}>
+        onClick={() => run(async () => setHeld({ key, preview: await previewDecision(draft, revisions) }))}>
         Step 1 · Preview
       </button>
       {error && (
@@ -113,6 +120,13 @@ export function Decision({ view, draft, setDraft, receipts, addReceipt, onRefres
             <br />{preview.target_title} · record last changed {when(preview.target_updated_at)}
           </p>
           <pre>{preview.body}</pre>
+          {preview.target === view.decision.targets[0]?.id && (
+            <p className="muted">
+              This is the request thread the review was delivered on, so the ruling on it is recorded there,
+              even if its title still carries an earlier stage.
+            </p>
+          )}
+          <p className="muted">After posting you get a receipt here with a link to the comment.</p>
           <label className="approve">
             <input type="checkbox" checked={approved} onChange={(e) => setApproved(e.target.checked)} />
             I approve posting this real comment to GitHub under my account

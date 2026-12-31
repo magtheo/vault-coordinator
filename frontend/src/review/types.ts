@@ -35,7 +35,7 @@ export interface View {
     candidates: { id: string; asset: string; tris: string; atlas: string; sha256: string | null }[];
     checks: { label: string; value: string }[];
     finding: { title: string; text: string; options: string[] } | null;
-    limits: string[]; look_for: string[]; boards_ok: boolean; boards: Board[];
+    limits: string[]; look_for: string[]; boards_ok: boolean; boards: Board[]; compare?: Compare | null;
   };
   advisor: { ready: boolean; model: string; label: string; system_prompt: string; sections: Section[] };
   decision: { types: string[]; targets: Target[]; revisions: Revision[]; request_url: string };
@@ -51,4 +51,11 @@ export interface Receipt {
   comment_url: string; posted_at: string; decision_type: string; bound_revisions: Revision[];
   body_excerpt: string;
 }
-export interface Draft { target: string; type: string; revisions: Revision[]; text: string }
+/** `text` is only ever the owner's own words; advisor text stays in `quote`. */
+export interface Draft { target: string; type: string; text: string; quote: string }
+export interface Compare {
+  board: string; width: number; height: number;
+  crop: { width: number; height: number };
+  columns: { label: string; x: number }[];
+  rows: { label: string; y: number }[];
+}

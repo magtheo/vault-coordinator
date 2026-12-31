@@ -18,6 +18,12 @@
     "board_dir": "evidence/boards",
     "primary_boards": ["example_lantern.png"],
     "candidate_ids": ["EX-01a", "EX-01b"],
+    "compare": {
+      "board": "example_lantern.png", "width": 800, "height": 400,
+      "crop": {"width": 80, "height": 120},
+      "columns": [{"label": "Off", "x": 100}, {"label": "On", "x": 500}],
+      "rows": [{"label": "Darkness", "y": 80}]
+    },
     "findings_heading": "Findings",
     "key_finding": "occlusion",
     "limit_findings": ["revalidation"],

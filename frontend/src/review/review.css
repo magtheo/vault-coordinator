@@ -86,6 +86,12 @@ figcaption { color:var(--muted); font-size:.82rem; margin-top:6px; }
 .lightscroll { flex:1; overflow:auto; }
 .lightscroll img { display:block; max-width:100%; height:auto; margin:auto; image-rendering:pixelated; }
 
+.compare { max-width:560px; }
+.crops { display:grid; gap:8px; }
+.crops figure { margin:0 0 8px; }
+.crop { display:block; position:relative; width:100%; padding:0; overflow:hidden; background:#000; border:1px solid var(--line); cursor:zoom-in; }
+.crop img { position:absolute; max-width:none; height:auto; image-rendering:pixelated; }
+
 .tablewrap { overflow-x:auto; }
 table { border-collapse:collapse; width:100%; font-size:.9rem; }
 th, td { text-align:left; padding:8px 12px 8px 0; border-bottom:1px solid var(--line); vertical-align:top; }
@@ -102,7 +108,10 @@ dt { color:var(--muted); min-width:180px; } dd { margin:0; }
 select, input:not([type=checkbox]), textarea { display:block; width:100%; margin-top:4px; padding:9px 10px; background:var(--bg); border:1px solid #465468; border-radius:7px; font-size:16px; font-weight:400; }
 textarea { resize:vertical; }
 fieldset { border:1px solid var(--line); border-radius:8px; margin:12px 0; min-width:0; }
-.rev input { font-family:ui-monospace,monospace; }
+.rev { overflow-wrap:anywhere; }
+.outcomes { font-size:.85rem; color:var(--muted); }
+.outcomes .chosen { color:var(--text); }
+.quoted { border:1px dashed var(--warn); border-radius:8px; padding:6px 14px 12px; margin:12px 0; }
 pre { white-space:pre-wrap; background:#0c1016; border:1px solid var(--line); border-radius:8px; padding:14px; }
 .decision .approve, .ctx label { display:flex; gap:10px; align-items:center; min-height:44px; }
 input[type=checkbox] { width:22px; height:22px; flex:0 0 22px; }

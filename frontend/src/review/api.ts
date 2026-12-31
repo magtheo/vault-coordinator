@@ -1,4 +1,4 @@
-import type { Draft, Preview, Receipt, Turn, View } from "./types";
+import type { Draft, Preview, Receipt, Revision, Turn, View } from "./types";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -33,9 +33,9 @@ export const chat = (turns: Turn[], context: string) =>
     context,
   });
 
-export const previewDecision = (d: Draft) =>
+export const previewDecision = (d: Draft, revisions: Revision[]) =>
   call<Preview>("/decision/preview", {
-    target: d.target, decision_type: d.type, revisions: d.revisions, text: d.text,
+    target: d.target, decision_type: d.type, revisions, text: d.text, advisor_quote: d.quote,
   });
 
 export const confirmDecision = (token: string) =>

@@ -3,7 +3,7 @@ import { Advisor } from "./Advisor";
 import { getView } from "./api";
 import { Decision } from "./Decision";
 import { Home } from "./Home";
-import { draftFromReply, emptyDraft, sharedSections, type Overrides } from "./logic";
+import { emptyDraft, quoteReply, sharedSections, type Overrides } from "./logic";
 import { Room, TABS, type Tab } from "./Room";
 import type { Draft, Receipt, Turn, View } from "./types";
 
@@ -53,7 +53,7 @@ export default function App() {
   const [overrides, setOverrides] = useStored<Overrides>("sessionStorage", "review.context", {});
   const [pinned, setPinned] = useStored("sessionStorage", "review.pinned", false);
   const [question, setQuestion] = useStored("sessionStorage", "review.question", "");
-  const [draft, setDraft] = useStored<Draft | null>("sessionStorage", "review.draft", null);
+  const [draft, setDraft] = useStored<Draft | null>("sessionStorage", "review.draft.v2", null);
   const [receipts, setReceipts] = useStored<Receipt[]>("localStorage", "review.receipts", []);
   const [busy, setBusy] = useState(false);
   const [chatError, setChatError] = useState("");
@@ -164,7 +164,7 @@ export default function App() {
           <Advisor view={view} turns={turns} setTurns={setTurns} overrides={overrides} setOverrides={setOverrides}
             question={question} setQuestion={setQuestion} busy={busy} setBusy={setBusy}
             error={chatError} setError={setChatError} onClose={() => setOpen(false)} onDraft={toDraft}
-            onUse={(reply) => { setDraft(draftFromReply(view, current, reply)); toDraft(); }} />
+            onUse={(reply) => { setDraft(quoteReply(current, reply)); toDraft(); }} />
         )}
       </div>
     </div>

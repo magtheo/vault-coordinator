@@ -1,7 +1,7 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
-import { contextText, draftFromReply, emptyDraft } from "./logic";
+import { contextText, emptyDraft, quoteReply } from "./logic";
 import type { View } from "./types";
 
 const view: View = {
@@ -63,11 +63,9 @@ describe("logic", () => {
     expect(contextText(view.advisor.sections, { b: { include: false }, a: { text: "edited" } }))
       .toBe("## Revisions\nedited");
   });
-  it("turns a reply into an editable draft without losing the owner's words", () => {
-    const draft = draftFromReply(view, { ...emptyDraft(view), text: "mine" }, "Why.\n**Recommended disposition:** Request changes.");
-    expect(draft.type).toBe("Request changes");
-    expect(draft.text).toBe("mine\n\nWhy.");
-    expect(draft.revisions).toEqual(view.decision.revisions);
+  it("quotes a reply without writing the owner's ruling or direction", () => {
+    const draft = quoteReply({ ...emptyDraft(view), text: "mine" }, "Why.\n**Recommended disposition:** Request changes.");
+    expect(draft).toEqual({ ...emptyDraft(view), text: "mine", quote: "Why." });
   });
 });
 
@@ -89,10 +87,18 @@ describe("decision gate", () => {
     expect(screen.queryByText(/Confirm & Post/)).toBeNull();
   });
 
-  it("warns when a saved draft binds a hash the record no longer has", async () => {
-    sessionStorage.setItem("review.draft", JSON.stringify({ ...emptyDraft(view), revisions: [{ id: "EX-01a", sha256: "cccccccccccc" }] }));
+  it("binds the record's hashes read-only, whatever an old draft stored", async () => {
+    sessionStorage.setItem("review.draft", JSON.stringify({ target: "o/r#1", type: "Reject", text: "AI text",
+      revisions: [{ id: "EX-01a", sha256: "cccccccccccc" }] }));
     render(<App />);
-    expect(await screen.findByText(/differs from the one in the live record/)).toBeTruthy();
+    expect(await screen.findByText("aaaaaaaaaaaa")).toBeTruthy();
+    expect(screen.queryByDisplayValue("aaaaaaaaaaaa")).toBeNull();
+    expect((screen.getByLabelText("Direction for the lead") as HTMLTextAreaElement).value).toBe("");
+    fireEvent.change(screen.getByLabelText("Decision type"), { target: { value: "Approve exact revision" } });
+    fireEvent.change(screen.getByLabelText("Direction for the lead"), { target: { value: "yes" } });
+    fireEvent.click(screen.getByText("Step 1 · Preview"));
+    await screen.findByText(/receipt here with a link/);
+    expect(sent.find((x) => x.path.endsWith("/preview"))!.body.revisions).toEqual(view.decision.revisions);
   });
 
   it("drops the preview when the draft is edited", async () => {
@@ -116,14 +122,26 @@ describe("advisor", () => {
     fireEvent.click(screen.getByText("Ask"));
   };
 
-  it("sends the ticked evidence and carries the reply into the draft", async () => {
+  it("sends the ticked evidence and carries the reply only as labelled advisor text", async () => {
     await open();
     expect(screen.getByText("2 pinned")).toBeTruthy();
     fireEvent.click(screen.getByLabelText("Limits"));
     ask();
-    fireEvent.click(await screen.findByText("Use in Lead Decision Draft"));
+    fireEvent.click(await screen.findByText("Quote in Lead Decision Draft"));
     expect(sent.find((s) => s.path.endsWith("/chat"))!.body.context).toBe("## Revisions\nEX-01a abc");
-    await waitFor(() => expect((screen.getByLabelText("Decision type") as HTMLSelectElement).value).toBe("Hold / Defer"));
+    const untouched = () => {
+      expect((screen.getByLabelText("Decision type") as HTMLSelectElement).value).toBe("");
+      expect((screen.getByLabelText("Direction for the lead") as HTMLTextAreaElement).value).toBe("");
+      expect(screen.getByText(/AI-generated, not your words/)).toBeTruthy();
+    };
+    untouched();
+    expect((screen.getByText("Step 1 · Preview") as HTMLButtonElement).disabled).toBe(true);
+    cleanup();
+    render(<App />);
+    await screen.findByLabelText("Decision type");
+    untouched();
+    fireEvent.click(screen.getByText("Remove quote"));
+    expect(screen.queryByText(/AI-generated, not your words/)).toBeNull();
   });
 
   it("never invents a reply when the gateway fails", async () => {
@@ -131,7 +149,7 @@ describe("advisor", () => {
     await open();
     ask();
     expect(await screen.findByRole("alert")).toBeTruthy();
-    expect(screen.queryByText("Use in Lead Decision Draft")).toBeNull();
+    expect(screen.queryByText("Quote in Lead Decision Draft")).toBeNull();
     expect((screen.getByLabelText("Your question") as HTMLTextAreaElement).value).toBe("ok?");
   });
 });

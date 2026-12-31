@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { Boards } from "./Boards";
-import { when } from "./logic";
+import { Boards, Comparison } from "./Boards";
+import { outcomes, when } from "./logic";
 import type { View } from "./types";
 
 export const TABS = ["overview", "plan", "evidence", "evaluate"] as const;
@@ -146,6 +146,9 @@ function Finding({ view }: Pick<Props, "view">) {
       <p>{f.text}</p>
       <p className="muted">Options</p>
       <ul>{f.options.map((o) => <li key={o}>{o}</li>)}</ul>
+      {outcomes(view).filter((o) => o.type === "Hold / Defer" || o.type === "Reject").map((o) => (
+        <p key={o.type} className="muted"><strong>{o.type}.</strong> {o.effect}</p>
+      ))}
     </section>
   );
 }
@@ -156,7 +159,8 @@ function Evidence({ view, onDiscuss, onDraft }: Pick<Props, "view" | "onDiscuss"
     <>
       <p className="muted">Primary review subject</p>
       <h2>{e.subject}</h2>
-      <Boards boards={e.boards} version={view.generated_at} gallery />
+      <Comparison compare={e.compare} boards={e.boards} version={view.generated_at} />
+      <Boards boards={e.boards} compare={e.compare} version={view.generated_at} gallery />
       <Actions onDiscuss={onDiscuss} onDraft={onDraft} discuss="Carry this evidence into Advisor" />
       <h3>Exact revision &amp; verification <span className="badge live">LIVE · parsed from the record</span></h3>
       {!e.record.ok && <p className="notice">The record could not be read: {e.record.error}</p>}
@@ -186,7 +190,8 @@ function Evaluate({ view, onDiscuss, onDraft, decision }: Pick<Props, "view" | "
   return (
     <>
       <h2>{view.evidence.subject}</h2>
-      <Boards boards={view.evidence.boards} version={view.generated_at} />
+      <Comparison compare={view.evidence.compare} boards={view.evidence.boards} version={view.generated_at} />
+      <Boards boards={view.evidence.boards} compare={view.evidence.compare} version={view.generated_at} />
       <h3>What to look for</h3>
       <ul>{view.evidence.look_for.map((l) => <li key={l}>{l}</li>)}</ul>
       <Finding view={view} />
