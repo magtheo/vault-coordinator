@@ -77,3 +77,14 @@ All credentials are env-var substituted in `config.yaml` (see
 ## License
 
 Apache License 2.0 — see [LICENSE](LICENSE).
+
+## Review preview
+
+One walkable review (project home → workstream room → evidence → advisor → gated decision comment), served on its own:
+
+```bash
+cp review.example.json ~/.config/vault-coordinator/my-review.json   # then edit; keep it out of git
+./scripts/review-preview.sh                                          # http://127.0.0.1:8656/
+```
+
+It needs `gh auth login`. The server picks the single `*review.json` in that folder, or `VC_REVIEW_CONFIG`. The only write is one `gh issue comment`, after a preview, an explicit approval and a changed-record check. Stage-2 status is derived only from decision comments posted through this gate.
