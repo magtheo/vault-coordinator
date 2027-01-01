@@ -106,10 +106,12 @@ class FakeGh:
                 raise self.fail_post
             body = Path(args[args.index("--body-file") + 1]).read_text()
             self.posted.append(body)
+            n = len(self.comments) + 1  # every post lands later than the last
+            self.updated = f"2000-01-{9 + n - 1:02d}T00:00:00Z"  # a landed comment moves the target
             self.comments.append({"body": body, "author": {"login": "owner"},
-                                  "createdAt": "2000-01-09T00:00:00Z",
-                                  "url": "https://github.com/example-org/assets/issues/5#issuecomment-1"})
-            return "https://github.com/example-org/assets/issues/5#issuecomment-1\n"
+                                  "createdAt": self.updated,
+                                  "url": f"https://github.com/example-org/assets/issues/5#issuecomment-{n}"})
+            return f"https://github.com/example-org/assets/issues/5#issuecomment-{n}\n"
         raise AssertionError(args)
 
 
@@ -118,7 +120,6 @@ def gh(monkeypatch):
     fake = FakeGh()
     monkeypatch.setattr(rs, "run_gh", fake)
     rs._PREVIEWS.clear()
-    rs._KEYS.clear()
     rs._RECEIPTS.clear()
     return fake
 
@@ -272,11 +273,53 @@ def test_preview_writes_nothing_then_confirm_posts_once(client, gh):
 
 # ── One authorized request, exactly one post (idempotency per request) ──
 
-def test_two_previews_of_one_draft_are_one_request(client, gh):
-    """Without a client id, a digest of target+body keys the request."""
+def test_two_previews_of_one_draft_are_two_tokens_but_one_request(client, gh):
+    """Previews are never reused (N3): every preview is fresh, with fresh
+    disarm baselines; the request key still makes the confirm idempotent."""
     first = client.post("/api/review/decision/preview", json=draft(), headers=HEADERS).json()
     second = client.post("/api/review/decision/preview", json=draft(), headers=HEADERS).json()
-    assert second["token"] == first["token"]
+    assert second["token"] != first["token"]
+    r1 = client.post("/api/review/decision/confirm",
+                     json={"token": first["token"], "approved": True}, headers=HEADERS).json()
+    r2 = client.post("/api/review/decision/confirm",
+                     json={"token": second["token"], "approved": True}, headers=HEADERS)
+    assert r2.status_code == 200 and r2.json()["comment_url"] == r1["comment_url"]
+    assert len(gh.posted) == 1
+
+
+def test_a_reused_id_with_a_different_body_is_refused(client, gh):
+    """A request id binds one comment: reusing it for a different draft is
+    refused at confirm, never posted."""
+    first = client.post("/api/review/decision/preview",
+                        json=draft(request_id="req-dual"), headers=HEADERS).json()
+    client.post("/api/review/decision/confirm",
+                json={"token": first["token"], "approved": True}, headers=HEADERS)
+    changed = draft(request_id="req-dual", text="Changed my mind.")
+    fresh = client.post("/api/review/decision/preview", json=changed, headers=HEADERS).json()
+    assert "Changed my mind." in fresh["body"]  # the preview shows the new draft, not the old
+    res = client.post("/api/review/decision/confirm",
+                      json={"token": fresh["token"], "approved": True}, headers=HEADERS)
+    assert res.status_code == 409 and "different comment" in res.json()["detail"]
+    assert len(gh.posted) == 1
+
+
+def test_a_marker_from_another_account_or_a_longer_id_is_not_ours(client, gh):
+    """The request marker matches the whole ``<!-- vc-request-id: KEY -->``
+    line, and only in comments authored by the preview's login (N4): req-1
+    is not another account's req-10."""
+    gh.issue_comments = {"5": [
+        {"body": "someone else's request\n\n<!-- vc-request-id: req-10 -->",
+         "author": {"login": "someone-else"}, "createdAt": "2000-01-03T00:00:00Z",
+         "url": "https://github.com/example-org/assets/issues/5#issuecomment-30"},
+        {"body": "our own longer id\n\n<!-- vc-request-id: req-10 -->",
+         "author": {"login": "owner"}, "createdAt": "2000-01-04T00:00:00Z",
+         "url": "https://github.com/example-org/assets/issues/5#issuecomment-40"},
+    ]}
+    preview = client.post("/api/review/decision/preview",
+                          json=draft(request_id="req-1"), headers=HEADERS).json()
+    receipt = client.post("/api/review/decision/confirm",
+                          json={"token": preview["token"], "approved": True}, headers=HEADERS).json()
+    assert receipt["status"] == "posted" and len(gh.posted) == 1
 
 
 def test_concurrent_confirms_of_one_request_post_once(client, gh):
@@ -298,7 +341,6 @@ def test_the_request_id_rides_in_the_comment_and_is_checked_before_posting(clien
                           json={"token": preview["token"], "approved": True}, headers=HEADERS).json()
     assert "vc-request-id: req-lost" in gh.posted[0]
     rs._PREVIEWS.clear()  # as if the process restarted: preview and receipt are gone
-    rs._KEYS.clear()
     rs._RECEIPTS.clear()
     fresh = client.post("/api/review/decision/preview",
                         json=draft(request_id="req-lost"), headers=HEADERS).json()
@@ -312,6 +354,48 @@ def test_an_unknown_token_still_needs_a_new_preview(client, gh):
     res = client.post("/api/review/decision/confirm",
                       json={"token": "no-such-token", "approved": True}, headers=HEADERS)
     assert res.status_code == 409 and gh.posted == []
+
+
+def test_a_repeated_decision_posts_again_after_a_newer_one(client, gh):
+    """A repeated identical decision shares its digest key, but the newer
+    owner decision means the old marker no longer stands: the repeat posts
+    (N1), whatever the cached receipt says."""
+    hold = draft(decision_type="Hold / Defer", revisions=[], text="Holding.")
+    first = client.post("/api/review/decision/preview", json=hold, headers=HEADERS).json()
+    r1 = client.post("/api/review/decision/confirm",
+                     json={"token": first["token"], "approved": True}, headers=HEADERS).json()
+    approve = draft()
+    second = client.post("/api/review/decision/preview", json=approve, headers=HEADERS).json()
+    client.post("/api/review/decision/confirm",
+                json={"token": second["token"], "approved": True}, headers=HEADERS)
+    again = client.post("/api/review/decision/preview", json=hold, headers=HEADERS).json()
+    r3 = client.post("/api/review/decision/confirm",
+                     json={"token": again["token"], "approved": True}, headers=HEADERS).json()
+    assert len(gh.posted) == 3
+    assert r3["comment_url"] != r1["comment_url"] and r3["status"] == "posted"
+
+
+def test_a_landed_timeout_recovers_even_though_the_target_moved(client, gh):
+    """After a timeout whose post landed, the target's updatedAt has moved:
+    the marker scan comes before the disarm checks, so the retry returns the
+    receipt instead of 409, and posts nothing more (N2)."""
+    preview = client.post("/api/review/decision/preview",
+                          json=draft(request_id="req-lost"), headers=HEADERS).json()
+    gh.fail_post = rs.GhTimeout("slow")
+    res = client.post("/api/review/decision/confirm",
+                      json={"token": preview["token"], "approved": True}, headers=HEADERS)
+    assert res.status_code == 504 and gh.posted == []
+    gh.fail_post = None  # the "timed out" post did land, moving the target
+    gh.comments.append({"body": preview["body"], "author": {"login": "owner"},
+                        "createdAt": "2000-01-20T00:00:00Z",
+                        "url": "https://github.com/example-org/assets/issues/5#issuecomment-20"})
+    gh.updated = "2000-01-20T00:00:00Z"
+    retry = client.post("/api/review/decision/confirm",
+                        json={"token": preview["token"], "approved": True}, headers=HEADERS)
+    assert retry.status_code == 200
+    assert retry.json()["comment_url"].endswith("#issuecomment-20")
+    # only the original timed-out attempt ever called the post
+    assert sum(c[:2] == ["issue", "comment"] for c in gh.calls) == 1
 
 
 @pytest.mark.parametrize("decision_type", rs.DECISION_TYPES)
@@ -364,10 +448,11 @@ def test_advisor_sends_exactly_the_carried_context(client, monkeypatch):
     res = client.post("/api/review/advisor/chat", headers=HEADERS, json={
         "messages": [{"role": "user", "content": "?"}], "context": f"EX-01a {SHA_A}"}).json()
     assert res["reply"] == "advice" and res["model"] == "example-model"
-    # The carried evidence travels as a user message; the system prompt is
-    # only the advisor's role.
     assert seen["prompt"] == rs.ADVISOR_PROMPT
-    assert seen["messages"] == [{"role": "user", "content": f"EX-01a {SHA_A}"},
+    # The carried evidence travels as a labelled user message; the system
+    # prompt is only the advisor's role (N6).
+    assert seen["messages"] == [{"role": "user",
+                                 "content": f"{rs.EVIDENCE_HEADER}\n\nEX-01a {SHA_A}"},
                                 {"role": "user", "content": "?"}]
 
 
@@ -381,7 +466,8 @@ def test_advisor_evidence_defaults_to_a_stated_placeholder(client, monkeypatch):
     monkeypatch.setattr(llm, "chat_completion", fake)
     client.post("/api/review/advisor/chat", headers=HEADERS,
                 json={"messages": [{"role": "user", "content": "?"}]})
-    assert seen["messages"][0] == {"role": "user", "content": "(the owner shared no evidence)"}
+    assert seen["messages"][0] == {"role": "user",
+                                   "content": f"{rs.EVIDENCE_HEADER}\n\n(the owner shared no evidence)"}
 
 
 def test_unreachable_advisor_is_an_error_not_a_reply(client, monkeypatch):
@@ -417,6 +503,15 @@ def test_hashes_not_in_the_record_are_refused(client, gh, revisions, kind):
 def test_an_unreadable_record_blocks_the_preview(client, gh):
     gh.record = None
     res = client.post("/api/review/decision/preview", json=draft(), headers=HEADERS)
+    assert res.status_code == 502 and not rs._PREVIEWS
+
+
+def test_an_unreadable_record_blocks_every_preview_type(client, gh):
+    """Fail-closed by design (N7, kept): the digest baseline needs the
+    record, so even a revision-free hold is refused while it is unreadable."""
+    gh.record = None
+    hold = draft(decision_type="Hold / Defer", revisions=[], text="Hold.")
+    res = client.post("/api/review/decision/preview", json=hold, headers=HEADERS)
     assert res.status_code == 502 and not rs._PREVIEWS
 
 
@@ -472,6 +567,23 @@ def test_hashes_not_in_the_record_are_filtered_server_side(client, gh):
     assert res.json()["token"]
 
 
+def test_the_server_filter_mirrors_the_ui_rule(client, gh):
+    """Case-insensitive and bounded at 16+, prefixes of known hashes allowed,
+    and ``known`` is every hash in the record text, not only the table (N5)."""
+    commit = "c" * 40
+    gh.record = RECORD + f"\n\nBase commit for the render: `{commit}`."
+    upper = "D" * 64  # an invented uppercase hash must not pass
+    res = client.post("/api/review/decision/preview", headers=HEADERS, json=draft(
+        text=f"Built on {commit[:20]} from {commit}; ticket 123456789012; fake {upper}. "
+             f"Revision {SHA_A}.",
+        advisor_quote=f"advice citing {upper}"))
+    body = res.json()["body"]
+    assert upper not in body and upper.lower() not in body
+    assert commit in body and commit[:20] in body
+    assert "123456789012" in body
+    assert SHA_A in body
+
+
 def test_a_hash_named_only_in_quoted_text_is_not_bound(settings):
     candidates = rs.parse_candidates(RECORD, ["EX-01a", "EX-01b"])
     body = rs.compose_body("Approve exact revision", draft()["revisions"][:1], "yes",
@@ -490,11 +602,18 @@ def test_an_approval_binds_only_hashes_inside_the_bound_block(settings):
     assert rs.decision_state([comment(full)], candidates, "owner")["state"] == "accepted"
 
 
-def test_an_approval_covers_every_candidate_with_a_readable_hash(settings):
-    candidates = [{"id": "EX-01a", "sha256": SHA_A}, {"id": "EX-01b", "sha256": None}]
-    body = rs.compose_body("Approve exact revision",
-                           [{"id": "EX-01a", "sha256": SHA_A}], "Yes, the readable one.")
-    assert rs.decision_state([comment(body)], candidates, "owner")["state"] == "accepted"
+def test_an_approval_needs_every_configured_candidate_present_and_readable(settings):
+    """Accepted only when every configured candidate is present in the record
+    with a readable hash, and its hash is bound in the block (F5 completion)."""
+    ids = ["EX-01a", "EX-01b"]
+    body = rs.compose_body("Approve exact revision", [{"id": "EX-01a", "sha256": SHA_A}], "yes.")
+    missing_row = [{"id": "EX-01a", "sha256": SHA_A}]
+    assert rs.decision_state([comment(body)], missing_row, "owner", ids)["state"] == "open"
+    unreadable = [{"id": "EX-01a", "sha256": SHA_A}, {"id": "EX-01b", "sha256": None}]
+    assert rs.decision_state([comment(body)], unreadable, "owner", ids)["state"] == "open"
+    both = rs.parse_candidates(RECORD, ids)
+    full = rs.compose_body("Approve exact revision", draft()["revisions"], "both.")
+    assert rs.decision_state([comment(full)], both, "owner", ids)["state"] == "accepted"
 
 
 def test_a_later_non_approval_overrides_an_earlier_acceptance(settings):
@@ -537,6 +656,15 @@ def test_the_latest_decision_wins_across_targets(settings, client, gh):
     gh.issue_comments = {"9": [hold], "5": [accept]}
     view = client.get("/api/review/data", headers=HEADERS).json()
     assert view["judgment"]["state"] == "accepted"
+
+
+def test_the_configured_second_target_is_read(settings, client, gh):
+    """The example config's second decision target is the workstream issue
+    itself: a Hold posted there settles the stage (F7 completion)."""
+    hold = comment(rs.compose_body("Hold / Defer", [], "Continuity: hold."), n=3)
+    gh.issue_comments = {str(settings["workstream"]["issue"]): [hold]}
+    view = client.get("/api/review/data", headers=HEADERS).json()
+    assert view["judgment"]["state"] == "held"
 
 
 def test_advisor_prompt_keeps_the_authorizations_separate():

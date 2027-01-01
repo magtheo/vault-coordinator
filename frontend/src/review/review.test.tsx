@@ -166,6 +166,20 @@ describe("decision gate", () => {
     fireEvent.change(screen.getByLabelText("Direction for the lead"), { target: { value: "no, because" } });
     expect(screen.queryByText(/Confirm & Post/)).toBeNull();
   });
+
+  it("sends a fresh request_id with every preview (N1)", async () => {
+    render(<App />);
+    fireEvent.change(await screen.findByLabelText("Decision type"), { target: { value: "Reject" } });
+    fireEvent.change(screen.getByLabelText("Direction for the lead"), { target: { value: "no" } });
+    fireEvent.click(screen.getByText("Step 1 · Preview"));
+    await screen.findByText(/Confirm & Post/);
+    fireEvent.change(screen.getByLabelText("Direction for the lead"), { target: { value: "no, because" } });
+    fireEvent.click(screen.getByText("Step 1 · Preview"));
+    await screen.findByText(/Confirm & Post/);
+    const ids = sent.filter((x) => x.path.endsWith("/preview")).map((x) => x.body.request_id as string);
+    expect(ids).toHaveLength(2);
+    expect(new Set(ids).size).toBe(2);
+  });
 });
 
 describe("advisor", () => {

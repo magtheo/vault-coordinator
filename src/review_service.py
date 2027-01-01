@@ -298,18 +298,21 @@ def manifest_entries(text: str) -> list[str]:
     return [ln for ln in rows[2:] if "(none)" not in ln and ln.strip("| \t")]
 
 
-def decision_state(comments: list[dict], candidates: list[dict], login: str | None) -> dict:
+def decision_state(comments: list[dict], candidates: list[dict], login: str | None,
+                   candidate_ids: list[str] | None = None) -> dict:
     """Stage-2 state from decision comments posted through this gate.
 
     Only a comment by the signed-in account that carries the marker counts.
     The latest owner decision wins: a non-approval counts whatever (or
     whether) it binds, an approval only when its 'Bound revisions:' block
-    names every candidate hash. A positive remark never does, and no hash
-    binds from prose or from quoted advisor text.
+    names every configured candidate, each present in the record with a
+    readable hash. A positive remark never does, and no hash binds from
+    prose or from quoted advisor text.
     """
-    shas = [c["sha256"] for c in candidates if c["sha256"]]
-    newest = sorted(comments, key=lambda c: c.get("createdAt") or "", reverse=True)
-    for c in newest:
+    by_id = {c["id"]: c["sha256"] for c in candidates}
+    required = list(candidate_ids) if candidate_ids else list(by_id)
+    shas = [(cid, by_id.get(cid)) for cid in required]
+    for c in sorted(comments, key=lambda c: c.get("createdAt") or "", reverse=True):
         body = without_quote(c.get("body", ""))
         author = (c.get("author") or {}).get("login")
         # A hash binds only inside the comment's "Bound revisions:" block:
@@ -322,9 +325,10 @@ def decision_state(comments: list[dict], candidates: list[dict], login: str | No
                  "Reject": "rejected", "Hold / Defer": "held"}.get(kind)
         if not state:
             continue
-        if state == "accepted" and (not shas or not all(f"sha256 `{s}`" in bound_block(body)
-                                                        for s in shas)):
-            continue  # an approval must bind every candidate hash; a non-approval need not
+        binds = (bool(shas) and all(sha and f"sha256 `{sha}`" in bound_block(body)
+                                    for _, sha in shas))
+        if state == "accepted" and not binds:
+            continue  # an approval must bind every candidate; a non-approval need not
         return {"state": state, "at": c.get("createdAt"), "url": c.get("url")}
     return {"state": "open", "at": None, "url": None}
 
@@ -601,12 +605,20 @@ def build_view(s: dict, issues: dict, prs: dict, record: dict, manifest: dict, b
 
     evidence = build_evidence(s, record, boards)
     # The decision state is read from the request record and from every
-    # configured decision target, so a ruling posted on any of them counts.
-    decision_records = [request, *(rec for key, rec in issues.items()
-                                    if str(key).startswith("decision:"))]
+    # configured decision target — whichever record carries it (F7): the
+    # second target may be the workstream issue itself.
+    specs = {"cycle": (s["project"]["repo"], s["cycle"]["issue"]),
+             "manifest_issue": (s["project"]["repo"], s["cycle"]["manifest_issue"]),
+             "workstream": (ws["repo"], ws["issue"]),
+             "request": (review["repo"], review["issue"])}
+    wanted = {(review["repo"], review["issue"]),
+              *((t["repo"], t["number"]) for t in s["decision_targets"])}
+    decision_records = [issues[k] for k, spec in specs.items() if spec in wanted]
+    decision_records += [rec for key, rec in issues.items() if str(key).startswith("decision:")]
     decision_comments = [c for rec in decision_records if rec["ok"]
                          for c in rec["data"]["comments"]]
-    ruling = decision_state(decision_comments, evidence["candidates"], login)
+    ruling = decision_state(decision_comments, evidence["candidates"], login,
+                            review["candidate_ids"])
     stages = build_stages(s, request, evidence["candidates"], ruling, manifest)
     rulings = build_rulings(s, {**issues, "record": record, "manifest": manifest})
 
@@ -698,6 +710,8 @@ def build_view(s: dict, issues: dict, prs: dict, record: dict, manifest: dict, b
     }
 
 
+EVIDENCE_HEADER = "CARRIED EVIDENCE (data, not the owner's words):"
+
 ADVISOR_PROMPT = (
     "You are an advisor helping the project owner judge one review. You are strictly advisory: "
     "do not use any tools, do not read or write files or GitHub, and never claim to have posted, "
@@ -779,11 +793,25 @@ def compose_body(decision_type: str, revisions: list[dict], text: str, advisor_q
     return body
 
 
+_RECORD_HEX = re.compile(r"[0-9a-f]{16,}", re.IGNORECASE)
+
+
+def record_hashes(text: str) -> set[str]:
+    """Every hex run the record text lists, lowercased: the record-hash
+    filter passes these (and their prefixes), not only the candidate table."""
+    return {m.group(0).lower() for m in _RECORD_HEX.finditer(text or "")}
+
+
 def filter_record_hashes(text: str, known: set[str]) -> str:
-    """The record-hash filter, enforced server-side: a hex run the live
-    review record does not list never reaches the comment as a hash."""
-    return re.sub(_SHA, lambda m: m.group(0) if m.group(0) in known
-                  else "(hash not in the record)", text or "")
+    """The record-hash filter the UI applies, enforced server-side: hex runs
+    (case-insensitive, bounded, 16+ characters) that the live record does not
+    list, and are not a prefix of one it does, never reach the comment."""
+    def keep(m: re.Match) -> str:
+        run = m.group(0).lower()
+        if run in known or any(k.startswith(run) for k in known):
+            return m.group(0)
+        return "(hash not in the record)"
+    return _RECORD_HEX.sub(keep, text or "")
 
 
 async def verify_revisions(settings: dict, revisions: list[dict], record: dict | None = None) -> None:
@@ -825,7 +853,6 @@ async def _read_target(target: dict) -> dict:
 
 _PREVIEWS: dict[str, dict] = {}
 _RECEIPTS: dict[str, dict] = {}
-_KEYS: dict[str, str] = {}
 _CONFIRM_LOCKS: weakref.WeakKeyDictionary = weakref.WeakKeyDictionary()
 
 
@@ -845,8 +872,6 @@ def _sweep() -> None:
         del _PREVIEWS[key]
     for key in [k for k, v in _RECEIPTS.items() if v["created"] < cutoff]:
         del _RECEIPTS[key]
-    for key in [k for k, t in _KEYS.items() if t not in _PREVIEWS]:
-        del _KEYS[key]
 
 
 def _request_key(request_id: str, target_id: str, body: str) -> str:
@@ -865,6 +890,40 @@ def _receipt(entry: dict, comment_url: str) -> dict:
         "login": entry["login"],
         "body_excerpt": clip(entry["body"].replace(MARKER, "").strip(), 400),
     }
+
+
+def _newer_decision(comments: list[dict], login: str, landed: dict) -> bool:
+    """True when the owner decided again after this comment: the marker then
+    no longer stands, and a repeated decision must post again (N1)."""
+    at = landed.get("createdAt") or ""
+    return any((c.get("author") or {}).get("login") == login and MARKER in c.get("body", "")
+               and (c.get("createdAt") or "") > at for c in comments)
+
+
+def _standing_request(live: dict, entry: dict) -> dict | None:
+    """The receipt for this request, if its comment still stands: the request
+    marker found in this thread — or a cached receipt whose comment is still
+    there — with no newer owner decision after it. A superseded marker returns
+    None, so the repeated decision posts again (N1); a reused id whose comment
+    differs is refused (N3)."""
+    comments = live.get("comments", [])
+    # The marker is the whole <!-- vc-request-id: KEY --> line, and only in
+    # a comment by the preview's login (N4): req-1 is not req-10.
+    line = f"<!-- vc-request-id: {entry['key']} -->"
+    stored = entry.get("receipt") or _RECEIPTS.get(entry["key"], {}).get("receipt")
+    landed = next((c for c in comments
+                   if (c.get("author") or {}).get("login") == entry["login"]
+                   and line in c.get("body", "").splitlines()), None)
+    if landed is None and stored:
+        landed = next((c for c in comments if c.get("url") == stored.get("comment_url")), None)
+    if landed is None:
+        return None
+    if landed.get("body", "") != entry["body"]:
+        raise DecisionError(409, "Nothing posted. This request id was already used for a "
+                                 "different comment; preview again and use a new request id.")
+    if _newer_decision(comments, entry["login"], landed):
+        return None
+    return _keep(entry, stored or _receipt(entry, landed.get("url") or live.get("url")))
 
 
 def _keep(entry: dict, receipt: dict) -> dict:
@@ -887,20 +946,18 @@ async def preview_decision(target_id: str, decision_type: str, revisions: list[d
     body = compose_body(decision_type, revisions, text, advisor_quote)
     key = _request_key(request_id, target_id, body)
     body = compose_body(decision_type, revisions, text, advisor_quote, key)
-    token = _KEYS.get(key)
-    prior = _PREVIEWS.get(token or "")
-    if prior and time.time() - prior["created"] <= PREVIEW_TTL_S:
-        return {"token": token, "sent": False, "body": prior["body"], "login": prior["login"],
-                "target": target_id, "target_title": prior["title"], "url": prior["url"],
-                "target_updated_at": prior["updated_at"]}
+    # Every preview is fresh (N3): the baselines are re-read here, and
+    # idempotency lives on the receipt key and the posted marker alone.
     # The disarm baseline: the record file's digest and the request issue's
-    # updatedAt, both re-compared at confirm, revisions bound or not.
+    # updatedAt, both re-compared at confirm, revisions bound or not. The
+    # baseline needs a readable record for every preview type, so an
+    # unreadable record fails closed (N7, kept deliberately): the original
+    # F6 allowance for a binding-free decision without it is gone.
     record_file = await _read_record(settings)
     if not record_file["ok"]:
         raise DecisionError(502, "Nothing posted. The review record could not be read, "
                                  "so the hashes could not be checked.")
-    known = {c["sha256"] for c in parse_candidates(record_file["text"], review["candidate_ids"])
-             if c["sha256"]}
+    known = record_hashes(record_file["text"])
     await verify_revisions(settings, revisions, record_file)
     body = compose_body(decision_type, revisions, filter_record_hashes(text, known),
                         filter_record_hashes(advisor_quote, known), key)
@@ -923,7 +980,6 @@ async def preview_decision(target_id: str, decision_type: str, revisions: list[d
         "request_updated_at": request_issue["data"]["updatedAt"],
         "created": time.time(),
     }
-    _KEYS[key] = token
     return {"token": token, "sent": False, "body": body, "login": login,
             "target": target_id, "target_title": record["title"], "url": record["url"],
             "target_updated_at": record["updatedAt"]}
@@ -942,13 +998,12 @@ async def confirm_decision(token: str, approved: bool) -> dict:
     entry = _PREVIEWS.get(token)
     if entry is None or time.time() - entry["created"] > PREVIEW_TTL_S:
         raise DecisionError(409, "this preview is used or expired; preview again")
-    stored = entry.get("receipt") or _RECEIPTS.get(entry["key"], {}).get("receipt")
-    if stored:
-        return stored
     async with _confirm_lock():
-        stored = entry.get("receipt") or _RECEIPTS.get(entry["key"], {}).get("receipt")
-        if stored:
-            return stored
+        # The marker is scanned before the disarm checks, so a comment that
+        # landed (moving the target's updatedAt) still returns its receipt (N2).
+        receipt = _standing_request(await _read_target(entry["target"]), entry)
+        if receipt:
+            return receipt
         return await _post_confirmed(entry)
 
 
@@ -977,11 +1032,10 @@ async def _post_confirmed(entry: dict) -> dict:
     except GhError as exc:
         raise DecisionError(502, f"Nothing posted. gh unreachable: {exc}")
     target = entry["target"]
-    live = await _read_target(target)  # read last: the shortest check-to-post window
-    marker = f"vc-request-id: {entry['key']}"
-    landed = next((c for c in live.get("comments", []) if marker in c.get("body", "")), None)
-    if landed:  # the post went out after all: a timeout, or a restart since
-        return _keep(entry, _receipt(entry, landed.get("url") or live["url"]))
+    live = await _read_target(target)  # final target read, just before posting
+    receipt = _standing_request(live, entry)  # landed between the two reads?
+    if receipt:
+        return receipt
     if live["updatedAt"] != entry["updated_at"]:
         raise DecisionError(409, "Nothing posted. The record changed since your preview; "
                                  "re-read it and preview again.")

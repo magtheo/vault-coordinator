@@ -36,6 +36,9 @@ export const chat = (turns: Turn[], context: string) =>
 export const previewDecision = (d: Draft, revisions: Revision[]) =>
   call<Preview>("/decision/preview", {
     target: d.target, decision_type: d.type, revisions, text: d.text, advisor_quote: d.quote,
+    // Fresh per draft, and so again after each receipt: the server keys
+    // idempotency on it, so a repeated decision posts again (N1).
+    request_id: crypto.randomUUID(),
   });
 
 export const confirmDecision = (token: string) =>
