@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getScheduleRange } from "../api";
 import type { TodayEvent } from "../types";
+import { CalendarIcon } from "../icons";
 
 function fmtTime(iso: string | null): string {
   if (!iso) return "";
@@ -82,7 +83,7 @@ export function CalendarView() {
   return (
     <div>
       <div className="app-header">
-        <h1>🗓️ Calendar</h1>
+        <h1 className="page-h"><CalendarIcon size={20} /> Calendar</h1>
         <div className="cal-nav">
           <button className="btn-secondary btn-sm" onClick={() => shiftMonth(-1)}>‹</button>
           <span className="cal-month-label">{monthLabel}</span>

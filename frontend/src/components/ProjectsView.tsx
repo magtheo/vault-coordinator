@@ -12,6 +12,7 @@ import {
   runProjectCommand,
   getTasks,
 } from "../api";
+import { ProjectsIcon } from "../icons";
 
 // Slug rule mirrors src/adapters/vault.py (incl. override)
 const SLUG_OVERRIDES: Record<string, string> = { "hermes dual-bot": "hermes" };
@@ -119,14 +120,14 @@ export function ProjectsView({ onSelectTask, onToast }: Props) {
   return (
     <>
       <div className="app-header">
-        <h1>📂 Projects</h1>
+        <h1 className="page-h"><ProjectsIcon size={20} /> Projects</h1>
         <button className="btn-secondary" onClick={refreshAll}>↻</button>
       </div>
 
       {/* AI insights — advisory only */}
       <div className="ai-card">
         <div className="ai-head">
-          <span>🤖 Insights</span>
+          <span>Insights</span>
           <span className="machine-host">
             {ai.data ? (ai.data.cached ? "cached" : "fresh") : "…"}
           </span>
@@ -186,7 +187,7 @@ export function ProjectsView({ onSelectTask, onToast }: Props) {
                   </span>
                 )}
                 {p.open_tasks > 0 && (
-                  <span className="machine-chip">📋 {p.open_tasks} open</span>
+                  <span className="machine-chip">{p.open_tasks} open</span>
                 )}
                 {p.sessions.map((s) => (
                   <span key={s.host + s.name} className="machine-chip">
@@ -195,7 +196,7 @@ export function ProjectsView({ onSelectTask, onToast }: Props) {
                 ))}
                 {p.jobs.map((j) => (
                   <span key={j.host + j.name} className="machine-chip">
-                    {j.state === "failed" ? "✕" : "⚙"} {j.name} · {j.host}
+                    {j.name} · {j.host}
                   </span>
                 ))}
               </div>
@@ -387,7 +388,7 @@ function LogModal({
       <div className="sheet-overlay" onClick={onClose} />
       <div className="sheet log-sheet">
         <div className="sheet-handle" onClick={onClose} />
-        <div className="sheet-title">⚙ {job} · {host}</div>
+        <div className="sheet-title">{job} · {host}</div>
         <div className="log-actions">
           <button className="btn-secondary" onClick={() => refetch()}>↻ Refresh</button>
           <button

@@ -74,6 +74,7 @@ FEATURES = {
     "chat": True,
     "agents": False,
     "agent_runs": False,
+    "workstreams_overview": False,  # Cockpit v0 (trial 11): flipped by main() when configured
     "projects": True,
     "areas": True,
     "tasks": True,
