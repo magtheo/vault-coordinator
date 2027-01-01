@@ -11,12 +11,14 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import hashlib
 import json
 import os
 import re
 import secrets
 import tempfile
 import time
+import weakref
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote
@@ -191,6 +193,19 @@ def plain(text: str) -> str:
     return text.strip()
 
 
+def without_quote(body: str) -> str:
+    """A comment body without its quoted advisor text: everything from the
+    quote header to the marker is dropped, and in a decision comment no
+    remaining ``>`` line survives to be re-read as a record."""
+    start = body.find(QUOTE_HEADER)
+    if start >= 0:
+        end = body.find(MARKER, start)
+        body = body[:start] + (body[end:] if end >= 0 else "")
+    if MARKER in body:
+        body = "\n".join(ln for ln in body.splitlines() if not ln.lstrip().startswith(">"))
+    return body
+
+
 def headline(body: str) -> str:
     """One line saying what a comment records."""
     lines = [ln for ln in (body or "").splitlines()
@@ -203,6 +218,13 @@ def headline(body: str) -> str:
                 if plain(ln).startswith(key + ":"):
                     return plain(ln)[len(key) + 1:].strip()
     return plain(lines[0])
+
+
+def bound_block(body: str) -> str:
+    """The 'Bound revisions:' list of a decision comment — the only text
+    whose hashes can bind."""
+    m = re.search(r"^Bound revisions:\n((?:- [^\n]*\n)+)", body, re.M)
+    return m.group(1) if m else ""
 
 
 def clip(text: str, limit: int) -> str:
@@ -259,7 +281,7 @@ def parse_board_notes(record: str, names: list[str]) -> dict[str, str]:
 def session_locator(comments: list[dict]) -> dict | None:
     """Latest recorded session and host from the workstream checkpoints."""
     for c in reversed(comments):
-        body = c.get("body", "")
+        body = without_quote(c.get("body", ""))
         s = re.search(r"^\W*Session:\s*`?([A-Za-z0-9:_.-]+)`?", body, re.M)
         h = re.search(r"^\W*Host:\s*([A-Za-z0-9_.-]+)", body, re.M)
         if s:
@@ -279,25 +301,31 @@ def manifest_entries(text: str) -> list[str]:
 def decision_state(comments: list[dict], candidates: list[dict], login: str | None) -> dict:
     """Stage-2 state from decision comments posted through this gate.
 
-    Only a comment by the signed-in account that carries the marker and names
-    every candidate hash counts. A positive remark never does.
+    Only a comment by the signed-in account that carries the marker counts.
+    The latest owner decision wins: a non-approval counts whatever (or
+    whether) it binds, an approval only when its 'Bound revisions:' block
+    names every candidate hash. A positive remark never does, and no hash
+    binds from prose or from quoted advisor text.
     """
     shas = [c["sha256"] for c in candidates if c["sha256"]]
-    for c in reversed(comments):
-        body = c.get("body", "")
+    newest = sorted(comments, key=lambda c: c.get("createdAt") or "", reverse=True)
+    for c in newest:
+        body = without_quote(c.get("body", ""))
         author = (c.get("author") or {}).get("login")
-        # A hash named only inside quoted advisor text binds nothing.
-        bound = body.split(QUOTE_HEADER)[0]
-        if MARKER not in body or not shas or not all(f"sha256 `{s}`" in bound for s in shas):
-            continue
-        if not login or author != login:
+        # A hash binds only inside the comment's "Bound revisions:" block:
+        # not from prose, and never from quoted advisor text.
+        if MARKER not in body or not login or author != login:
             continue
         m = re.search(r"\*\*Owner decision: ([^*]+)\*\*", body)
         kind = m.group(1).strip() if m else ""
         state = {"Approve exact revision": "accepted", "Request changes": "changes",
                  "Reject": "rejected", "Hold / Defer": "held"}.get(kind)
-        if state:
-            return {"state": state, "at": c.get("createdAt"), "url": c.get("url")}
+        if not state:
+            continue
+        if state == "accepted" and (not shas or not all(f"sha256 `{s}`" in bound_block(body)
+                                                        for s in shas)):
+            continue  # an approval must bind every candidate hash; a non-approval need not
+        return {"state": state, "at": c.get("createdAt"), "url": c.get("url")}
     return {"state": "open", "at": None, "url": None}
 
 
@@ -512,10 +540,11 @@ def build_rulings(settings: dict, sources: dict[str, dict]) -> list[dict]:
         if rec and rec["ok"]:
             url = rec["url"]
             if "data" in rec:
-                texts = [(c.get("body", ""), c.get("url")) for c in reversed(rec["data"]["comments"])]
-                texts.insert(0, (rec["data"]["body"], rec["url"]))
+                texts = [(without_quote(c.get("body", "")), c.get("url"))
+                         for c in reversed(rec["data"]["comments"])]
+                texts.insert(0, (without_quote(rec["data"]["body"]), rec["url"]))
             else:
-                texts = [(rec["text"], rec["url"])]
+                texts = [(without_quote(rec["text"]), rec["url"])]
             for body, link in texts:
                 text = paragraph_matching(body, item["match"])
                 if text:
@@ -536,6 +565,12 @@ async def load_view() -> dict:
         "workstream": (ws["repo"], ws["issue"]),
         "request": (review["repo"], review["issue"]),
     }
+    seen = set(issue_specs.values())
+    for t in s["decision_targets"]:  # decisions are read from every target
+        spec = (t["repo"], t["number"])
+        if spec not in seen:
+            seen.add(spec)
+            issue_specs[f"decision:{t['id']}"] = spec
     results = await asyncio.gather(
         *(fetch_record("issue", *spec) for spec in issue_specs.values()),
         *(fetch_record("pr", project["repo"], n) for n in prs_wanted),
@@ -563,10 +598,15 @@ def build_view(s: dict, issues: dict, prs: dict, record: dict, manifest: dict, b
     cycle_rec, ws_rec, request = issues["cycle"], issues["workstream"], issues["request"]
     ws, review, cycle = s["workstream"], s["review"], s["cycle"]
     ws_comments = ws_rec["data"]["comments"] if ws_rec["ok"] else []
-    request_comments = request["data"]["comments"] if request["ok"] else []
 
     evidence = build_evidence(s, record, boards)
-    ruling = decision_state(request_comments, evidence["candidates"], login)
+    # The decision state is read from the request record and from every
+    # configured decision target, so a ruling posted on any of them counts.
+    decision_records = [request, *(rec for key, rec in issues.items()
+                                    if str(key).startswith("decision:"))]
+    decision_comments = [c for rec in decision_records if rec["ok"]
+                         for c in rec["data"]["comments"]]
+    ruling = decision_state(decision_comments, evidence["candidates"], login)
     stages = build_stages(s, request, evidence["candidates"], ruling, manifest)
     rulings = build_rulings(s, {**issues, "record": record, "manifest": manifest})
 
@@ -586,7 +626,8 @@ def build_view(s: dict, issues: dict, prs: dict, record: dict, manifest: dict, b
     note = None
     if s.get("note_match"):
         for c in reversed(ws_comments):
-            line = next((ln for ln in c.get("body", "").splitlines()
+            body = without_quote(c.get("body", ""))
+            line = next((ln for ln in body.splitlines()
                          if re.search(s["note_match"], ln, re.I)), None)
             if line:
                 note = {"text": plain(line), "url": c["url"], "at": c["createdAt"]}
@@ -697,10 +738,12 @@ ACCEPTANCE_SCOPE = ("_Acceptance of these exact hashes only: it does not admit t
                     "manifest and does not authorize integration or game use._")
 
 
-def compose_body(decision_type: str, revisions: list[dict], text: str, advisor_quote: str = "") -> str:
+def compose_body(decision_type: str, revisions: list[dict], text: str, advisor_quote: str = "",
+                 request_id: str = "") -> str:
     """The owner's direction, then any advisor text in a labelled blockquote."""
     text = (text or "").strip()
     quoted = (advisor_quote or "").strip()
+    request_id = (request_id or "").strip()
     if decision_type not in DECISION_TYPES:
         raise DecisionError(422, "unknown decision type")
     if not text:
@@ -709,6 +752,9 @@ def compose_body(decision_type: str, revisions: list[dict], text: str, advisor_q
         raise DecisionError(422, "the direction is too long")
     if len(quoted) > MAX_QUOTE_CHARS:
         raise DecisionError(422, "the quoted advisor text is too long")
+    if request_id and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}", request_id):
+        raise DecisionError(422, "the request id must be 1–128 letters, digits, dots, "
+                                 "dashes, colons or underscores")
     if any(MARKER in t or "**Owner decision:" in t for t in (text, quoted)):
         raise DecisionError(422, "the direction and quoted text must not contain decision markers")
     lines = []
@@ -725,18 +771,28 @@ def compose_body(decision_type: str, revisions: list[dict], text: str, advisor_q
         quote_block = QUOTE_HEADER + "\n\n" + "\n".join(f"> {ln}".rstrip() for ln in quoted.splitlines())
     scope = ACCEPTANCE_SCOPE if decision_type == "Approve exact revision" else ""
     parts = [f"**Owner decision: {decision_type}**", bound, scope, text, quote_block, MARKER]
+    if request_id:
+        parts.append(f"<!-- vc-request-id: {request_id} -->")
     body = "\n\n".join(p for p in parts if p)
     if len(body) > MAX_BODY_CHARS:  # never truncate: that would cut the marker
         raise DecisionError(422, "the comment is too long")
     return body
 
 
-async def verify_revisions(settings: dict, revisions: list[dict]) -> None:
+def filter_record_hashes(text: str, known: set[str]) -> str:
+    """The record-hash filter, enforced server-side: a hex run the live
+    review record does not list never reaches the comment as a hash."""
+    return re.sub(_SHA, lambda m: m.group(0) if m.group(0) in known
+                  else "(hash not in the record)", text or "")
+
+
+async def verify_revisions(settings: dict, revisions: list[dict], record: dict | None = None) -> None:
     """Every bound hash must be the one the live review record lists for that id."""
     if not revisions:
         return
     review = settings["review"]
-    record = await fetch_file(review["repo"], review["record_path"], review["branch"])
+    if record is None:
+        record = await _read_record(settings)
     if not record["ok"]:
         raise DecisionError(502, "Nothing posted. The review record could not be read, "
                                  "so the hashes could not be checked.")
@@ -749,74 +805,194 @@ async def verify_revisions(settings: dict, revisions: list[dict]) -> None:
                                      "review record. Refresh records and preview again.")
 
 
+async def _read_record(settings: dict) -> dict:
+    review = settings["review"]
+    return await fetch_file(review["repo"], review["record_path"], review["branch"])
+
+
+def _record_digest(record: dict) -> str:
+    return hashlib.sha256(record.get("text", "").encode()).hexdigest()
+
+
 async def _read_target(target: dict) -> dict:
     try:
         raw = await read_gh(["issue", "view", str(target["number"]), "-R", target["repo"],
-                             "--json", "title,updatedAt,url"])
+                             "--json", "title,updatedAt,url,comments"])
         return json.loads(raw)
     except (GhError, ValueError) as exc:
         raise DecisionError(502, f"Nothing posted. GitHub could not be read: {str(exc)[:160]}")
 
 
+_PREVIEWS: dict[str, dict] = {}
+_RECEIPTS: dict[str, dict] = {}
+_KEYS: dict[str, str] = {}
+_CONFIRM_LOCKS: weakref.WeakKeyDictionary = weakref.WeakKeyDictionary()
+
+
+def _confirm_lock() -> asyncio.Lock:
+    """One lock per event loop: loop-bound primitives cannot be shared across
+    the per-request loops the test client spins up; uvicorn runs one loop."""
+    loop = asyncio.get_running_loop()
+    lock = _CONFIRM_LOCKS.get(loop)
+    if lock is None:
+        lock = _CONFIRM_LOCKS[loop] = asyncio.Lock()
+    return lock
+
+
+def _sweep() -> None:
+    cutoff = time.time() - PREVIEW_TTL_S
+    for key in [k for k, v in _PREVIEWS.items() if v["created"] < cutoff]:
+        del _PREVIEWS[key]
+    for key in [k for k, v in _RECEIPTS.items() if v["created"] < cutoff]:
+        del _RECEIPTS[key]
+    for key in [k for k, t in _KEYS.items() if t not in _PREVIEWS]:
+        del _KEYS[key]
+
+
+def _request_key(request_id: str, target_id: str, body: str) -> str:
+    """The idempotency key of a decision request: the client's request id
+    when it gives one, else a digest of the target and the composed body."""
+    rid = (request_id or "").strip()
+    return rid if rid else "sha256-" + hashlib.sha256(f"{target_id}\n{body}".encode()).hexdigest()
+
+
+def _receipt(entry: dict, comment_url: str) -> dict:
+    return {
+        "receipt_id": "rcpt-" + secrets.token_hex(6), "status": "posted", "mode": "live",
+        "target": entry["target"]["id"], "target_title": entry["title"],
+        "comment_url": comment_url, "posted_at": now_iso(),
+        "decision_type": entry["decision_type"], "bound_revisions": entry["revisions"],
+        "login": entry["login"],
+        "body_excerpt": clip(entry["body"].replace(MARKER, "").strip(), 400),
+    }
+
+
+def _keep(entry: dict, receipt: dict) -> dict:
+    entry["receipt"] = receipt
+    _RECEIPTS[entry["key"]] = {"receipt": receipt, "created": time.time()}
+    return receipt
+
+
 async def preview_decision(target_id: str, decision_type: str, revisions: list[dict], text: str,
-                           advisor_quote: str = "") -> dict:
-    """Step 1: what would be posted, where, and as whom. Writes nothing."""
+                           advisor_quote: str = "", request_id: str = "") -> dict:
+    """Step 1: what would be posted, where, and as whom. Writes nothing.
+
+    The request id (or, absent one, a digest of target and body) keys both
+    the preview and its receipt: the same request always returns the same
+    preview, so a retry can never grow into a second post.
+    """
     settings = load_settings()
+    review = settings["review"]
     target = find_target(settings, target_id)
     body = compose_body(decision_type, revisions, text, advisor_quote)
-    await verify_revisions(settings, revisions)
+    key = _request_key(request_id, target_id, body)
+    body = compose_body(decision_type, revisions, text, advisor_quote, key)
+    token = _KEYS.get(key)
+    prior = _PREVIEWS.get(token or "")
+    if prior and time.time() - prior["created"] <= PREVIEW_TTL_S:
+        return {"token": token, "sent": False, "body": prior["body"], "login": prior["login"],
+                "target": target_id, "target_title": prior["title"], "url": prior["url"],
+                "target_updated_at": prior["updated_at"]}
+    # The disarm baseline: the record file's digest and the request issue's
+    # updatedAt, both re-compared at confirm, revisions bound or not.
+    record_file = await _read_record(settings)
+    if not record_file["ok"]:
+        raise DecisionError(502, "Nothing posted. The review record could not be read, "
+                                 "so the hashes could not be checked.")
+    known = {c["sha256"] for c in parse_candidates(record_file["text"], review["candidate_ids"])
+             if c["sha256"]}
+    await verify_revisions(settings, revisions, record_file)
+    body = compose_body(decision_type, revisions, filter_record_hashes(text, known),
+                        filter_record_hashes(advisor_quote, known), key)
+    request_issue = await fetch_record("issue", review["repo"], review["issue"])
+    if not request_issue["ok"]:
+        raise DecisionError(502, "Nothing posted. The review request could not be read, "
+                                 "so the disarm check has no baseline.")
     record = await _read_target(target)
     try:
         login = await gh_login()
     except GhError as exc:
         raise DecisionError(502, f"gh unreachable: {exc}")
-    cutoff = time.time() - PREVIEW_TTL_S
-    for key in [k for k, v in _PREVIEWS.items() if v["created"] < cutoff]:
-        del _PREVIEWS[key]
+    _sweep()
     token = secrets.token_urlsafe(24)
     _PREVIEWS[token] = {
         "target": target, "body": body, "login": login, "title": record["title"],
-        "updated_at": record["updatedAt"], "decision_type": decision_type,
-        "revisions": revisions, "created": time.time(),
+        "url": record["url"], "updated_at": record["updatedAt"], "decision_type": decision_type,
+        "revisions": revisions, "key": key,
+        "record_digest": _record_digest(record_file),
+        "request_updated_at": request_issue["data"]["updatedAt"],
+        "created": time.time(),
     }
+    _KEYS[key] = token
     return {"token": token, "sent": False, "body": body, "login": login,
             "target": target_id, "target_title": record["title"], "url": record["url"],
             "target_updated_at": record["updatedAt"]}
 
 
 async def confirm_decision(token: str, approved: bool) -> dict:
-    """Step 2: post exactly one comment. The preview token works once."""
+    """Step 2: post exactly one comment per request.
+
+    The lock spans the checks and the post; the receipt is stored under the
+    request key and returned on repeat; and before posting, the target's
+    comments are scanned for the request id, so a post that landed is
+    recognized even when the receipt was lost (e.g. after a restart).
+    """
     if approved is not True:
         raise DecisionError(422, "explicit approval is required")
-    entry = _PREVIEWS.pop(token, None)  # single use, taken before any await
+    entry = _PREVIEWS.get(token)
     if entry is None or time.time() - entry["created"] > PREVIEW_TTL_S:
         raise DecisionError(409, "this preview is used or expired; preview again")
-    target = entry["target"]
-    record = await _read_target(target)
-    if record["updatedAt"] != entry["updated_at"]:
-        raise DecisionError(409, "Nothing posted. The record changed since your preview; "
-                                 "re-read it and preview again.")
-    # The record file can change without the target issue changing.
-    await verify_revisions(load_settings(), entry["revisions"])
+    stored = entry.get("receipt") or _RECEIPTS.get(entry["key"], {}).get("receipt")
+    if stored:
+        return stored
+    async with _confirm_lock():
+        stored = entry.get("receipt") or _RECEIPTS.get(entry["key"], {}).get("receipt")
+        if stored:
+            return stored
+        return await _post_confirmed(entry)
+
+
+async def _post_confirmed(entry: dict) -> dict:
+    settings = load_settings()
+    review = settings["review"]
+    # A record change disarms: the record file's digest and the request
+    # issue's updatedAt are re-compared, with or without bound revisions.
+    record = await _read_record(settings)
+    if not record["ok"]:
+        raise DecisionError(502, "Nothing posted. The review record could not be read, "
+                                 "so the disarm check could not run.")
+    if _record_digest(record) != entry["record_digest"]:
+        raise DecisionError(409, "Nothing posted. The review record changed since your "
+                                 "preview; re-read it and preview again.")
+    request_issue = await fetch_record("issue", review["repo"], review["issue"])
+    if not request_issue["ok"]:
+        raise DecisionError(502, "Nothing posted. The review request could not be read.")
+    if request_issue["data"]["updatedAt"] != entry["request_updated_at"]:
+        raise DecisionError(409, "Nothing posted. The review request changed since your "
+                                 "preview; preview again.")
+    await verify_revisions(settings, entry["revisions"], record)
     try:
         if await gh_login() != entry["login"]:
             raise DecisionError(409, "Nothing posted. The gh login changed; preview again.")
     except GhError as exc:
         raise DecisionError(502, f"Nothing posted. gh unreachable: {exc}")
+    target = entry["target"]
+    live = await _read_target(target)  # read last: the shortest check-to-post window
+    marker = f"vc-request-id: {entry['key']}"
+    landed = next((c for c in live.get("comments", []) if marker in c.get("body", "")), None)
+    if landed:  # the post went out after all: a timeout, or a restart since
+        return _keep(entry, _receipt(entry, landed.get("url") or live["url"]))
+    if live["updatedAt"] != entry["updated_at"]:
+        raise DecisionError(409, "Nothing posted. The record changed since your preview; "
+                                 "re-read it and preview again.")
     try:
         url = await post_comment(target["repo"], target["number"], entry["body"])
     except GhTimeout:
         raise DecisionError(504, "gh timed out: the comment may or may not exist. "
-                                 f"Check {record['url']} before trying again.")
+                                 f"Check {live['url']} before trying again.")
     except GhError as exc:
-        raise DecisionError(502, f"gh reported a failure: {exc}. Check {record['url']} before trying again.")
-    return {
-        "receipt_id": "rcpt-" + secrets.token_hex(6), "status": "posted", "mode": "live",
-        "target": target["id"], "target_title": entry["title"], "comment_url": url,
-        "posted_at": now_iso(), "decision_type": entry["decision_type"],
-        "bound_revisions": entry["revisions"], "login": entry["login"],
-        "body_excerpt": clip(entry["body"].replace(MARKER, "").strip(), 400),
-    }
+        raise DecisionError(502, f"gh reported a failure: {exc}. Check {live['url']} before trying again.")
+    return _keep(entry, _receipt(entry, url))
 
 
 async def post_comment(repo: str, number: int, body: str) -> str:

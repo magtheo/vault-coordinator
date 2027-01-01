@@ -5,8 +5,10 @@ nothing is ever posted or sent by the tests.
 """
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -72,6 +74,11 @@ class FakeGh:
         self.updated = "2000-01-01T00:00:00Z"
         self.fail_post: Exception | None = None
         self.record: str | None = RECORD
+        # comments served back by `issue view`: everything posted here, plus
+        # per-number extras a test staged (issue_comments[number])
+        self.comments: list[dict] = []
+        self.issue_comments: dict[str, list[dict]] = {}
+        self.issue_updates: dict[str, str] = {}
 
     async def __call__(self, args, timeout=0):
         self.calls.append(args)
@@ -85,9 +92,11 @@ class FakeGh:
             return base64.b64encode(
                 "## Entries\n\n| a |\n| - |\n| *(none)* |\n".encode()).decode()
         if args[:2] == ["issue", "view"]:
-            return json.dumps({"title": "Request", "state": "OPEN", "updatedAt": self.updated,
-                               "url": "https://github.com/example-org/assets/issues/5",
-                               "body": RECORD, "comments": []})
+            return json.dumps({"title": "Request", "state": "OPEN",
+                               "updatedAt": self.issue_updates.get(args[2], self.updated),
+                               "url": f"https://github.com/example-org/assets/issues/{args[2]}",
+                               "body": RECORD,
+                               "comments": [*self.comments, *self.issue_comments.get(args[2], [])]})
         if args[:2] == ["pr", "view"]:
             return json.dumps({"number": 12, "title": "Cycle PR", "state": "OPEN",
                                "url": "https://github.com/example-org/game/pull/12",
@@ -95,7 +104,11 @@ class FakeGh:
         if args[:2] == ["issue", "comment"]:
             if self.fail_post:
                 raise self.fail_post
-            self.posted.append(Path(args[args.index("--body-file") + 1]).read_text())
+            body = Path(args[args.index("--body-file") + 1]).read_text()
+            self.posted.append(body)
+            self.comments.append({"body": body, "author": {"login": "owner"},
+                                  "createdAt": "2000-01-09T00:00:00Z",
+                                  "url": "https://github.com/example-org/assets/issues/5#issuecomment-1"})
             return "https://github.com/example-org/assets/issues/5#issuecomment-1\n"
         raise AssertionError(args)
 
@@ -105,6 +118,8 @@ def gh(monkeypatch):
     fake = FakeGh()
     monkeypatch.setattr(rs, "run_gh", fake)
     rs._PREVIEWS.clear()
+    rs._KEYS.clear()
+    rs._RECEIPTS.clear()
     return fake
 
 
@@ -153,6 +168,50 @@ def test_sessions_never_copy_prompts():
         {"agentType": "claude", "state": "working", "updatedAt": 1000, "prompt": "SECRET"}]}]}}
     out = rs.join_sessions(["assets"], listing, 61)
     assert out[0]["age_s"] == 60 and "SECRET" not in json.dumps(out)
+
+
+# ── Quoted advisor text is never re-read as a record ──
+
+QUOTED_DECISION = (
+    "**Owner decision: Hold / Defer**\n\n"
+    "Wait for the re-render.\n\n"
+    f"{rs.QUOTE_HEADER}\n\n"
+    "> Governing constraint: never cite a quoted line.\n"
+    "> Session: `orca:elsewhere:zz9`\n"
+    "> Resume: Boards are ready for review.\n\n"
+    f"{rs.MARKER}"
+)
+
+
+def test_a_quoted_line_never_becomes_a_ruling(settings):
+    source = {"ok": True, "url": "u",
+              "data": {"body": "", "comments": [comment(QUOTED_DECISION)]}}
+    out = rs.build_rulings(
+        {"rulings": [{"title": "R", "source": "src", "match": "Governing constraint"}]},
+        {"src": source})
+    assert out[0]["ok"] is False and out[0]["text"].startswith("Not found")
+
+
+def test_a_quoted_line_never_becomes_the_session_locator(settings):
+    assert rs.session_locator([comment(QUOTED_DECISION)]) is None
+
+
+def test_a_quoted_line_never_becomes_the_note(settings):
+    issue = lambda body, comments=(), state="OPEN": {
+        "ok": True, "url": "https://github.com/example-org/game/issues/1", "repo": "r", "number": 1,
+        "data": {"title": "Cycle 1: a goal — draft", "body": body, "comments": list(comments),
+                 "updatedAt": "2000-01-01T00:00:00Z", "state": state}}
+    issues = {"cycle": issue("## Goal\n\nA playable thing."), "manifest_issue": issue("", state="CLOSED"),
+              "workstream": issue("## Intention\n\nMake lanterns.", [comment(QUOTED_DECISION)]),
+              "request": issue("")}
+    failed = {"ok": False, "url": "https://github.com/example-org/game/pull/1", "data": None,
+              "error": "boom", "number": 12}
+    view = rs.build_view({**settings, "note_match": "Boards are ready"}, issues, {12: failed, 13: failed},
+                         {"ok": True, "url": "u", "text": RECORD},
+                         {"ok": True, "url": "m", "text": "## Entries\n\n| a |\n| - |\n| *(none)* |\n"},
+                         {"ok": True, "names": []}, {"ok": False, "sessions": []}, "owner")
+    assert view["workstream"]["note"] is None
+    assert view["workstream"]["locator"] is None
 
 
 # ── View model ──
@@ -206,7 +265,53 @@ def test_preview_writes_nothing_then_confirm_posts_once(client, gh):
     assert receipt["bound_revisions"][0]["sha256"] == SHA_A
     assert gh.posted == [preview["body"]]
     again = client.post("/api/review/decision/confirm", json=confirm, headers=HEADERS)
-    assert again.status_code == 409 and len(gh.posted) == 1
+    assert again.status_code == 200
+    assert again.json()["comment_url"] == receipt["comment_url"]
+    assert len(gh.posted) == 1
+
+
+# ── One authorized request, exactly one post (idempotency per request) ──
+
+def test_two_previews_of_one_draft_are_one_request(client, gh):
+    """Without a client id, a digest of target+body keys the request."""
+    first = client.post("/api/review/decision/preview", json=draft(), headers=HEADERS).json()
+    second = client.post("/api/review/decision/preview", json=draft(), headers=HEADERS).json()
+    assert second["token"] == first["token"]
+
+
+def test_concurrent_confirms_of_one_request_post_once(client, gh):
+    preview = client.post("/api/review/decision/preview",
+                          json=draft(request_id="req-race"), headers=HEADERS).json()
+
+    async def race():
+        return await asyncio.gather(rs.confirm_decision(preview["token"], True),
+                                    rs.confirm_decision(preview["token"], True))
+
+    one, two = asyncio.run(race())
+    assert one["comment_url"] == two["comment_url"] and len(gh.posted) == 1
+
+
+def test_the_request_id_rides_in_the_comment_and_is_checked_before_posting(client, gh):
+    preview = client.post("/api/review/decision/preview",
+                          json=draft(request_id="req-lost"), headers=HEADERS).json()
+    receipt = client.post("/api/review/decision/confirm",
+                          json={"token": preview["token"], "approved": True}, headers=HEADERS).json()
+    assert "vc-request-id: req-lost" in gh.posted[0]
+    rs._PREVIEWS.clear()  # as if the process restarted: preview and receipt are gone
+    rs._KEYS.clear()
+    rs._RECEIPTS.clear()
+    fresh = client.post("/api/review/decision/preview",
+                        json=draft(request_id="req-lost"), headers=HEADERS).json()
+    recovered = client.post("/api/review/decision/confirm",
+                            json={"token": fresh["token"], "approved": True}, headers=HEADERS).json()
+    assert recovered["comment_url"] == receipt["comment_url"]
+    assert len(gh.posted) == 1
+
+
+def test_an_unknown_token_still_needs_a_new_preview(client, gh):
+    res = client.post("/api/review/decision/confirm",
+                      json={"token": "no-such-token", "approved": True}, headers=HEADERS)
+    assert res.status_code == 409 and gh.posted == []
 
 
 @pytest.mark.parametrize("decision_type", rs.DECISION_TYPES)
@@ -259,8 +364,24 @@ def test_advisor_sends_exactly_the_carried_context(client, monkeypatch):
     res = client.post("/api/review/advisor/chat", headers=HEADERS, json={
         "messages": [{"role": "user", "content": "?"}], "context": f"EX-01a {SHA_A}"}).json()
     assert res["reply"] == "advice" and res["model"] == "example-model"
-    assert seen["prompt"] == f"{rs.ADVISOR_PROMPT}\n\nCARRIED EVIDENCE:\nEX-01a {SHA_A}"
-    assert seen["messages"] == [{"role": "user", "content": "?"}]
+    # The carried evidence travels as a user message; the system prompt is
+    # only the advisor's role.
+    assert seen["prompt"] == rs.ADVISOR_PROMPT
+    assert seen["messages"] == [{"role": "user", "content": f"EX-01a {SHA_A}"},
+                                {"role": "user", "content": "?"}]
+
+
+def test_advisor_evidence_defaults_to_a_stated_placeholder(client, monkeypatch):
+    seen = {}
+
+    async def fake(cfg, messages):
+        seen.update(messages=messages)
+        return "advice"
+
+    monkeypatch.setattr(llm, "chat_completion", fake)
+    client.post("/api/review/advisor/chat", headers=HEADERS,
+                json={"messages": [{"role": "user", "content": "?"}]})
+    assert seen["messages"][0] == {"role": "user", "content": "(the owner shared no evidence)"}
 
 
 def test_unreachable_advisor_is_an_error_not_a_reply(client, monkeypatch):
@@ -306,6 +427,23 @@ def test_a_record_changed_after_preview_cancels_the_post(client, gh):
     assert res.status_code == 409 and gh.posted == []
 
 
+def test_a_record_change_disarms_a_decision_without_revisions(client, gh):
+    """A record edit that leaves the target untouched must still disarm."""
+    hold = draft(decision_type="Hold / Defer", revisions=[], text="Holding until the re-render.")
+    token = client.post("/api/review/decision/preview", json=hold, headers=HEADERS).json()["token"]
+    gh.record = RECORD + "\n\n## Added after the preview\n\n1. **NEW BLOCKING DEFECT.** Stop."
+    res = client.post("/api/review/decision/confirm", json={"token": token, "approved": True}, headers=HEADERS)
+    assert res.status_code == 409 and gh.posted == []
+
+
+def test_a_request_thread_change_disarms_too(client, gh):
+    hold = draft(decision_type="Hold / Defer", revisions=[], text="Holding.")
+    token = client.post("/api/review/decision/preview", json=hold, headers=HEADERS).json()["token"]
+    gh.issue_updates["5"] = "2000-01-06T00:00:00Z"
+    res = client.post("/api/review/decision/confirm", json={"token": token, "approved": True}, headers=HEADERS)
+    assert res.status_code == 409 and gh.posted == []
+
+
 def test_advisor_text_is_posted_only_as_a_labelled_quote(client, gh):
     res = client.post("/api/review/decision/preview", headers=HEADERS,
                       json=draft(advisor_quote="I would hold.\n\nSecond line."))
@@ -323,11 +461,82 @@ def test_a_quote_cannot_stand_in_for_or_forge_the_ruling(client, gh, over):
     assert res.status_code == 422 and not rs._PREVIEWS
 
 
+def test_hashes_not_in_the_record_are_filtered_server_side(client, gh):
+    """The UI's record-hash filter holds without the UI: a hex run the live
+    record does not list never reaches the comment, from the text or the quote."""
+    fake = "f" * 16
+    res = client.post("/api/review/decision/preview", headers=HEADERS, json=draft(
+        text=f"Accept {SHA_A}; audit trail {fake}.", advisor_quote=f"see {fake} too"))
+    body = res.json()["body"]
+    assert fake not in body and SHA_A in body
+    assert res.json()["token"]
+
+
 def test_a_hash_named_only_in_quoted_text_is_not_bound(settings):
     candidates = rs.parse_candidates(RECORD, ["EX-01a", "EX-01b"])
     body = rs.compose_body("Approve exact revision", draft()["revisions"][:1], "yes",
                            f"EX-01b sha256 `{SHA_B}`")
     assert rs.decision_state([comment(body)], candidates, "owner")["state"] == "open"
+
+
+def test_an_approval_binds_only_hashes_inside_the_bound_block(settings):
+    """A hash named in the owner's prose binds nothing: only the
+    'Bound revisions:' block does."""
+    candidates = rs.parse_candidates(RECORD, ["EX-01a", "EX-01b"])
+    body = rs.compose_body("Approve exact revision", draft()["revisions"][:1],
+                           f"One of two. Not this one: sha256 `{SHA_B}`.")
+    assert rs.decision_state([comment(body)], candidates, "owner")["state"] == "open"
+    full = rs.compose_body("Approve exact revision", draft()["revisions"], "Both.")
+    assert rs.decision_state([comment(full)], candidates, "owner")["state"] == "accepted"
+
+
+def test_an_approval_covers_every_candidate_with_a_readable_hash(settings):
+    candidates = [{"id": "EX-01a", "sha256": SHA_A}, {"id": "EX-01b", "sha256": None}]
+    body = rs.compose_body("Approve exact revision",
+                           [{"id": "EX-01a", "sha256": SHA_A}], "Yes, the readable one.")
+    assert rs.decision_state([comment(body)], candidates, "owner")["state"] == "accepted"
+
+
+def test_a_later_non_approval_overrides_an_earlier_acceptance(settings):
+    """A Hold that binds no hashes (allowed when the record is unreadable)
+    still supersedes an earlier acceptance."""
+    candidates = rs.parse_candidates(RECORD, ["EX-01a", "EX-01b"])
+    accept = rs.compose_body("Approve exact revision", draft()["revisions"], "yes")
+    hold = rs.compose_body("Hold / Defer", [], "Record unreadable; holding without bindings.")
+    state = rs.decision_state([comment(accept), comment(hold, n=2)], candidates, "owner")
+    assert state["state"] == "held"
+
+
+def test_an_earlier_hold_does_not_outlive_a_later_acceptance(settings):
+    candidates = rs.parse_candidates(RECORD, ["EX-01a", "EX-01b"])
+    hold = rs.compose_body("Hold / Defer", [], "Holding.")
+    accept = rs.compose_body("Approve exact revision", draft()["revisions"], "yes")
+    state = rs.decision_state([comment(hold), comment(accept, n=2)], candidates, "owner")
+    assert state["state"] == "accepted"
+
+
+def test_decisions_are_read_from_every_configured_target(settings, client, gh):
+    """A ruling posted on the second configured target also settles the stage."""
+    settings["decision_targets"].append(
+        {"id": "example-org/assets#9", "repo": "example-org/assets", "number": 9})
+    Path(os.environ["VC_REVIEW_CONFIG"]).write_text(json.dumps(settings))
+    gh.issue_comments = {"9": [comment(rs.compose_body("Hold / Defer", [], "Continuity: hold."),
+                                       author="owner")]}
+    view = client.get("/api/review/data", headers=HEADERS).json()
+    assert view["judgment"]["state"] == "held"
+
+
+def test_the_latest_decision_wins_across_targets(settings, client, gh):
+    """A later acceptance on the request record overrides an earlier hold
+    that was posted on the second target."""
+    settings["decision_targets"].append(
+        {"id": "example-org/assets#9", "repo": "example-org/assets", "number": 9})
+    Path(os.environ["VC_REVIEW_CONFIG"]).write_text(json.dumps(settings))
+    hold = comment(rs.compose_body("Hold / Defer", [], "Continuity: hold."), n=1)
+    accept = comment(rs.compose_body("Approve exact revision", draft()["revisions"], "yes."), n=2)
+    gh.issue_comments = {"9": [hold], "5": [accept]}
+    view = client.get("/api/review/data", headers=HEADERS).json()
+    assert view["judgment"]["state"] == "accepted"
 
 
 def test_advisor_prompt_keeps_the_authorizations_separate():

@@ -87,6 +87,7 @@ class Draft(BaseModel):
     revisions: list[Revision] = Field(default_factory=list, max_length=12)
     text: str = ""
     advisor_quote: str = Field(default="", max_length=rs.MAX_QUOTE_CHARS)
+    request_id: str = Field(default="", max_length=128)
 
 
 class Confirm(BaseModel):
@@ -121,11 +122,14 @@ async def advisor_chat(chat: Chat) -> dict:
     config = llm.LlmConfig(
         base_url=cfg["base_url"], model=cfg["model"], api_key=cfg.get("api_key"),
         timeout_s=float(cfg.get("timeout_s", 150)),
-        system_prompt=f"{rs.ADVISOR_PROMPT}\n\nCARRIED EVIDENCE:\n{context}",
+        system_prompt=rs.ADVISOR_PROMPT,
     )
     started = time.monotonic()
     try:
-        reply = await llm.chat_completion(config, [m.model_dump() for m in chat.messages])
+        # The carried evidence is owner-supplied data, so it travels as a
+        # user message; the system prompt carries only the advisor's role.
+        reply = await llm.chat_completion(
+            config, [{"role": "user", "content": context}, *[m.model_dump() for m in chat.messages]])
     except (httpx.HTTPError, RuntimeError, ValueError) as exc:
         raise HTTPException(502, f"The advisor could not be reached; no reply was generated "
                                  f"({type(exc).__name__}: {str(exc)[:160]})")
@@ -138,7 +142,7 @@ async def preview(draft: Draft) -> dict:
     try:
         return await rs.preview_decision(
             draft.target, draft.decision_type, [r.model_dump() for r in draft.revisions], draft.text,
-            draft.advisor_quote)
+            draft.advisor_quote, draft.request_id)
     except rs.DecisionError as exc:
         raise HTTPException(exc.status, str(exc))
 
