@@ -21,6 +21,7 @@ import time
 import weakref
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Iterable
 from urllib.parse import quote
 
 READ_TIMEOUT_S = 10.0
@@ -325,11 +326,17 @@ def decision_state(comments: list[dict], candidates: list[dict], login: str | No
     required = list(candidate_ids) if candidate_ids else list(by_id)
     shas = [(cid, by_id.get(cid)) for cid in required]
     for c in sorted(_authored_by(comments, login),
-                    key=lambda c: c.get("createdAt") or "", reverse=True):
-        body = without_quote(c.get("body", ""))
+                    key=_decision_order_key, reverse=True):
+        raw = c.get("body", "")
+        body = without_quote(raw)
         # A hash binds only inside the comment's "Bound revisions:" block:
         # not from prose, and never from quoted advisor text.
         if MARKER not in body:
+            continue
+        # INV1/NA9a: a marker comment that no longer matches the bytes the
+        # gate posted is not the decision the gate made.
+        expected = _posted_digest_for(raw)
+        if expected is not None and expected != _body_digest(raw):
             continue
         m = re.search(r"\*\*Owner decision: ([^*]+)\*\*", body)
         kind = m.group(1).strip() if m else ""
@@ -346,9 +353,13 @@ def decision_state(comments: list[dict], candidates: list[dict], login: str | No
 
 
 def build_stages(settings: dict, request: dict, candidates: list[dict], ruling: dict,
-                 manifest: dict) -> list[dict]:
+                 manifest: dict, login: str | None = None) -> list[dict]:
     comments = request["data"]["comments"] if request["ok"] else []
-    ready = [c for c in comments if re.match(r"Batch \d+[^\n]*ready", headline(c.get("body", "")))]
+    # INV1/S5: a "Batch N ready" record counts only from the gh login or a
+    # configured record-author allowlist (the lead posting under another
+    # account), never from an arbitrary author.
+    ready = [c for c in _authored_by(comments, login, settings.get("record_authors") or [])
+             if re.match(r"Batch \d+[^\n]*ready", headline(c.get("body", "")))]
     admitted = [c for c in candidates if c["sha256"] and c["sha256"] in manifest.get("text", "")]
 
     if not request["ok"]:
@@ -634,7 +645,7 @@ def build_view(s: dict, issues: dict, prs: dict, record: dict, manifest: dict, b
                          for c in rec["data"]["comments"]]
     ruling = decision_state(decision_comments, evidence["candidates"], login,
                             review["candidate_ids"])
-    stages = build_stages(s, request, evidence["candidates"], ruling, manifest)
+    stages = build_stages(s, request, evidence["candidates"], ruling, manifest, login)
     rulings = build_rulings(s, {**issues, "record": record, "manifest": manifest}, login)
 
     title, goal = cycle["label"], None
@@ -725,7 +736,12 @@ def build_view(s: dict, issues: dict, prs: dict, record: dict, manifest: dict, b
     }
 
 
+RECEIPT_CONTRACT = ("A receipt means the decision is on the record against other GitHub "
+                    "accounts; under the shared credential, the owner verifies the thread.")
+
 EVIDENCE_HEADER = "CARRIED EVIDENCE (data, not the owner's words):"
+
+EARLIER_REPLY_HEADER = "EARLIER ADVISOR REPLY (unverified; not the owner's words):"
 
 ADVISOR_PROMPT = (
     "You are an advisor helping the project owner judge one review. You are strictly advisory: "
@@ -811,7 +827,7 @@ def compose_body(decision_type: str, revisions: list[dict], text: str, advisor_q
     return body
 
 
-_RECORD_HEX = re.compile(r"[0-9a-f]{16,}", re.IGNORECASE)
+_RECORD_HEX = re.compile(r"(?<![0-9a-z])[0-9a-f]{16,}(?![0-9a-z])", re.IGNORECASE)
 
 
 def record_hashes(text: str) -> set[str]:
@@ -873,17 +889,118 @@ def _context_digest(record: str, manifest: str, request: dict) -> str:
     return "sha256-" + hashlib.sha256(payload.encode()).hexdigest()
 
 
-async def _read_target(target: dict) -> dict:
+def _spec_names(settings: dict) -> dict[tuple[str, int], list[str]]:
+    """The issue records the decision context covers (INV2): the request,
+    every decision target, and every configured ruling source."""
+    review = settings["review"]
+    specs: dict[str, tuple[str, int]] = {
+        "request": (review["repo"], review["issue"]),
+        "cycle": (settings["project"]["repo"], settings["cycle"]["issue"]),
+        "manifest_issue": (settings["project"]["repo"], settings["cycle"]["manifest_issue"]),
+        "workstream": (settings["workstream"]["repo"], settings["workstream"]["issue"]),
+    }
+    wanted: dict[tuple[str, int], list[str]] = {}
+
+    def want(name: str, spec: tuple[str, int]) -> None:
+        wanted.setdefault(spec, []).append(name)
+
+    want("request", specs["request"])
+    for t in settings["decision_targets"]:
+        want(f"target:{t['id']}", (t["repo"], t["number"]))
+    for item in settings.get("rulings", []):
+        src = item.get("source")
+        if src in specs and src != "request":
+            want(f"ruling:{src}", specs[src])
+    return wanted
+
+
+async def _read_context(settings: dict) -> dict:
+    """Everything the decision rests on, fetched live (INV2): the record
+    file, the asset manifest, the request issue, every decision target, and
+    every configured ruling source."""
+    record = await _read_record(settings)
+    manifest = await fetch_file(settings["project"]["repo"], settings["cycle"]["manifest_path"])
+    records: dict[str, dict] = {}
+    for spec, names in _spec_names(settings).items():
+        rec = await fetch_record("issue", spec[0], spec[1])
+        for name in names:
+            records[name] = rec
+    return {"record": record, "manifest": manifest, "records": records}
+
+
+def _context_ok(ctx: dict) -> bool:
+    return (bool(ctx["record"]["ok"]) and bool(ctx["manifest"]["ok"])
+            and all(rec["ok"] for rec in ctx["records"].values()))
+
+
+def _issue_digest_input(rec: dict) -> dict:
+    data = rec.get("data") or {}
+    return {"body": data.get("body") or "",
+            "comments": [{"author": (c.get("author") or {}).get("login"),
+                          "body": c.get("body") or "", "at": c.get("createdAt") or ""}
+                         for c in data.get("comments") or []]}
+
+
+def _context_digest(record: str, manifest: str, records: dict[str, dict]) -> str:
+    """One digest over everything the decision rests on (INV2): the record
+    file, the asset manifest, the request issue, every decision target's
+    thread, and every configured ruling source. Comment edits and
+    same-second edits change it where updatedAt cannot (rows 5-7, NA7, NA8)."""
+    payload = json.dumps({
+        "record": record or "",
+        "manifest": manifest or "",
+        "issues": {name: _issue_digest_input(rec) for name, rec in records.items()},
+    }, sort_keys=True)
+    return "sha256-" + hashlib.sha256(payload.encode()).hexdigest()
+
+
+def _posted_digest_for(comment_body: str) -> str | None:
+    """The body digest the gate stored for this comment's request key, if it
+    has one (INV1/NA9a): a rewritten gate decision is refused at read."""
+    m = re.search(r"<!-- vc-request-id: (sha256-[0-9a-f]+) -->", comment_body)
+    if not m:
+        return None
+    return _RECEIPTS.get(m.group(1), {}).get("digest")
+
+
+def _decision_order_key(c: dict) -> tuple:
+    """Monotonic decision order (INV1/S2/NA13): posted time first, then the
+    comment id — never thread order."""
+    cid = c.get("id")
     try:
-        raw = await read_gh(["issue", "view", str(target["number"]), "-R", target["repo"],
-                             "--json", "title,updatedAt,url,comments"])
-        return json.loads(raw)
-    except (GhError, ValueError) as exc:
-        raise DecisionError(502, f"Nothing posted. GitHub could not be read: {str(exc)[:160]}")
+        num: int = int(cid)
+    except (TypeError, ValueError):
+        num = -1
+    return (c.get("createdAt") or "", num)
+
+
+def _latest_own_decision(ctx: dict, login: str) -> dict | None:
+    """The newest owner decision across the request and every decision
+    target (INV4), ordered monotonically (INV1/S2/NA13)."""
+    own: list[dict] = []
+    seen: set[int] = set()
+    for rec in ctx["records"].values():
+        if id(rec) in seen or not rec.get("ok"):
+            continue
+        seen.add(id(rec))
+        own += [c for c in _authored_by((rec.get("data") or {}).get("comments") or [], login)
+                if MARKER in without_quote(c.get("body", ""))]
+    return max(own, key=_decision_order_key, default=None)
+
+
+def _superseded(landed: dict | None, ctx: dict, login: str) -> bool:
+    """True when a newer owner decision exists on any decision thread
+    (INV4/B1): the landed-scan sees the same global view decision_state
+    does, ordered by the same monotonic key (S2/NA13)."""
+    if landed is None:
+        return False
+    newest = _latest_own_decision(ctx, login)
+    return newest is not None and _decision_order_key(newest) > _decision_order_key(landed)
 
 
 _PREVIEWS: dict[str, dict] = {}
 _RECEIPTS: dict[str, dict] = {}
+_ALIASES: dict[str, dict] = {}
 _CONFIRM_LOCKS: weakref.WeakKeyDictionary = weakref.WeakKeyDictionary()
 
 
@@ -903,6 +1020,23 @@ def _sweep() -> None:
         del _PREVIEWS[key]
     for key in [k for k, v in _RECEIPTS.items() if v["created"] < cutoff]:
         del _RECEIPTS[key]
+    for rid in [r for r, v in _ALIASES.items() if v["created"] < cutoff]:
+        del _ALIASES[rid]
+
+
+def _register_alias(request_id: str, key: str, target_id: str) -> None:
+    """NA3 (recorded choice): the alias registry is process-global — one
+    request id binds one (canonical key, target) for the registry's lifetime;
+    reuse for another draft or target is refused before anything can post."""
+    rid = (request_id or "").strip()
+    if not rid:
+        return
+    prior = _ALIASES.get(rid)
+    if prior and (prior["key"] != key or prior["target"] != target_id):
+        raise DecisionError(409, f"Nothing posted. The request id {rid} is already bound "
+                                 f"to another draft or target ({prior['target']}); "
+                                 "preview again with a new request id.")
+    _ALIASES[rid] = {"key": key, "target": target_id, "created": time.time()}
 
 
 def _request_key(target_id: str, body: str) -> str:
@@ -912,50 +1046,55 @@ def _request_key(target_id: str, body: str) -> str:
     return "sha256-" + hashlib.sha256(f"{target_id}\n{body}".encode()).hexdigest()
 
 
-def _receipt(entry: dict, comment_url: str) -> dict:
+def _receipt(entry: dict, comment_url: str, landed: dict | None = None) -> dict:
+    """A receipt carries the INV5 contract line and provenance taken from
+    the landed comment itself when there is one (INV3/NA9a)."""
+    provenance = {"comment_url": comment_url}
+    if landed is not None:
+        provenance = {"comment_author": (landed.get("author") or {}).get("login"),
+                      "comment_id": landed.get("id"),
+                      "comment_url": landed.get("url") or comment_url}
     return {
         "receipt_id": "rcpt-" + secrets.token_hex(6), "status": "posted", "mode": "live",
         "target": entry["target"]["id"], "target_title": entry["title"],
-        "comment_url": comment_url, "posted_at": now_iso(),
         "decision_type": entry["decision_type"], "bound_revisions": entry["revisions"],
-        "login": entry["login"],
+        "login": entry["login"], "contract": RECEIPT_CONTRACT,
         **({"request_id": entry["request_id"]} if entry.get("request_id") else {}),
+        **provenance,
+        "posted_at": now_iso(),
         "body_excerpt": clip(entry["body"].replace(MARKER, "").strip(), 400),
     }
 
 
-def _authored_by(comments: list[dict], login: str | None) -> list[dict]:
-    """The one authorship gate (rule 1): only comments by the gh login are
-    decision-record inputs — for the landed-scan, the session locator, the
-    rulings, the note and the decision state alike. Work-activity feeds
-    (batch-ready records, the timeline) are not decision records."""
-    if not login:
-        return []
-    return [c for c in comments if (c.get("author") or {}).get("login") == login]
+def _authored_by(comments: list[dict], login: str | None,
+                 allowlist: Iterable[str] = ()) -> list[dict]:
+    """The one authorship gate (rule 1/INV1): only comments by the gh login
+    (or a configured record-author allowlist) are record inputs — for the
+    landed-scan, the session locator, the rulings, the note, the batch-ready
+    detection and the decision state alike. Under the shared-login model this
+    authenticates the credential, not the owner: a receipt means the decision
+    is on the record against other GitHub accounts, and the owner verifies
+    the thread (RECEIPT_CONTRACT)."""
+    authors = {login, *allowlist} - {None, ""}
+    return [c for c in comments if (c.get("author") or {}).get("login") in authors]
 
 
-def _newer_decision(comments: list[dict], login: str, landed: dict) -> bool:
-    """True when the owner decided again after this comment: the marker then
-    no longer stands, and a repeated decision must post again (N1)."""
-    at = landed.get("createdAt") or ""
-    return any((c.get("author") or {}).get("login") == login and MARKER in c.get("body", "")
-               and (c.get("createdAt") or "") > at for c in comments)
-
-
-def _standing_request(live: dict, entry: dict) -> dict | None:
+def _standing_request(live: dict, ctx: dict, entry: dict) -> dict | None:
     """The receipt for this request, if its comment still stands: the request
-    marker found in this thread — or a cached receipt whose comment is still
-    there — with no newer owner decision after it. A superseded marker returns
-    None, so the repeated decision posts again (N1); a reused id or an edited
-    comment is refused (N3, rule 4)."""
-    comments = live.get("comments", [])
+    marker found on its target — or a cached receipt whose comment is still
+    there — with no newer owner decision on any decision thread (INV4).
+    A superseded marker returns None, so the repeated decision posts again
+    (N1); a reused id or a rewritten comment is refused (N3, rule 4)."""
+    comments = (live.get("data") or {}).get("comments") or []
     # The landed-scan goes through the same authorship gate (rule 1), and the
     # marker is the whole <!-- vc-request-id: KEY --> line (N4): req-1 is not
     # req-10, and a plant by another account is not ours.
     key_line = f"<!-- vc-request-id: {entry['key']} -->"
     own = _authored_by(comments, entry["login"])
     stored = entry.get("receipt") or _RECEIPTS.get(entry["key"], {}).get("receipt")
-    landed = next((c for c in own if key_line in c.get("body", "").splitlines()), None)
+    # INV3/B2: judge the LATEST key-matched comment, never the thread-oldest
+    # — after Hold, Approve, Hold, the third Hold is judged by itself.
+    landed = next((c for c in reversed(own) if key_line in c.get("body", "").splitlines()), None)
     if landed is None and stored:
         landed = next((c for c in own if c.get("url") == stored.get("comment_url")), None)
     # The canonical body is what the comment must still say: the alias line
@@ -964,6 +1103,7 @@ def _standing_request(live: dict, entry: dict) -> dict | None:
 
     def same_words(c: dict) -> bool:
         return canonical in c.get("body", "")
+    thread_url = (live.get("data") or {}).get("url", "")
     # The client id is an alias for the canonical key: it binds one comment.
     # Reusing it for a different comment is refused (N3).
     alias = (entry.get("request_id") or "").strip()
@@ -973,22 +1113,39 @@ def _standing_request(live: dict, entry: dict) -> dict | None:
                        if alias_line in c.get("body", "").splitlines()
                        and not same_words(c) and c is not landed), None)
         if reused is not None:
-            raise DecisionError(409, "Nothing posted. This request id was already used "
-                                     "for a different comment; preview again and use a "
-                                     "new request id.")
+            raise DecisionError(409, f"Nothing posted. This request id was already used "
+                                     f"for a different comment at {reused.get('url')}; "
+                                     "review that thread, then preview again with a new "
+                                     "request id.")
     if landed is None:
         return None
     if not same_words(landed):
-        raise DecisionError(409, "Nothing posted. This request id was already used for a "
-                                 "different comment; preview again and use a new request id.")
-    if _newer_decision(comments, entry["login"], landed):
+        raise DecisionError(409, f"Nothing posted. The comment at {landed.get('url')} "
+                                 "carries this request's marker but different words — the "
+                                 "decision on the record was rewritten. Review that thread "
+                                 "before previewing again.")
+    if _superseded(landed, ctx, entry["login"]):
         return None
-    return _keep(entry, stored or _receipt(entry, landed.get("url") or live.get("url")))
+    receipt = stored or _receipt(entry, landed.get("url") or thread_url)
+    # INV3: the provenance is refreshed from the landed comment itself.
+    receipt = {**receipt,
+               "comment_author": (landed.get("author") or {}).get("login"),
+               "comment_id": landed.get("id"),
+               "comment_url": landed.get("url") or receipt.get("comment_url")}
+    return _keep(entry, receipt)
 
 
-def _keep(entry: dict, receipt: dict) -> dict:
+def _body_digest(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def _keep(entry: dict, receipt: dict, digest: str | None = None) -> dict:
+    """Store the receipt under the canonical key, with the digest of the
+    bytes the gate actually posted (INV1/NA9a)."""
     entry["receipt"] = receipt
-    _RECEIPTS[entry["key"]] = {"receipt": receipt, "created": time.time()}
+    prior = _RECEIPTS.get(entry["key"], {})
+    _RECEIPTS[entry["key"]] = {"receipt": receipt, "created": time.time(),
+                               "digest": digest or prior.get("digest")}
     return receipt
 
 
@@ -996,36 +1153,35 @@ async def preview_decision(target_id: str, decision_type: str, revisions: list[d
                            advisor_quote: str = "", request_id: str = "") -> dict:
     """Step 1: what would be posted, where, and as whom. Writes nothing.
 
-    The request id (or, absent one, a digest of target and body) keys both
-    the preview and its receipt: the same request always returns the same
-    preview, so a retry can never grow into a second post.
+    The canonical key is a digest over (target, canonical body) always; the
+    client's request id is an alias. Every preview is fresh (N3): the
+    baselines are re-read here, and idempotency lives on the receipt key
+    and the posted marker alone. The disarm baseline is one digest over the
+    whole decision context (INV2): the record file, the asset manifest, the
+    request issue, every decision target's thread and every configured
+    ruling source, re-compared at confirm, revisions bound or not. It needs
+    a readable record for every preview type, so an unreadable record fails
+    closed (N7, kept deliberately).
     """
     settings = load_settings()
-    review = settings["review"]
     target = find_target(settings, target_id)
-    canonical = compose_body(decision_type, revisions, text, advisor_quote)
-    key = _request_key(target_id, canonical)
-    body = compose_body(decision_type, revisions, text, advisor_quote, key, request_id)
-    # Every preview is fresh (N3): the baselines are re-read here, and
-    # idempotency lives on the receipt key and the posted marker alone.
-    # The disarm baseline is one digest over the whole decision context
-    # (rule 2): the record file, the asset manifest, and the request issue's
-    # body and comments, re-compared at confirm, revisions bound or not. It
-    # needs a readable record for every preview type, so an unreadable
-    # record fails closed (N7, kept deliberately): the original F6 allowance
-    # for a binding-free decision without it is gone.
-    record_file = await _read_record(settings)
-    manifest = await fetch_file(settings["project"]["repo"], settings["cycle"]["manifest_path"])
-    request_issue = await fetch_record("issue", review["repo"], review["issue"])
-    if not (record_file["ok"] and manifest["ok"] and request_issue["ok"]):
+    probe = compose_body(decision_type, revisions, text, advisor_quote, "", request_id)
+    ctx = await _read_context(settings)
+    if not _context_ok(ctx):
         raise DecisionError(502, "Nothing posted. The decision context (record, manifest, "
-                                 "request) could not be read in full, so the disarm "
-                                 "check has no baseline.")
-    known = record_hashes(record_file["text"])
-    await verify_revisions(settings, revisions, record_file)
-    body = compose_body(decision_type, revisions, filter_record_hashes(text, known),
-                        filter_record_hashes(advisor_quote, known), key, request_id)
-    record = await _read_target(target)
+                                 "request, targets, ruling sources) could not be read in "
+                                 "full, so the disarm check has no baseline.")
+    known = record_hashes(ctx["record"]["text"])
+    filtered_text = filter_record_hashes(text, known)
+    filtered_quote = filter_record_hashes(advisor_quote, known)
+    # Filter first (B3/NA10/NA11): the canonical body, the key and the
+    # posted comment all derive from the same filtered bytes.
+    canonical = compose_body(decision_type, revisions, filtered_text, filtered_quote)
+    key = _request_key(target_id, canonical)
+    body = compose_body(decision_type, revisions, filtered_text, filtered_quote, key, request_id)
+    _register_alias(request_id, key, target_id)
+    await verify_revisions(settings, revisions, ctx["record"])
+    live = ctx["records"].get(f"target:{target_id}") or ctx["records"]["request"]
     try:
         login = await gh_login()
     except GhError as exc:
@@ -1034,25 +1190,26 @@ async def preview_decision(target_id: str, decision_type: str, revisions: list[d
     token = secrets.token_urlsafe(24)
     _PREVIEWS[token] = {
         "target": target, "body": body, "body_canonical": canonical,
-        "login": login, "title": record["title"],
-        "url": record["url"], "decision_type": decision_type,
+        "login": login, "title": live["data"]["title"],
+        "url": live["data"]["url"], "decision_type": decision_type,
         "revisions": revisions, "key": key, "request_id": (request_id or "").strip(),
-        "context_digest": _context_digest(record_file["text"], manifest["text"],
-                                          request_issue["data"]),
+        "context_digest": _context_digest(ctx["record"]["text"], ctx["manifest"]["text"],
+                                          ctx["records"]),
         "created": time.time(),
     }
     return {"token": token, "sent": False, "body": body, "login": login,
-            "target": target_id, "target_title": record["title"], "url": record["url"],
-            "target_updated_at": record["updatedAt"]}
+            "target": target_id, "target_title": live["data"]["title"],
+            "url": live["data"]["url"],
+            "target_updated_at": live["data"]["updatedAt"]}
 
 
 async def confirm_decision(token: str, approved: bool) -> dict:
     """Step 2: post exactly one comment per request.
 
     The lock spans the checks and the post; the receipt is stored under the
-    request key and returned on repeat; and before posting, the target's
-    comments are scanned for the request id, so a post that landed is
-    recognized even when the receipt was lost (e.g. after a restart).
+    canonical key and returned on repeat; and before posting, the target is
+    scanned for the request id, so a post that landed is recognized even
+    when the receipt was lost (e.g. after a restart).
     """
     if approved is not True:
         raise DecisionError(422, "explicit approval is required")
@@ -1060,49 +1217,48 @@ async def confirm_decision(token: str, approved: bool) -> dict:
     if entry is None or time.time() - entry["created"] > PREVIEW_TTL_S:
         raise DecisionError(409, "this preview is used or expired; preview again")
     async with _confirm_lock():
-        # The marker is scanned before the disarm checks, so a comment that
-        # landed (moving the target's updatedAt) still returns its receipt (N2).
-        receipt = _standing_request(await _read_target(entry["target"]), entry)
+        settings = load_settings()
+        ctx = await _read_context(settings)
+        live = ctx["records"].get(f"target:{entry['target']['id']}") or ctx["records"]["request"]
+        # The landed-scan runs before the disarm checks (N2): a comment that
+        # landed still returns its receipt, whatever it did to the threads.
+        receipt = _standing_request(live, ctx, entry)
         if receipt:
             return receipt
-        return await _post_confirmed(entry)
+        return await _post_confirmed(entry, settings)
 
 
-async def _post_confirmed(entry: dict) -> dict:
-    settings = load_settings()
-    review = settings["review"]
-    # The disarm check is one digest over the decision context (rule 2):
-    # record file, asset manifest, request issue body and comments. Comment
-    # edits, same-second edits and manifest edits all change it.
-    record = await _read_record(settings)
-    manifest = await fetch_file(settings["project"]["repo"], settings["cycle"]["manifest_path"])
-    request_issue = await fetch_record("issue", review["repo"], review["issue"])
-    if not (record["ok"] and manifest["ok"] and request_issue["ok"]):
+async def _post_confirmed(entry: dict, settings: dict) -> dict:
+    # The disarm check is one digest over the whole decision context
+    # (INV2), on a fresh read: the final check-to-post window.
+    ctx = await _read_context(settings)
+    if not _context_ok(ctx):
         raise DecisionError(502, "Nothing posted. The decision context (record, manifest, "
-                                 "request) could not be read in full.")
-    if _context_digest(record["text"], manifest["text"], request_issue["data"]) \
+                                 "request, targets, ruling sources) could not be read in full.")
+    if _context_digest(ctx["record"]["text"], ctx["manifest"]["text"], ctx["records"]) \
             != entry["context_digest"]:
         raise DecisionError(409, "Nothing posted. The decision context changed since your "
                                  "preview; re-read it and preview again.")
-    await verify_revisions(settings, entry["revisions"], record)
+    await verify_revisions(settings, entry["revisions"], ctx["record"])
     try:
         if await gh_login() != entry["login"]:
             raise DecisionError(409, "Nothing posted. The gh login changed; preview again.")
     except GhError as exc:
         raise DecisionError(502, f"Nothing posted. gh unreachable: {exc}")
     target = entry["target"]
-    live = await _read_target(target)  # final target read, just before posting
-    receipt = _standing_request(live, entry)  # landed between the two reads?
+    live = ctx["records"].get(f"target:{target['id']}") or ctx["records"]["request"]
+    receipt = _standing_request(live, ctx, entry)  # landed between the two reads?
     if receipt:
         return receipt
+    thread_url = (live.get("data") or {}).get("url", "")
     try:
         url = await post_comment(target["repo"], target["number"], entry["body"])
     except GhTimeout:
         raise DecisionError(504, "gh timed out: the comment may or may not exist. "
-                                 f"Check {live['url']} before trying again.")
+                                 f"Check {thread_url} before trying again.")
     except GhError as exc:
-        raise DecisionError(502, f"gh reported a failure: {exc}. Check {live['url']} before trying again.")
-    return _keep(entry, _receipt(entry, url))
+        raise DecisionError(502, f"gh reported a failure: {exc}. Check {thread_url} before trying again.")
+    return _keep(entry, _receipt(entry, url), _body_digest(entry["body"]))
 
 
 async def post_comment(repo: str, number: int, body: str) -> str:

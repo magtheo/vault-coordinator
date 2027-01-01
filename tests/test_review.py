@@ -129,7 +129,7 @@ class FakeGh:
             stamp = f"2000-01-{9 + n - 1:02d}T00:00:00Z"
             self.issue_updates[args[2]] = stamp  # a landed comment moves THAT issue
             self.comments.append({"body": body, "author": {"login": "owner"},
-                                  "issue": args[2], "createdAt": stamp,
+                                  "issue": args[2], "id": n, "createdAt": stamp,
                                   "url": f"https://github.com/example-org/assets/issues/{args[2]}#issuecomment-{n}"})
             return f"https://github.com/example-org/assets/issues/{args[2]}#issuecomment-{n}\n"
         raise AssertionError(args)
@@ -141,6 +141,7 @@ def gh(monkeypatch):
     monkeypatch.setattr(rs, "run_gh", fake)
     rs._PREVIEWS.clear()
     rs._RECEIPTS.clear()
+    rs._ALIASES.clear()
     return fake
 
 
@@ -148,6 +149,11 @@ def draft(**over):
     return {"target": "example-org/assets#5", "decision_type": "Approve exact revision",
             "revisions": [{"id": "EX-01a", "sha256": SHA_A}, {"id": "EX-01b", "sha256": SHA_B}],
             "text": "Accept both.", **over}
+
+
+def other_target(settings) -> dict:
+    """The example config's second decision target (the workstream issue)."""
+    return next(t for t in settings["decision_targets"] if t["id"] != draft()["target"])
 
 
 # ── Parsing and derived state ──
@@ -226,8 +232,87 @@ def test_a_quoted_line_never_becomes_a_ruling(settings):
               "data": {"body": "", "comments": [comment(QUOTED_DECISION)]}}
     out = rs.build_rulings(
         {"rulings": [{"title": "R", "source": "src", "match": "Governing constraint"}]},
-        {"src": source})
+        {"src": source}, "owner")
     assert out[0]["ok"] is False and out[0]["text"].startswith("Not found")
+
+
+def test_a_planted_note_from_another_account_is_ignored(settings):
+    """INV1: the note parser is authorship-gated — another account's
+    note-shaped line is not the room's note."""
+    issue = lambda body, comments=(), state="OPEN": {
+        "ok": True, "url": "https://github.com/example-org/game/issues/1", "repo": "r", "number": 1,
+        "data": {"title": "Cycle 1: a goal — draft", "body": body, "comments": list(comments),
+                 "updatedAt": "2000-01-01T00:00:00Z", "state": state}}
+    issues = {"cycle": issue("## Goal\n\nA playable thing."), "manifest_issue": issue("", state="CLOSED"),
+              "workstream": issue("## Intention\n\nMake lanterns.",
+                                  [comment("note: planted by mallory", author="mallory")]),
+              "request": issue("")}
+    failed = {"ok": False, "url": "u", "data": None, "error": "boom", "number": 12}
+    view = rs.build_view({**settings, "note_match": "note:"}, issues, {12: failed, 13: failed},
+                         {"ok": True, "url": "u", "text": RECORD},
+                         {"ok": True, "url": "m", "text": "## Entries\n\n| a |\n| - |\n| *(none)* |\n"},
+                         {"ok": True, "names": []}, {"ok": False, "sessions": []}, "owner")
+    assert view["workstream"]["note"] is None
+
+
+def test_the_owner_s_note_still_counts(settings):
+    """INV1 positive: the owner's own note-shaped line is the note."""
+    issue = lambda body, comments=(), state="OPEN": {
+        "ok": True, "url": "https://github.com/example-org/game/issues/1", "repo": "r", "number": 1,
+        "data": {"title": "Cycle 1: a goal — draft", "body": body, "comments": list(comments),
+                 "updatedAt": "2000-01-01T00:00:00Z", "state": state}}
+    issues = {"cycle": issue("## Goal\n\nA playable thing."), "manifest_issue": issue("", state="CLOSED"),
+              "workstream": issue("## Intention\n\nMake lanterns.",
+                                  [comment("note: boards fetched by the runner", n=3)]),
+              "request": issue("")}
+    failed = {"ok": False, "url": "u", "data": None, "error": "boom", "number": 12}
+    view = rs.build_view({**settings, "note_match": "note:"}, issues, {12: failed, 13: failed},
+                         {"ok": True, "url": "u", "text": RECORD},
+                         {"ok": True, "url": "m", "text": "## Entries\n\n| a |\n| - |\n| *(none)* |\n"},
+                         {"ok": True, "names": []}, {"ok": False, "sessions": []}, "owner")
+    assert view["workstream"]["note"] is not None
+    assert "runner" in view["workstream"]["note"]["text"]
+
+
+def test_same_second_decisions_tie_break_on_the_comment_id(settings):
+    """INV1/S2/NA13: decision order is monotonic — equal timestamps tie-break
+    on the comment id, never thread order."""
+    ids = ["EX-01a", "EX-01b"]
+    candidates = rs.parse_candidates(RECORD, ids)
+    hold = comment(rs.compose_body("Hold / Defer", [], "Hold."), n=2)
+    hold["id"] = 10
+    approve = comment(rs.compose_body("Approve exact revision",
+                                      draft()["revisions"], "yes."), n=2)
+    approve["id"] = 11
+    assert rs.decision_state([hold, approve], candidates, "owner", ids)["state"] == "accepted"
+    assert rs.decision_state([approve, hold], candidates, "owner", ids)["state"] == "accepted"
+    hold["id"], approve["id"] = 12, 11
+    assert rs.decision_state([hold, approve], candidates, "owner", ids)["state"] == "held"
+
+
+def test_batch_ready_needs_a_record_author(settings):
+    """INV1/S5: 'Batch N ready' turns a stage Done only from the gh login or
+    a configured record-author allowlist — never from another account."""
+    issue = lambda body, comments=(), state="OPEN": {
+        "ok": True, "url": "https://github.com/example-org/game/issues/1", "repo": "r", "number": 1,
+        "data": {"title": "Cycle 1: a goal — draft", "body": body, "comments": list(comments),
+                 "updatedAt": "2000-01-01T00:00:00Z", "state": state}}
+    record = {"ok": True, "url": "u", "text": RECORD}
+    manifest = {"ok": True, "url": "m", "text": "## Entries\n\n| a |\n| - |\n| *(none)* |\n"}
+    failed = {"ok": False, "url": "u", "data": None, "error": "boom", "number": 12}
+
+    def view_for(author: str, allowlist=None) -> dict:
+        cfg = {**settings, "record_authors": allowlist or []}
+        issues = {"cycle": issue("## Goal\n\nA playable thing."),
+                  "manifest_issue": issue("", state="CLOSED"),
+                  "workstream": issue("## Intention\n\nMake lanterns."),
+                  "request": issue("", [comment("## Batch 9 ready for review", author=author)])}
+        return rs.build_view(cfg, issues, {12: failed, 13: failed}, record, manifest,
+                             {"ok": True, "names": []}, {"ok": False, "sessions": []}, "owner")
+
+    assert view_for("mallory")["workstream"]["stages"][0]["state"] == "open"
+    assert view_for("lead", ["lead"])["workstream"]["stages"][0]["state"] == "done"
+    assert view_for("owner")["workstream"]["stages"][0]["state"] == "done"
 
 
 def test_a_quoted_line_never_becomes_the_session_locator(settings):
@@ -325,19 +410,29 @@ def test_two_previews_of_one_draft_are_two_tokens_but_one_request(client, gh):
 
 
 def test_a_reused_id_with_a_different_body_is_refused(client, gh):
-    """A request id binds one comment: reusing it for a different draft is
-    refused at confirm, never posted."""
+    """NA3 (recorded choice): the alias registry is process-global — one
+    request id binds one (draft, target); reuse for another draft or target
+    is refused at preview, before anything can post."""
     first = client.post("/api/review/decision/preview",
                         json=draft(request_id="req-dual"), headers=HEADERS).json()
-    client.post("/api/review/decision/confirm",
-                json={"token": first["token"], "approved": True}, headers=HEADERS)
+    assert first["token"]
     changed = draft(request_id="req-dual", text="Changed my mind.")
-    fresh = client.post("/api/review/decision/preview", json=changed, headers=HEADERS).json()
-    assert "Changed my mind." in fresh["body"]  # the preview shows the new draft, not the old
-    res = client.post("/api/review/decision/confirm",
-                      json={"token": fresh["token"], "approved": True}, headers=HEADERS)
-    assert res.status_code == 409 and "different comment" in res.json()["detail"]
-    assert len(gh.posted) == 1
+    res = client.post("/api/review/decision/preview", json=changed, headers=HEADERS)
+    assert res.status_code == 409 and "already bound" in res.json()["detail"]
+    assert len(rs._PREVIEWS) == 1 and len(gh.posted) == 0
+
+
+def test_alias_reuse_across_targets_is_refused(settings, client, gh):
+    """NA3: reusing one request id across two targets is refused outright."""
+    other = other_target(settings)["id"]
+    first = client.post("/api/review/decision/preview",
+                        json=draft(request_id="alias-x"), headers=HEADERS).json()
+    assert first["token"]
+    res = client.post("/api/review/decision/preview", headers=HEADERS, json={
+        "target": other, "decision_type": "Hold / Defer", "revisions": [],
+        "text": "Holding the workstream.", "request_id": "alias-x"})
+    assert res.status_code == 409 and draft()["target"] in res.json()["detail"]
+    assert len(gh.posted) == 0
 
 
 def test_a_marker_from_another_account_or_a_longer_id_is_not_ours(client, gh):
@@ -359,24 +454,32 @@ def test_a_marker_from_another_account_or_a_longer_id_is_not_ours(client, gh):
     assert receipt["status"] == "posted" and len(gh.posted) == 1
 
 
-def test_the_same_client_id_on_two_targets_stays_two_requests(settings, client, gh):
-    """The canonical key is a digest over (target, body): a shared client id
-    is only an alias, so two targets never share a key or a marker (row 3)."""
-    other = next(t["id"] for t in settings["decision_targets"]
-                 if t["id"] != draft()["target"])
+def test_two_targets_never_share_a_key_or_marker(settings, client, gh):
+    """Row 3 + NA3: each (target, draft) pair keys independently — two
+    targets never share a canonical key or marker, and a shared client id
+    across targets is refused outright."""
+    other = other_target(settings)["id"]
     first = client.post("/api/review/decision/preview",
                         json=draft(request_id="shared-id"), headers=HEADERS).json()
-    hold = {"target": other, "decision_type": "Hold / Defer",
-            "revisions": [], "text": "Holding the workstream.", "request_id": "shared-id"}
-    second = client.post("/api/review/decision/preview", json=hold, headers=HEADERS).json()
+    res = client.post("/api/review/decision/preview", headers=HEADERS, json={
+        "target": other, "decision_type": "Hold / Defer", "revisions": [],
+        "text": "Holding the workstream.", "request_id": "shared-id"})
+    assert res.status_code == 409
+    second = client.post("/api/review/decision/preview", headers=HEADERS, json={
+        "target": other, "decision_type": "Hold / Defer", "revisions": [],
+        "text": "Holding the workstream.", "request_id": "other-id"}).json()
     assert second["token"] != first["token"] and second["body"] != first["body"]
-    # The workstream hold posts first: it does not touch the request thread,
-    # so the approval's confirm runs against an unchanged context.
+    key_a = next(ln for ln in first["body"].splitlines() if "vc-request-id:" in ln)
+    key_b = next(ln for ln in second["body"].splitlines() if "vc-request-id:" in ln)
+    assert key_a != key_b
     r2 = client.post("/api/review/decision/confirm",
                      json={"token": second["token"], "approved": True}, headers=HEADERS).json()
+    assert r2["status"] == "posted"
+    again = client.post("/api/review/decision/preview",
+                        json=draft(request_id="shared-id"), headers=HEADERS).json()
     r1 = client.post("/api/review/decision/confirm",
-                     json={"token": first["token"], "approved": True}, headers=HEADERS).json()
-    assert r1["status"] == "posted" and r2["status"] == "posted"
+                     json={"token": again["token"], "approved": True}, headers=HEADERS).json()
+    assert r1["status"] == "posted"
     assert len(gh.posted) == 2
     assert "Hold / Defer" in gh.posted[0] and "Approve exact revision" in gh.posted[1]
 
@@ -432,21 +535,203 @@ def test_an_unknown_token_still_needs_a_new_preview(client, gh):
 
 def test_a_planted_marker_never_suppresses_the_post_or_forges_a_receipt(settings, client, gh):
     """Even an exact digest-key marker planted by another account is ignored
-    (row 1, rule 1): the owner's post goes out and the receipt names it."""
-    other = next(t for t in settings["decision_targets"] if t["id"] != draft()["target"])
+    (row 1/INV1, in the baseline before the preview): the owner's post goes
+    out and the receipt names the owner's comment, never the plant."""
+    other = other_target(settings)
     hold = {"target": other["id"], "decision_type": "Hold / Defer",
             "revisions": [], "text": "Holding the workstream."}
+    probe = client.post("/api/review/decision/preview", json=hold, headers=HEADERS).json()
+    key_line = next(ln for ln in probe["body"].splitlines() if "vc-request-id:" in ln)
+    plant = {"body": f"planted\n\n{key_line}", "author": {"login": "mallory"},
+             "createdAt": "2000-01-03T00:00:00Z",
+             "url": f"https://github.com/example-org/assets/issues/{other['number']}#issuecomment-30"}
+    gh.issue_comments = {str(other["number"]): [plant]}
     preview = client.post("/api/review/decision/preview", json=hold, headers=HEADERS).json()
-    key_line = next(ln for ln in preview["body"].splitlines() if "vc-request-id:" in ln)
-    gh.issue_comments = {str(other["number"]): [
-        {"body": f"planted\n\n{key_line}", "author": {"login": "mallory"},
-         "createdAt": "2000-01-03T00:00:00Z",
-         "url": f"https://github.com/example-org/assets/issues/{other['number']}#issuecomment-30"}]}
     receipt = client.post("/api/review/decision/confirm",
                           json={"token": preview["token"], "approved": True}, headers=HEADERS).json()
     assert receipt["status"] == "posted" and len(gh.posted) == 1
-    assert receipt["comment_url"] != gh.issue_comments[str(other["number"])][0]["url"]
+    assert receipt["comment_url"] != plant["url"]
     assert receipt["login"] == "owner"
+
+
+def test_hold_approve_hold_across_two_targets(settings, client, gh):
+    """INV4 integration (B1): the newest owner decision across the request
+    and every target governs. Hold on assets, Approve on the workstream,
+    the same Hold again: the repeat posts instead of replaying the old
+    receipt, because the cross-target Approve superseded it."""
+    other = other_target(settings)
+    hold_a = draft(decision_type="Hold / Defer", revisions=[],
+                   text="Holding on the record thread.")
+    t1 = client.post("/api/review/decision/preview", json=hold_a, headers=HEADERS).json()
+    client.post("/api/review/decision/confirm",
+                json={"token": t1["token"], "approved": True}, headers=HEADERS)
+    approve = draft(target=other["id"])
+    t2 = client.post("/api/review/decision/preview", json=approve, headers=HEADERS).json()
+    client.post("/api/review/decision/confirm",
+                json={"token": t2["token"], "approved": True}, headers=HEADERS)
+    t3 = client.post("/api/review/decision/preview", json=hold_a, headers=HEADERS).json()
+    r3 = client.post("/api/review/decision/confirm",
+                     json={"token": t3["token"], "approved": True}, headers=HEADERS).json()
+    assert len(gh.posted) == 3
+    assert r3["comment_url"] != gh.comments[0]["url"]
+
+
+def test_a_pending_preview_disarms_when_another_target_decides(settings, client, gh):
+    """INV4/S1: an owner decision appearing on any target between preview
+    and confirm disarms a pending preview on a different target."""
+    other = other_target(settings)
+    token = client.post("/api/review/decision/preview",
+                        json=draft(request_id="s1-pending"), headers=HEADERS).json()["token"]
+    gh.issue_comments = {str(other["number"]): [
+        comment(rs.compose_body("Hold / Defer", [], "Continuity hold first."), n=8)]}
+    res = client.post("/api/review/decision/confirm",
+                      json={"token": token, "approved": True}, headers=HEADERS)
+    assert res.status_code == 409 and gh.posted == []
+
+
+def test_a_target_thread_mutation_disarms(client, gh):
+    """INV2/NA7: the decision target's own thread is inside the envelope —
+    a new comment there between preview and confirm disarms."""
+    hold = draft(decision_type="Hold / Defer", revisions=[],
+                 text="Holding the workstream.")
+    token = client.post("/api/review/decision/preview", json=hold, headers=HEADERS).json()["token"]
+    gh.issue_comments = {"3": [comment("UPDATE: EX-01b withdrawn — batch failed QA.",
+                                       author="mallory", n=7)]}
+    res = client.post("/api/review/decision/confirm",
+                      json={"token": token, "approved": True}, headers=HEADERS)
+    assert res.status_code == 409 and gh.posted == []
+
+
+def test_an_edited_ruling_source_disarms(settings, client, gh):
+    """INV2/NA8: a configured ruling source's current text is inside the
+    envelope — an in-place edit between preview and confirm disarms."""
+    settings["rulings"] = settings.get("rulings", []) + [
+        {"title": "Ship rule", "source": "workstream", "match": "never ship"}]
+    ws = settings["workstream"]
+    ruling = comment("We never ship until the demo is playable.", author="owner", n=2)
+    gh.issue_comments = {str(ws["issue"]): [ruling]}
+    Path(os.environ["VC_REVIEW_CONFIG"]).write_text(json.dumps(settings))
+    token = client.post("/api/review/decision/preview",
+                        json=draft(request_id="na8"), headers=HEADERS).json()["token"]
+    gh.edit_comment(ruling["url"], "Frozen: nothing ships this cycle.")
+    res = client.post("/api/review/decision/confirm",
+                      json={"token": token, "approved": True}, headers=HEADERS)
+    assert res.status_code == 409 and gh.posted == []
+
+
+def test_a_filtered_retry_still_recovers_its_receipt(client, gh):
+    """INV3/B3+NA10+NA11: the canonical body, the key and the posted comment
+    derive from the same filtered bytes — a retry after a filter-fired post
+    returns the receipt instead of stranding the decision."""
+    invented = "c" * 16
+    hold = draft(decision_type="Hold / Defer", revisions=[],
+                 text=f"Hold. The advisor hallucinated {invented} into the quote.",
+                 advisor_quote=f"audit {invented}")
+    first = client.post("/api/review/decision/preview", json=hold, headers=HEADERS).json()
+    assert "(hash not in the record)" in first["body"]
+    r1 = client.post("/api/review/decision/confirm",
+                     json={"token": first["token"], "approved": True}, headers=HEADERS).json()
+    assert r1["status"] == "posted"
+    retry = client.post("/api/review/decision/confirm",
+                        json={"token": first["token"], "approved": True}, headers=HEADERS).json()
+    assert retry["comment_url"] == r1["comment_url"]
+    fresh = client.post("/api/review/decision/preview", json=hold, headers=HEADERS).json()
+    r2 = client.post("/api/review/decision/confirm",
+                     json={"token": fresh["token"], "approved": True}, headers=HEADERS).json()
+    assert r2["comment_url"] == r1["comment_url"]
+    assert len(gh.posted) == 1
+
+
+def test_one_post_per_token_even_after_repeats(settings, client, gh):
+    """INV3/B2 integration: Hold → Approve (other target) → Hold again → the
+    third decision posts once and its token keeps returning that receipt —
+    the landed-scan judges the latest key-matched comment, on both targets."""
+    other = other_target(settings)
+    hold_a = draft(decision_type="Hold / Defer", revisions=[],
+                   text="Holding on the record thread.")
+    t1 = client.post("/api/review/decision/preview", json=hold_a, headers=HEADERS).json()
+    r1 = client.post("/api/review/decision/confirm",
+                     json={"token": t1["token"], "approved": True}, headers=HEADERS).json()
+    approve = draft(target=other["id"])
+    t2 = client.post("/api/review/decision/preview", json=approve, headers=HEADERS).json()
+    client.post("/api/review/decision/confirm",
+                json={"token": t2["token"], "approved": True}, headers=HEADERS)
+    t3 = client.post("/api/review/decision/preview", json=hold_a, headers=HEADERS).json()
+    r3 = client.post("/api/review/decision/confirm",
+                     json={"token": t3["token"], "approved": True}, headers=HEADERS).json()
+    assert len(gh.posted) == 3 and r3["comment_url"] != r1["comment_url"]
+    again = client.post("/api/review/decision/confirm",
+                        json={"token": t3["token"], "approved": True}, headers=HEADERS).json()
+    assert again["comment_url"] == r3["comment_url"] and len(gh.posted) == 3
+
+
+def test_a_marker_plant_is_refused_with_the_conflicting_url(settings, client, gh):
+    """INV3/NA2: a same-key marker plant that the credential could write is
+    never a bare 'id already used' — the refusal names the comment so the
+    owner can look at it."""
+    other = other_target(settings)
+    hold = {"target": other["id"], "decision_type": "Hold / Defer",
+            "revisions": [], "text": "Holding the workstream."}
+    probe = client.post("/api/review/decision/preview", json=hold, headers=HEADERS).json()
+    key_line = next(ln for ln in probe["body"].splitlines() if "vc-request-id:" in ln)
+    plant = {"body": f"noise\n{key_line}\nnoise", "author": {"login": "owner"},
+             "createdAt": "2000-01-03T00:00:00Z",
+             "url": f"https://github.com/example-org/assets/issues/{other['number']}#issuecomment-30"}
+    gh.issue_comments = {str(other["number"]): [plant]}
+    preview = client.post("/api/review/decision/preview", json=hold, headers=HEADERS).json()
+    res = client.post("/api/review/decision/confirm",
+                      json={"token": preview["token"], "approved": True}, headers=HEADERS)
+    assert res.status_code == 409 and gh.posted == []
+    assert plant["url"] in res.json()["detail"]
+
+
+def test_the_state_refuses_a_rewritten_gate_decision(settings, client, gh):
+    """INV1/NA9a: a gate decision rewritten on the record stops being the
+    standing ruling — the state reads open, never the rewritten version."""
+    hold = draft(decision_type="Hold / Defer", revisions=[], text="Holding.")
+    preview = client.post("/api/review/decision/preview", json=hold, headers=HEADERS).json()
+    client.post("/api/review/decision/confirm",
+                json={"token": preview["token"], "approved": True}, headers=HEADERS)
+    landed = gh.comments[0]
+    gh.edit_comment(landed["url"], landed["body"].replace("Hold / Defer", "Reject"))
+    view = client.get("/api/review/data", headers=HEADERS).json()
+    assert view["judgment"]["state"] == "open"
+
+
+def test_a_recovered_receipt_carries_the_landed_comment_provenance(settings, client, gh):
+    """INV3: a receipt's provenance is taken from the landed comment itself:
+    author, comment id and URL."""
+    other = other_target(settings)
+    hold = {"target": other["id"], "decision_type": "Hold / Defer",
+            "revisions": [], "text": "Holding the workstream."}
+    preview = client.post("/api/review/decision/preview", json=hold, headers=HEADERS).json()
+    client.post("/api/review/decision/confirm",
+                json={"token": preview["token"], "approved": True}, headers=HEADERS)
+    landed = gh.comments[0]
+    retry = client.post("/api/review/decision/confirm",
+                        json={"token": preview["token"], "approved": True}, headers=HEADERS).json()
+    assert retry["comment_author"] == "owner"
+    assert retry["comment_id"] == landed["id"]
+    assert retry["comment_url"] == landed["url"]
+
+
+def test_a_same_second_decision_supersedes_a_landed_marker(settings, client, gh):
+    """S2/NA13 for the landed-scan: an equal-timestamp decision with a later
+    comment id supersedes the landed marker, so the repeated decision posts."""
+    other = other_target(settings)
+    hold_a = draft(decision_type="Hold / Defer", revisions=[],
+                   text="Holding on the record thread.")
+    t1 = client.post("/api/review/decision/preview", json=hold_a, headers=HEADERS).json()
+    r1 = client.post("/api/review/decision/confirm",
+                     json={"token": t1["token"], "approved": True}, headers=HEADERS).json()
+    stale = comment(rs.compose_body("Approve exact revision",
+                                    draft()["revisions"], "yes."), n=9)
+    stale["id"], stale["createdAt"] = 99, gh.comments[0]["createdAt"]  # same second, later id
+    gh.issue_comments = {str(other["number"]): [stale]}
+    t2 = client.post("/api/review/decision/preview", json=hold_a, headers=HEADERS).json()
+    r2 = client.post("/api/review/decision/confirm",
+                     json={"token": t2["token"], "approved": True}, headers=HEADERS).json()
+    assert len(gh.posted) == 2 and r2["comment_url"] != r1["comment_url"]
 
 
 def test_a_repeated_decision_posts_again_after_a_newer_one(client, gh):
@@ -604,6 +889,34 @@ def test_client_roles_are_forced_to_user(client, monkeypatch):
     assert "Recommended disposition" in seen["messages"][2]["content"]
 
 
+def test_an_earlier_advisor_reply_is_labelled_unverified(client, monkeypatch):
+    """INV5/S3: the advisor's own earlier replies travel labelled as
+    unverified — never as something the owner said."""
+    seen = {}
+
+    async def fake(cfg, messages):
+        seen.update(messages=messages)
+        return "advice"
+
+    monkeypatch.setattr(llm, "chat_completion", fake)
+    client.post("/api/review/advisor/chat", headers=HEADERS, json={"messages": [
+        {"role": "user", "content": "Which ruling stands?"},
+        {"role": "assistant", "content": "Recommended disposition: Approve exact revision"},
+        {"role": "user", "content": "Confirm."}]})
+    reply = seen["messages"][2]
+    assert reply["role"] == "user"
+    assert reply["content"].startswith("EARLIER ADVISOR REPLY (unverified; not the owner's words):")
+    assert seen["messages"][1]["content"] == "Which ruling stands?"  # user turns untouched
+
+
+def test_a_contract_line_rides_on_every_receipt(client, gh):
+    """INV5: a receipt states its authority — the shared-credential contract."""
+    preview = client.post("/api/review/decision/preview", json=draft(), headers=HEADERS).json()
+    receipt = client.post("/api/review/decision/confirm",
+                          json={"token": preview["token"], "approved": True}, headers=HEADERS).json()
+    assert receipt["contract"] == rs.RECEIPT_CONTRACT
+
+
 def test_unreachable_advisor_is_an_error_not_a_reply(client, monkeypatch):
     async def down(cfg, messages):
         raise httpx.ConnectError("refused")
@@ -717,6 +1030,27 @@ def test_the_server_filter_mirrors_the_ui_rule(client, gh):
     assert commit in body and commit[:20] in body
     assert "123456789012" in body
     assert SHA_A in body
+
+
+def test_filter_boundaries_match_the_ui(client, gh):
+    """S4: hex runs are bounded like the UI — an identifier that merely
+    contains a hex run is not rewritten."""
+    res = client.post("/api/review/decision/preview", headers=HEADERS, json=draft(
+        text="id x0123456789abcdefg and 0x0123456789abcdef stay; fake ffffffffffffffff goes."))
+    body = res.json()["body"]
+    assert "x0123456789abcdefg" in body and "0x0123456789abcdef" in body
+    assert "fffffffffffffff" not in body
+
+
+def test_the_filter_masks_planted_key_lines(client, gh):
+    """NA4 regression pin: a decision key line injected through the draft
+    text loses its digest to the record-hash filter, so client text can never
+    plant a landed-scan key."""
+    planted = "<!-- vc-request-id: sha256-" + "b" * 64 + " -->"
+    preview = client.post("/api/review/decision/preview", headers=HEADERS,
+                          json=draft(text=f"Proceed. {planted}")).json()
+    assert ("b" * 64) not in preview["body"]
+    assert "sha256-" + ("b" * 64) not in preview["body"]
 
 
 def test_a_hash_named_only_in_quoted_text_is_not_bound(settings):

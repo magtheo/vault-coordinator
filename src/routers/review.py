@@ -128,11 +128,15 @@ async def advisor_chat(chat: Chat) -> dict:
     try:
         # The carried evidence is owner-supplied data, so it travels as a
         # labelled user message, and client turns are forced to user too: a
-        # forged assistant role never rides to the model (N6, row 11).
+        # forged assistant role never rides to the model (N6, row 11). The
+        # advisor's own earlier replies are labelled unverified (INV5/S3).
         reply = await llm.chat_completion(
             config,
             [{"role": "user", "content": f"{rs.EVIDENCE_HEADER}\n\n{context}"},
-             *[{"role": "user", "content": m.content} for m in chat.messages]])
+             *[{"role": "user",
+                "content": m.content if m.role == "user"
+                else f"{rs.EARLIER_REPLY_HEADER}\n\n{m.content}"}
+               for m in chat.messages]])
     except (httpx.HTTPError, RuntimeError, ValueError) as exc:
         raise HTTPException(502, f"The advisor could not be reached; no reply was generated "
                                  f"({type(exc).__name__}: {str(exc)[:160]})")
