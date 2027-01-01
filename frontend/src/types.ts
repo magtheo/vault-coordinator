@@ -283,7 +283,3 @@ export interface JobLogResponse {
   job: string;
   log: string;
 }
-
-// ─── View state ────────────────────────────────────────────────────────
-
-export type View = "overview" | "today" | "tasks" | "calendar" | "projects";

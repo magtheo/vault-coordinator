@@ -13,7 +13,7 @@ import {
 } from "../ws-data";
 import { useRouter, Ext } from "../router";
 import { ExtGlyph, RefreshIcon, SearchIcon, ChevronIcon, PinIcon } from "../icons";
-import { loadUi, saveUi } from "../uiState";
+import { loadUi, saveHomePref, saveUi } from "../uiState";
 
 /**
  * The Workstreams list (cockpit-v0-design.md): reads like a conversation
@@ -104,7 +104,7 @@ export function WorkstreamsList({ compact }: { compact?: boolean }) {
         </span>
         <button
           className="btn-s"
-          onClick={() => saveUi("vc-home", { mode: "workstreams" })}
+          onClick={() => saveHomePref("workstreams")}
           title="Make Workstreams the screen the app opens on"
         >
           Set as home

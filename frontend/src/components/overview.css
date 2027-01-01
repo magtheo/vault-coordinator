@@ -3,9 +3,16 @@
 body.overview-theme {
   --bg: #ffffff; --bg-card: #f9f9f9; --bg-card-hover: #f0f0f0; --text: #171717;
   --text-dim: #6b7280; --accent: #2563eb; --border: #e5e7eb;
+  /* The shell's raised surface must go light with the rest, or the active
+     rail item is #171717 text on rgb(23,23,23). #f0f0f0 gives ≈15:1. */
+  --bg-raised: #f0f0f0;
   color-scheme: light;
 }
-body.overview-theme #root { max-width: 900px; }
+/* Width limits the dashboard content, not the whole shell around it. */
+body.overview-theme .ov { max-width: 900px; }
+/* Timeline rows in the dashboard are not clickable; the shell's row
+   pointer must not suggest they are. */
+.ov .row { cursor: default; }
 .ov {
   font-size: 14px; line-height: 1.5; padding: max(4px, env(safe-area-inset-top)) 12px 16px;
   overflow-wrap: anywhere; -webkit-user-select: text; user-select: text;

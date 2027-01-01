@@ -17,7 +17,7 @@ The owner contacts the lead for coordination and an advisor for independent disc
 
 ### Preview setup and rollback
 
-The default build still opens Today and requests Kodeverket only when the capability is enabled. For the comparison, build the frontend with `VITE_WORKSTREAM_TRIAL=true npm run build`. The flag changes the home screen and requested keys. Access still depends on the authenticated server's existing allowlist and capability checks.
+The default build opens the operator dashboard. A workstreams-first home is opt-in per device ("Set as home" on either screen) or per deployment (`home_default: workstreams` in the server's workstreams registry), and only while the capability is enabled. Access still depends on the authenticated server's existing allowlist and capability checks.
 
 | Server mapping key | Required issue in magtheo/workstreams | Exercise |
 | --- | --- | --- |
@@ -25,9 +25,9 @@ The default build still opens Today and requests Kodeverket only when the capabi
 | agent-interface | [#21](https://github.com/magtheo/workstreams/issues/21) | Select the correct conversation and recover it after navigation |
 | terrain-assets | [#8](https://github.com/magtheo/workstreams/issues/8) | Find an artifact review and its source |
 
-For offline checks, use sanitized fixture paths for each mapping with the corresponding issue URL. A mismatched response must be withheld. Run `npm test` with the flag both unset and set. Check the built app at 360 px and desktop width, including Back, refresh, one failed source and two conversations with different checkpoint dates. The legacy /today/ask/{id} link belongs to Kodeverket. New links include the workstream key.
+For offline checks, use sanitized fixture paths for each mapping with the corresponding issue URL. A mismatched response must be withheld. Run `npm test`. Check the built app at 360 px and desktop width, including Back, refresh, one failed source and two conversations with different checkpoint dates. The legacy /today/ask/{id} link belongs to Kodeverket. New links include the workstream key.
 
-A live preview requires separate authorization for the host, mappings and read credential. Keep credentials server-side. The read capability applies to all configured mappings, so confirm the intended audience before enabling additional mappings. To restore the previous preview, restore its build and server mappings, withdraw any temporary read access and verify the original landing page. The frontend flag alone does not remove server access.
+A live preview requires separate authorization for the host, mappings and read credential. Keep credentials server-side. The read capability applies to all configured mappings, so confirm the intended audience before enabling additional mappings. To restore the previous preview, restore its build and server mappings, withdraw any temporary read access and verify the original landing page. The client-side home preference alone does not remove server access.
 
 ## Primary views
 

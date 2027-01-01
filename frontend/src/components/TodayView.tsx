@@ -3,7 +3,7 @@ import { usePortfolio, asText } from "../ws-data";
 import { useRouter, Ext } from "../router";
 import { AskRow } from "./WorkstreamsList";
 import { TodaySchedule } from "./TodaySchedule";
-import { loadUi, saveUi } from "../uiState";
+import { loadUi, saveHomePref, saveUi } from "../uiState";
 import { ExtGlyph } from "../icons";
 
 /**
@@ -64,7 +64,7 @@ export function TodayView() {
         <span>{checkedAt ? `checked ${checkedAt}` : gaps.length ? "Coverage incomplete" : "Workstreams checked"}</span>
         <button
           className="btn-s"
-          onClick={() => saveUi("vc-home", { mode: "today" })}
+          onClick={() => saveHomePref("today")}
           title="Make Today the screen the app opens on"
         >
           Set as home

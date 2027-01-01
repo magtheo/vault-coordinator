@@ -19,7 +19,7 @@ import {
 import { getToken, hasToken, setToken } from "./token";
 import { RouterProvider, useRouter } from "./router";
 import { WorkstreamsProvider, usePortfolio , useRegistry } from "./ws-data";
-import { loadUi } from "./uiState";
+import { loadHomePref } from "./uiState";
 import { WorkstreamsList } from "./components/WorkstreamsList";
 import { Workspace } from "./components/Workspace";
 import { Conversations } from "./components/Conversations";
@@ -206,21 +206,25 @@ function Shell() {
   });
   const fleetOk = (machinesQuery.data?.machines ?? []).every((m) => m.reachable);
 
-  // "/" is the home route: the operator dashboard is the default entry.
-  // A workstreams-first home is opt-in — the per-device preference
-  // ("Set as home" on either screen) or the trial deployment's registry
-  // default — and only while the capability is enabled. Otherwise the
-  // dashboard renders in place.
+  // Entry resolution for the home route: "/" is the app entry — resolve
+  // the opening screen from the per-device preference ("Set as home"),
+  // falling back to the trial deployment's registry default, and only
+  // while the capability is enabled. The dashboard is the default. The
+  // redirect fires for a bare "/" entry only — never for /home (the Home
+  // buttons) or a dashboard deep link with a hash — so the dashboard is
+  // reachable in every mode, and a saved "today" is honoured on entry.
   const registry = useRegistry();
 
   const wsEnabled = Boolean(capabilitiesQuery.data?.features.workstreams_overview);
   useEffect(() => {
     if (route.name !== "home") return;
-    const saved = loadUi<{ mode?: string }>("vc-home", {}).mode;
+    if (window.location.pathname !== "/" || window.location.hash) return;
+    const saved = loadHomePref();
     const workstreamsFirst = saved
       ? saved === "workstreams"
       : registry.homeDefault === "workstreams";
     if (workstreamsFirst && wsEnabled) navigate("/workstreams", { replace: true });
+    else if (saved === "today") navigate("/today", { replace: true });
   }, [route.name, registry.homeDefault, wsEnabled, navigate]);
 
   const wsSubProject =
@@ -279,7 +283,7 @@ function Shell() {
     <div className="app-shell">
       <aside className="rail">
         <div className="rail-brand">vault</div>
-        <RailItem on={route.name === "home"} onClick={() => navigate("/")}>
+        <RailItem on={route.name === "home"} onClick={() => navigate("/home")}>
           <HomeIcon size={18} /> Home
         </RailItem>
         <div className="rg">Development</div>
@@ -336,7 +340,7 @@ function Shell() {
         <nav className="tabbar" aria-label="Primary">
           <button
             className={`tab ${route.name === "home" ? "on" : ""}`}
-            onClick={() => navigate("/")}
+            onClick={() => navigate("/home")}
           >
             <HomeIcon />
             Home

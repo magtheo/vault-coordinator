@@ -408,6 +408,17 @@ def build_overview(settings: dict, r: dict[str, dict]) -> dict:
 
 async def load_overview() -> dict:
     settings = load_settings()
+    # The page model indexes fixed record keys; a config missing any of
+    # them must name them here (a readable ConfigError → 503) instead of
+    # KeyError-ing mid-build — the project view calls this path, so the
+    # dashboard would render while the drill-down failed.
+    missing = [k for k in ("cycle", "design", "review", "later")
+               if k not in settings.get("records", {})]
+    if missing:
+        raise ConfigError(
+            "records is missing " + ", ".join(missing)
+            + " — add them under records in the overview config (see overview.example.json)"
+        )
     wanted = settings["records"]
     records = await asyncio.gather(*(fetch_record(*spec) for spec in wanted.values()))
     return build_overview(settings, dict(zip(wanted, records)))

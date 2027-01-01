@@ -94,14 +94,22 @@ export function RouterProvider({ children }: { children: ReactNode }) {
   const navigate = useCallback((path: string, opts?: { replace?: boolean }) => {
     // Split the query off before parsing: routes are parsed from the
     // pathname only; the query (for example ?conversation=) rides along.
+    // The hash is part of the URL too: the dashboard drives its sub-views
+    // from it, so a navigate that carries (or clears) a hash must count
+    // as a change and must be announced — pushState alone fires no
+    // hashchange, and the dashboard would keep its scoped sub-view.
     const u = new URL(path, window.location.origin);
-    if (window.location.pathname === u.pathname && window.location.search === u.search && !opts?.replace) return;
+    const samePath = window.location.pathname === u.pathname && window.location.search === u.search;
+    const sameHash = window.location.hash === u.hash;
+    if (samePath && sameHash && !opts?.replace) return;
+    const next = u.pathname + u.search + u.hash;
     if (opts?.replace) {
-      window.history.replaceState(null, "", u.pathname + u.search);
+      window.history.replaceState(null, "", next);
       setRoute(parsePath(u.pathname));
       return;
     }
-    window.history.pushState(null, "", u.pathname + u.search);
+    window.history.pushState(null, "", next);
+    if (!sameHash) window.dispatchEvent(new Event("hashchange"));
     setRoute(parsePath(u.pathname));
   }, []);
 
