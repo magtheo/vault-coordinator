@@ -29,10 +29,12 @@ export type Route =
 
 export function parsePath(pathname: string): Route {
   const p = pathname.replace(/\/+$/, "") || "/";
-  // "/" is the HOME route: the shell resolves it from the per-device
-  // preference (localStorage) with the optional server default as the
-  // fallback. One build serves both preferences.
-  if (p === "/") return { name: "home" };
+  // "/", /home and the /overview alias are the HOME route: "/" resolves
+  // at runtime from the per-device preference (localStorage) with the
+  // optional server default as the fallback — one build serves both
+  // preferences. The operator dashboard is the default entry; a
+  // workstreams-first home is the trial deployment's advertised default.
+  if (p === "/" || p === "/home" || p === "/overview") return { name: "home" };
   if (p === "/today") return { name: "today" };
   const scoped = /^\/workstreams\/([a-z0-9-]+)\/ask\/(\d+)$/.exec(p);
   if (scoped) return { name: "ask", project: scoped[1], id: Number(scoped[2]) };
@@ -46,7 +48,7 @@ export function parsePath(pathname: string): Route {
   if (p === "/tasks") return { name: "tasks" };
   if (p === "/calendar") return { name: "calendar" };
   if (p === "/projects") return { name: "projects" };
-  return { name: "today" };
+  return { name: "home" };
 }
 
 export function routePath(r: Route): string {

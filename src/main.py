@@ -12,6 +12,7 @@ from pathlib import Path
 
 from src.config import load_config
 from src.database import init_database
+from src.overview import ConfigError
 from src.routers import health, machines, projects_overview, schedule, sync, tasks, workstreams
 from src.routers import v1 as v1_router
 from src.routers import events as events_router
@@ -19,6 +20,7 @@ from src.routers import agents as agents_router
 from src.routers import devices as devices_router
 from src.routers import ai as ai_router
 from src.routers import vault as vault_router
+from src.routers import overview as overview_router
 
 
 async def _startup_optional(step: str, coro):
@@ -186,6 +188,13 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+@app.exception_handler(ConfigError)
+async def overview_config_error(request: Request, exc: ConfigError):
+    from fastapi.responses import JSONResponse
+
+    return JSONResponse({"detail": str(exc)}, status_code=503)
+
+
 # ── CORS: exact origins (PWA is same-origin; dev servers listed) ────────
 app.add_middleware(
     CORSMiddleware,
@@ -265,6 +274,7 @@ app.include_router(machines.router, prefix="/api", tags=["machines"])
 app.include_router(projects_overview.router, prefix="/api", tags=["projects"])
 app.include_router(vault_router.router, prefix="/api", tags=["vault"])
 app.include_router(ai_router.router, prefix="/api", tags=["ai"])
+app.include_router(overview_router.router, prefix="/api", tags=["overview"])
 # Cockpit v0 (trial 11): registered at module level so the route precedes
 # the SPA fallback; the config gate lives in the lifespan + the endpoint.
 from src.routers import workstreams as workstreams_router  # noqa: E402  (module-level: the lifespan import runs too late)

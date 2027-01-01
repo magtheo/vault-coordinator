@@ -1,0 +1,131 @@
+{
+  "title": "Example project",
+  "mission": "One line about why the project exists.",
+  "default_owner": "your-login",
+  "records": {
+    "cycle": [
+      "issue",
+      "your-login/game",
+      1
+    ],
+    "design": [
+      "issue",
+      "your-login/game",
+      2
+    ],
+    "later": [
+      "issue",
+      "your-login/game",
+      3
+    ],
+    "review": [
+      "issue",
+      "your-login/assets",
+      4
+    ],
+    "first": [
+      "pr",
+      "your-login/game",
+      5
+    ],
+    "tooling": [
+      "issue",
+      "your-login/system",
+      6
+    ]
+  },
+  "cycle_heading": "CYCLE 1",
+  "rows": [
+    {
+      "title": "First step",
+      "record": "first"
+    },
+    {
+      "title": "Playtest",
+      "record": "cycle",
+      "planned": "last",
+      "sub": "Ends the cycle"
+    }
+  ],
+  "review": {
+    "lead": "Review the delivered files.",
+    "name": "assets #4",
+    "board_dir": "boards"
+  },
+  "design_heading": "What is being designed.",
+  "later_text": "Direction only.",
+  "targets": [
+    [
+      "your-login/game#1",
+      "game #1"
+    ],
+    [
+      "your-login/assets#4",
+      "assets #4"
+    ]
+  ],
+  "tracking": {
+    "heading": "TRACKING",
+    "repo": "your-login/system",
+    "issues": [
+      6
+    ]
+  },
+  "advisor": {
+    "enabled": false,
+    "provider": "",
+    "model": ""
+  },
+  "workstreams": [
+    {
+      "id": "game",
+      "name": "Game development",
+      "purpose": "One line: what this workstream is for.",
+      "project": true,
+      "repos": [
+        "your-login/game",
+        "your-login/assets"
+      ],
+      "plan": {
+        "record": "cycle",
+        "phase_pr_pattern": "Cycle 1 Phase {n}"
+      },
+      "reviews": [
+        "review"
+      ],
+      "queue": [
+        {
+          "title": "A later step",
+          "record": "design"
+        }
+      ]
+    },
+    {
+      "id": "system",
+      "name": "Development system",
+      "purpose": "One line: what this workstream is for.",
+      "later": "One line of direction, not yet committed.",
+      "focus": [
+        "An area you care about"
+      ],
+      "repos": [
+        "your-login/system"
+      ],
+      "queue": [
+        {
+          "record": "tooling"
+        }
+      ]
+    }
+  ],
+  "runtime": {
+    "command": [
+      "/path/to/orca",
+      "worktree",
+      "ps",
+      "--json",
+      "--limit",
+      "500"
+    ]
+  }
+}

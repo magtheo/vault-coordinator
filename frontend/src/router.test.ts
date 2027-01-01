@@ -3,12 +3,16 @@ import { parsePath, routePath } from "./router";
 
 /**
  * Routing (cockpit-v0-design.md): stable URLs built from IDs only —
- * never question text; unknown paths land on Today; round-trips hold.
+ * never question text, never credentials or transcripts. Home (the
+ * operator dashboard) is the default entry; unknown paths land on Home;
+ * round-trips hold.
  */
 
 describe("parsePath", () => {
-  it("/ is the home route; the preference resolves it at runtime", () => {
+  it("opens Home for /, /home and /overview; the preference resolves / at runtime", () => {
     expect(parsePath("/")).toEqual({ name: "home" });
+    expect(parsePath("/home")).toEqual({ name: "home" });
+    expect(parsePath("/overview")).toEqual({ name: "home" });
     expect(parsePath("/today")).toEqual({ name: "today" });
     // the per-device setting and the server default both resolve to the
     // same two destinations; one build serves both
@@ -37,10 +41,10 @@ describe("parsePath", () => {
     expect(parsePath("/projects")).toEqual({ name: "projects" });
   });
 
-  it("never routes on question text — unknown paths land on Today", () => {
-    expect(parsePath("/today/ask/not-a-number")).toEqual({ name: "today" });
-    expect(parsePath("/today/ask/1011/extra")).toEqual({ name: "today" });
-    expect(parsePath("/choose the review scope")).toEqual({ name: "today" });
+  it("never routes on question text — unknown paths land on Home", () => {
+    expect(parsePath("/today/ask/not-a-number")).toEqual({ name: "home" });
+    expect(parsePath("/today/ask/1011/extra")).toEqual({ name: "home" });
+    expect(parsePath("/choose the review scope")).toEqual({ name: "home" });
   });
 });
 

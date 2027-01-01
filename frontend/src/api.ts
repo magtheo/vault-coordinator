@@ -34,12 +34,13 @@ export function resetUnauthorizedHandlerForTests(): void {
   unauthorizedHandler = null;
 }
 
-async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
+export async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   // The token this request left with. A 401 only invalidates the stored
   // token when that token is still the current one — a request that left
   // before sign-in (or with an older token) must never clear the token
   // the user just saved, and there is no prompt here: the shell shows
-  // the sign-in screen once, from state.
+  // the sign-in screen once, from state. Exported for the dashboard's
+  // Overview component (recorded-fixture reads, no-store).
   const sentToken = getToken();
   const resp = await fetch(url, {
     ...init,
