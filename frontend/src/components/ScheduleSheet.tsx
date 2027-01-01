@@ -100,7 +100,7 @@ export function ScheduleSheet({ task, onClose, onScheduled }: Props) {
     setSubmitting(true);
     try {
       await scheduleTask(task.ref, startStr, duration);
-      onScheduled(`✅ Scheduled: ${formatRange()}`, true);
+      onScheduled(`Scheduled: ${formatRange()}`, true);
       onClose();
     } catch (e) {
       onScheduled(

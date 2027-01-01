@@ -3,6 +3,7 @@ import type { Task } from "../types";
 import { getToday, getTasks } from "../api";
 import { CaptureBox, lastUsedLabelIds } from "./CaptureBox";
 import { useCompleteWithUndo, UndoBanner } from "./CompleteWithUndo";
+import { CalendarIcon } from "../icons";
 
 interface Props {
   onSelectTask: (task: Task) => void;
@@ -73,7 +74,7 @@ export function TodaySchedule({ onSelectTask, onToast }: Props) {
   return (
     <div>
       <div className="app-header">
-        <h1>📅 {dateLabel}</h1>
+        <h2 className="personal-h"><CalendarIcon size={18} /> {dateLabel}</h2>
         <button className="sync-btn" onClick={refresh}>↻</button>
       </div>
 

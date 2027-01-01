@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Machine } from "../types";
 import { getMachines, refreshMachines, stopMachineJob } from "../api";
+import { WsIcon } from "../icons";
 
 interface Props {
   onToast: (msg: string, ok: boolean) => void;
@@ -47,7 +48,7 @@ export function MachinesView({ onToast }: Props) {
   if (isPending && !data) {
     return (
       <div className="app-header">
-        <h1>🖥️ Machines</h1>
+        <h1 className="page-h"><WsIcon size={20} /> Machines</h1>
       </div>
     );
   }
@@ -55,7 +56,7 @@ export function MachinesView({ onToast }: Props) {
   return (
     <>
       <div className="app-header">
-        <h1>🖥️ Machines</h1>
+        <h1 className="page-h"><WsIcon size={20} /> Machines</h1>
         <button className="btn-secondary" onClick={handleRefresh} disabled={refreshing}>
           {refreshing ? "Refreshing…" : "Refresh"}
         </button>

@@ -15,35 +15,43 @@ import type {
   Label,
 } from "./types";
 
+import { clearToken, getToken } from "./token";
+
 const API = "/api";
-const TOKEN_KEY = "vault_token";
 
 function authHeaders(): Record<string, string> {
-  const token = localStorage.getItem(TOKEN_KEY);
+  const token = getToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-function ensureToken(): boolean {
-  if (localStorage.getItem(TOKEN_KEY)) return true;
-  const t = window.prompt("Vault access token");
-  if (t) {
-    localStorage.setItem(TOKEN_KEY, t);
-    return true;
-  }
-  return false;
+/** The shell subscribes and shows the in-app sign-in screen. */
+let unauthorizedHandler: (() => void) | null = null;
+export function setUnauthorizedHandler(fn: (() => void) | null): void {
+  unauthorizedHandler = fn;
+}
+
+export function resetUnauthorizedHandlerForTests(): void {
+  unauthorizedHandler = null;
 }
 
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const doFetch = () =>
-    fetch(url, {
-      ...init,
-      headers: { ...authHeaders(), ...(init?.headers ?? {}) },
-    });
-  let resp = await doFetch();
-  if (resp.status === 401 && !url.includes("retry")) {
-    // token missing/rejected → prompt once and retry
-    localStorage.removeItem(TOKEN_KEY);
-    if (ensureToken()) resp = await doFetch();
+  // The token this request left with. A 401 only invalidates the stored
+  // token when that token is still the current one — a request that left
+  // before sign-in (or with an older token) must never clear the token
+  // the user just saved, and there is no prompt here: the shell shows
+  // the sign-in screen once, from state.
+  const sentToken = getToken();
+  const resp = await fetch(url, {
+    ...init,
+    headers: { ...authHeaders(), ...(init?.headers ?? {}) },
+  });
+  if (resp.status === 401) {
+    const current = getToken();
+    if (current && sentToken === current) {
+      clearToken();
+      unauthorizedHandler?.();
+    }
+    throw new Error("401: unauthorized — sign in to continue");
   }
   if (!resp.ok) {
     let detail = resp.statusText;
