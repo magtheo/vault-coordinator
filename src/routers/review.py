@@ -1,4 +1,11 @@
-"""/api/review — one review route: live records, advisor chat, gated decision."""
+"""/api/review — one review route: live records, advisor chat, gated decision.
+
+Receipt limitation (INV5/F6, owner waiver): the gh credential is shared on
+this host, so a receipt means the decision is on the record against other
+GitHub accounts — under the shared credential, the owner verifies the
+thread. See RECEIPT_CONTRACT in src/review_service.py; signed receipts are
+deferred to the service-identity work (Q6).
+"""
 from __future__ import annotations
 
 import time

@@ -43,6 +43,7 @@
     {"when": "changes", "label": "If you request changes", "actor": "Asset lead", "text": "Re-render and publish a new sha256.", "recorded_session": true},
     {"when": "accept", "label": "If you accept", "actor": "Game lead", "text": "Draft the manifest entry."}
   ],
+  "record_authors": [],
   "rulings": [
     {"title": "Cycle goal", "source": "cycle", "match": "playable"}
   ],

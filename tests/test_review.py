@@ -81,6 +81,7 @@ class FakeGh:
         self.issue_updates: dict[str, str] = {}
         self.issue_bodies: dict[str, str] = {}
         self.manifest: str | None = None  # when set, contents/ serves this file
+        self.fail_issue: set[str] = set()  # issue numbers whose read fails
 
     def edit_comment(self, url: str, body: str) -> None:
         """Edit a comment in place: on GitHub a comment edit does not move
@@ -108,6 +109,8 @@ class FakeGh:
                 else "## Entries\n\n| a |\n| - |\n| *(none)* |\n"
             return base64.b64encode(payload.encode()).decode()
         if args[:2] == ["issue", "view"]:
+            if args[2] in self.fail_issue:
+                raise rs.GhError("the thread read failed")
             number = args[2]
             return json.dumps({"title": "Request", "state": "OPEN",
                                "updatedAt": self.issue_updates.get(number, self.updated),
@@ -129,7 +132,7 @@ class FakeGh:
             stamp = f"2000-01-{9 + n - 1:02d}T00:00:00Z"
             self.issue_updates[args[2]] = stamp  # a landed comment moves THAT issue
             self.comments.append({"body": body, "author": {"login": "owner"},
-                                  "issue": args[2], "id": n, "createdAt": stamp,
+                                  "issue": args[2], "id": f"IC_kwDOTest{n:06d}", "createdAt": stamp,
                                   "url": f"https://github.com/example-org/assets/issues/{args[2]}#issuecomment-{n}"})
             return f"https://github.com/example-org/assets/issues/{args[2]}#issuecomment-{n}\n"
         raise AssertionError(args)
@@ -275,19 +278,42 @@ def test_the_owner_s_note_still_counts(settings):
 
 
 def test_same_second_decisions_tie_break_on_the_comment_id(settings):
-    """INV1/S2/NA13: decision order is monotonic — equal timestamps tie-break
-    on the comment id, never thread order."""
+    """INV1/S2/NA13/F1: decision order is monotonic — equal timestamps
+    tie-break on the numeric comment id in the comment URL (real gh returns
+    string node ids, so the URL is the only numeric handle), never thread
+    order."""
     ids = ["EX-01a", "EX-01b"]
     candidates = rs.parse_candidates(RECORD, ids)
     hold = comment(rs.compose_body("Hold / Defer", [], "Hold."), n=2)
-    hold["id"] = 10
+    hold["id"] = "IC_kwDOTestAAA"
+    hold["url"] = "https://github.com/example-org/assets/issues/5#issuecomment-10"
     approve = comment(rs.compose_body("Approve exact revision",
                                       draft()["revisions"], "yes."), n=2)
-    approve["id"] = 11
+    approve["id"] = "IC_kwDOTestBBB"
+    approve["url"] = "https://github.com/example-org/assets/issues/5#issuecomment-11"
     assert rs.decision_state([hold, approve], candidates, "owner", ids)["state"] == "accepted"
     assert rs.decision_state([approve, hold], candidates, "owner", ids)["state"] == "accepted"
-    hold["id"], approve["id"] = 12, 11
+    hold["url"], approve["url"] = approve["url"], hold["url"]
     assert rs.decision_state([hold, approve], candidates, "owner", ids)["state"] == "held"
+
+
+def test_the_url_tie_break_ignores_non_numeric_node_ids(settings):
+    """F1: the order key parses #issuecomment-<n> from the URL and never
+    trusts the comment id field, which gh returns as a string node id."""
+    older = {"body": rs.compose_body("Hold / Defer", [], "Hold."),
+             "author": {"login": "owner"}, "createdAt": "2000-01-02T00:00:00Z",
+             "id": "IC_kwDOTestZZZ999999",
+             "url": "https://github.com/example-org/assets/issues/5#issuecomment-5"}
+    newer = {"body": rs.compose_body("Approve exact revision",
+                                     draft()["revisions"], "yes."),
+             "author": {"login": "owner"}, "createdAt": "2000-01-02T00:00:00Z",
+             "id": "IC_kwDOTestAAA000001",
+             "url": "https://github.com/example-org/assets/issues/5#issuecomment-6"}
+    key_old, key_new = rs._decision_order_key(older), rs._decision_order_key(newer)
+    assert key_new > key_old
+    ids = ["EX-01a", "EX-01b"]
+    assert rs.decision_state([older, newer], rs.parse_candidates(RECORD, ids),
+                             "owner", ids)["state"] == "accepted"
 
 
 def test_batch_ready_needs_a_record_author(settings):
@@ -411,28 +437,49 @@ def test_two_previews_of_one_draft_are_two_tokens_but_one_request(client, gh):
 
 def test_a_reused_id_with_a_different_body_is_refused(client, gh):
     """NA3 (recorded choice): the alias registry is process-global — one
-    request id binds one (draft, target); reuse for another draft or target
-    is refused at preview, before anything can post."""
+    request id binds one (draft, target) once its receipt lands; reuse for
+    another draft or target is refused at preview, before anything can post."""
     first = client.post("/api/review/decision/preview",
                         json=draft(request_id="req-dual"), headers=HEADERS).json()
-    assert first["token"]
+    receipt = client.post("/api/review/decision/confirm",
+                          json={"token": first["token"], "approved": True}, headers=HEADERS).json()
+    assert receipt["status"] == "posted"  # the receipt binds the alias
     changed = draft(request_id="req-dual", text="Changed my mind.")
     res = client.post("/api/review/decision/preview", json=changed, headers=HEADERS)
     assert res.status_code == 409 and "already bound" in res.json()["detail"]
-    assert len(rs._PREVIEWS) == 1 and len(gh.posted) == 0
+    assert len(gh.posted) == 1
+
+
+def test_a_failed_preview_leaves_no_alias_binding(client, gh):
+    """Bindings land only with receipts: a failed preview registers nothing,
+    so the request id stays usable for the corrected retry."""
+    gh.record = None
+    res = client.post("/api/review/decision/preview",
+                      json=draft(request_id="retry-id"), headers=HEADERS)
+    assert res.status_code == 502 and "retry-id" not in rs._ALIASES
+    gh.record = RECORD
+    ok = client.post("/api/review/decision/preview",
+                     json=draft(request_id="retry-id"), headers=HEADERS).json()
+    receipt = client.post("/api/review/decision/confirm",
+                          json={"token": ok["token"], "approved": True}, headers=HEADERS).json()
+    assert receipt["status"] == "posted"
+    assert rs._ALIASES["retry-id"]["target"] == draft()["target"]
+    assert rs._ALIASES["retry-id"]["key"].startswith("sha256-")
 
 
 def test_alias_reuse_across_targets_is_refused(settings, client, gh):
-    """NA3: reusing one request id across two targets is refused outright."""
+    """NA3: reusing one request id across two targets is refused outright —
+    the first id binds at its receipt, the cross-target reuse then 409s."""
     other = other_target(settings)["id"]
     first = client.post("/api/review/decision/preview",
                         json=draft(request_id="alias-x"), headers=HEADERS).json()
-    assert first["token"]
+    client.post("/api/review/decision/confirm",
+                json={"token": first["token"], "approved": True}, headers=HEADERS)
     res = client.post("/api/review/decision/preview", headers=HEADERS, json={
         "target": other, "decision_type": "Hold / Defer", "revisions": [],
         "text": "Holding the workstream.", "request_id": "alias-x"})
     assert res.status_code == 409 and draft()["target"] in res.json()["detail"]
-    assert len(gh.posted) == 0
+    assert len(gh.posted) == 1
 
 
 def test_a_marker_from_another_account_or_a_longer_id_is_not_ours(client, gh):
@@ -461,6 +508,9 @@ def test_two_targets_never_share_a_key_or_marker(settings, client, gh):
     other = other_target(settings)["id"]
     first = client.post("/api/review/decision/preview",
                         json=draft(request_id="shared-id"), headers=HEADERS).json()
+    r1 = client.post("/api/review/decision/confirm",
+                     json={"token": first["token"], "approved": True}, headers=HEADERS).json()
+    assert r1["status"] == "posted"  # the receipt binds the alias
     res = client.post("/api/review/decision/preview", headers=HEADERS, json={
         "target": other, "decision_type": "Hold / Defer", "revisions": [],
         "text": "Holding the workstream.", "request_id": "shared-id"})
@@ -475,13 +525,8 @@ def test_two_targets_never_share_a_key_or_marker(settings, client, gh):
     r2 = client.post("/api/review/decision/confirm",
                      json={"token": second["token"], "approved": True}, headers=HEADERS).json()
     assert r2["status"] == "posted"
-    again = client.post("/api/review/decision/preview",
-                        json=draft(request_id="shared-id"), headers=HEADERS).json()
-    r1 = client.post("/api/review/decision/confirm",
-                     json={"token": again["token"], "approved": True}, headers=HEADERS).json()
-    assert r1["status"] == "posted"
     assert len(gh.posted) == 2
-    assert "Hold / Defer" in gh.posted[0] and "Approve exact revision" in gh.posted[1]
+    assert "Approve exact revision" in gh.posted[0] and "Hold / Defer" in gh.posted[1]
 
 
 def test_an_id_less_retry_after_an_id_carrying_post_does_not_double_post(client, gh):
@@ -603,16 +648,19 @@ def test_a_target_thread_mutation_disarms(client, gh):
 
 
 def test_an_edited_ruling_source_disarms(settings, client, gh):
-    """INV2/NA8: a configured ruling source's current text is inside the
-    envelope — an in-place edit between preview and confirm disarms."""
+    """INV2/NA8+F7: a configured ruling source's current text is inside the
+    envelope. The source here is the cycle issue — NOT a decision target —
+    so only the ruling-source coverage (not the target-thread coverage) can
+    catch the edit; this test fails if that code is broken."""
+    cycle_number = str(settings["cycle"]["issue"])
     settings["rulings"] = settings.get("rulings", []) + [
-        {"title": "Ship rule", "source": "workstream", "match": "never ship"}]
-    ws = settings["workstream"]
+        {"title": "Ship rule", "source": "cycle", "match": "never ship"}]
     ruling = comment("We never ship until the demo is playable.", author="owner", n=2)
-    gh.issue_comments = {str(ws["issue"]): [ruling]}
+    gh.issue_comments = {cycle_number: [ruling]}
     Path(os.environ["VC_REVIEW_CONFIG"]).write_text(json.dumps(settings))
     token = client.post("/api/review/decision/preview",
                         json=draft(request_id="na8"), headers=HEADERS).json()["token"]
+    assert token
     gh.edit_comment(ruling["url"], "Frozen: nothing ships this cycle.")
     res = client.post("/api/review/decision/confirm",
                       json={"token": token, "approved": True}, headers=HEADERS)
@@ -685,9 +733,100 @@ def test_a_marker_plant_is_refused_with_the_conflicting_url(settings, client, gh
     assert plant["url"] in res.json()["detail"]
 
 
+def test_a_typo_edit_yields_uncertain_not_the_older_acceptance(settings, client, gh):
+    """F2: an ordinary wording edit on the newest gate decision must not
+    revive the older one — the state is explicitly uncertain, naming the
+    rewritten comment's URL."""
+    approve = draft()
+    t1 = client.post("/api/review/decision/preview", json=approve, headers=HEADERS).json()
+    client.post("/api/review/decision/confirm",
+                json={"token": t1["token"], "approved": True}, headers=HEADERS)
+    hold = draft(decision_type="Hold / Defer", revisions=[], text="Holding.")
+    t2 = client.post("/api/review/decision/preview", json=hold, headers=HEADERS).json()
+    client.post("/api/review/decision/confirm",
+                json={"token": t2["token"], "approved": True}, headers=HEADERS)
+    landed = gh.comments[-1]
+    gh.edit_comment(landed["url"], landed["body"].replace("Holding.", "Holding (typo fixed)."))
+    view = client.get("/api/review/data", headers=HEADERS).json()
+    assert view["judgment"]["state"] == "uncertain"
+    assert view["workstream"]["stages"][1]["url"] == landed["url"]
+
+
+def test_deleting_the_key_line_still_yields_uncertain(settings, client, gh):
+    """F2: known gate posts are identified by comment URL — removing the
+    vc-request-id line cannot evade the rewrite detection."""
+    hold = draft(decision_type="Hold / Defer", revisions=[], text="Holding.")
+    t1 = client.post("/api/review/decision/preview", json=hold, headers=HEADERS).json()
+    client.post("/api/review/decision/confirm",
+                json={"token": t1["token"], "approved": True}, headers=HEADERS)
+    landed = gh.comments[0]
+    rewritten = landed["body"].replace("Hold / Defer", "Reject")
+    rewritten = "\n".join(ln for ln in rewritten.splitlines()
+                          if "vc-request-id:" not in ln)
+    gh.edit_comment(landed["url"], rewritten)
+    view = client.get("/api/review/data", headers=HEADERS).json()
+    assert view["judgment"]["state"] == "uncertain"
+
+
+def test_a_failed_thread_read_never_returns_a_stale_receipt(settings, client, gh):
+    """INV4/F3: a landed receipt only when every configured decision thread
+    was read — a failed read is an explicit 502, never a stale receipt."""
+    other = other_target(settings)
+    hold_a = draft(decision_type="Hold / Defer", revisions=[],
+                   text="Holding on the record thread.")
+    t1 = client.post("/api/review/decision/preview", json=hold_a, headers=HEADERS).json()
+    client.post("/api/review/decision/confirm",
+                json={"token": t1["token"], "approved": True}, headers=HEADERS)
+    approve = draft(target=other["id"])
+    t2 = client.post("/api/review/decision/preview", json=approve, headers=HEADERS).json()
+    client.post("/api/review/decision/confirm",
+                json={"token": t2["token"], "approved": True}, headers=HEADERS)
+    t3 = client.post("/api/review/decision/preview", json=hold_a, headers=HEADERS).json()
+    gh.fail_issue.add(str(other["number"]))
+    res = client.post("/api/review/decision/confirm",
+                      json={"token": t3["token"], "approved": True}, headers=HEADERS)
+    assert res.status_code == 502 and len(gh.posted) == 2
+
+
+def test_a_wrapped_landed_comment_is_not_a_success_receipt(settings, client, gh):
+    """F5: editing around the canonical body (prepend/append) fails the
+    stored-digest check in the landed-scan too — the retry refuses with the
+    comment's URL instead of returning success."""
+    hold = draft(decision_type="Hold / Defer", revisions=[], text="Holding.")
+    preview = client.post("/api/review/decision/preview", json=hold, headers=HEADERS).json()
+    client.post("/api/review/decision/confirm",
+                json={"token": preview["token"], "approved": True}, headers=HEADERS)
+    landed = gh.comments[0]
+    gh.edit_comment(landed["url"],
+                    f"RETRACTED. {landed['body']}\n\nWithdrawn from the record.")
+    res = client.post("/api/review/decision/confirm",
+                      json={"token": preview["token"], "approved": True}, headers=HEADERS)
+    assert res.status_code == 409 and landed["url"] in res.json()["detail"]
+
+
+def test_rewrite_detection_survives_a_restart(settings, client, gh):
+    """F4: the keyed decision digests persist beyond process lifetime — a
+    rewritten gate decision stays uncertain even after the in-memory
+    registries are gone."""
+    hold = draft(decision_type="Hold / Defer", revisions=[], text="Holding.")
+    preview = client.post("/api/review/decision/preview", json=hold, headers=HEADERS).json()
+    client.post("/api/review/decision/confirm",
+                json={"token": preview["token"], "approved": True}, headers=HEADERS)
+    landed = gh.comments[0]
+    store = json.loads((Path(os.environ["VC_REVIEW_CONFIG"]).parent
+                        / "review-decision-digests.json").read_text())
+    assert store[landed["url"]]
+    gh.edit_comment(landed["url"], landed["body"].replace("Hold / Defer", "Reject"))
+    rs._RECEIPTS.clear()  # restart: the in-memory registries are gone
+    view = client.get("/api/review/data", headers=HEADERS).json()
+    assert view["judgment"]["state"] == "uncertain"
+    assert view["workstream"]["stages"][1]["url"] == landed["url"]
+
+
 def test_the_state_refuses_a_rewritten_gate_decision(settings, client, gh):
-    """INV1/NA9a: a gate decision rewritten on the record stops being the
-    standing ruling — the state reads open, never the rewritten version."""
+    """INV1/NA9a+F2: a gate decision rewritten into another kind is not the
+    standing ruling — the state is explicitly uncertain with the rewritten
+    comment's URL, never the rewritten kind."""
     hold = draft(decision_type="Hold / Defer", revisions=[], text="Holding.")
     preview = client.post("/api/review/decision/preview", json=hold, headers=HEADERS).json()
     client.post("/api/review/decision/confirm",
@@ -695,7 +834,8 @@ def test_the_state_refuses_a_rewritten_gate_decision(settings, client, gh):
     landed = gh.comments[0]
     gh.edit_comment(landed["url"], landed["body"].replace("Hold / Defer", "Reject"))
     view = client.get("/api/review/data", headers=HEADERS).json()
-    assert view["judgment"]["state"] == "open"
+    assert view["judgment"]["state"] == "uncertain"
+    assert view["workstream"]["stages"][1]["url"] == landed["url"]
 
 
 def test_a_recovered_receipt_carries_the_landed_comment_provenance(settings, client, gh):
@@ -717,17 +857,21 @@ def test_a_recovered_receipt_carries_the_landed_comment_provenance(settings, cli
 
 def test_a_same_second_decision_supersedes_a_landed_marker(settings, client, gh):
     """S2/NA13 for the landed-scan: an equal-timestamp decision with a later
-    comment id supersedes the landed marker, so the repeated decision posts."""
+    #issuecomment-<n> supersedes the landed marker, so the repeated decision
+    posts. The staged comment carries a GitHub-shaped string node id (F1)."""
     other = other_target(settings)
     hold_a = draft(decision_type="Hold / Defer", revisions=[],
                    text="Holding on the record thread.")
     t1 = client.post("/api/review/decision/preview", json=hold_a, headers=HEADERS).json()
     r1 = client.post("/api/review/decision/confirm",
                      json={"token": t1["token"], "approved": True}, headers=HEADERS).json()
-    stale = comment(rs.compose_body("Approve exact revision",
-                                    draft()["revisions"], "yes."), n=9)
-    stale["id"], stale["createdAt"] = 99, gh.comments[0]["createdAt"]  # same second, later id
-    gh.issue_comments = {str(other["number"]): [stale]}
+    landed_url = gh.comments[0]["url"]
+    approve = comment(rs.compose_body("Approve exact revision",
+                                      draft()["revisions"], "yes."), n=9)
+    approve["id"] = "IC_kwDOTestAAA000"  # gh-shaped: the URL carries the number
+    approve["createdAt"] = gh.comments[0]["createdAt"]  # same second as the landed Hold
+    approve["url"] = landed_url.rsplit("#", 1)[0] + "#issuecomment-99"
+    gh.issue_comments = {str(other["number"]): [approve]}
     t2 = client.post("/api/review/decision/preview", json=hold_a, headers=HEADERS).json()
     r2 = client.post("/api/review/decision/confirm",
                      json={"token": t2["token"], "approved": True}, headers=HEADERS).json()
@@ -915,6 +1059,16 @@ def test_a_contract_line_rides_on_every_receipt(client, gh):
     receipt = client.post("/api/review/decision/confirm",
                           json={"token": preview["token"], "approved": True}, headers=HEADERS).json()
     assert receipt["contract"] == rs.RECEIPT_CONTRACT
+
+
+def test_the_route_documents_the_receipt_limitation():
+    """F6 (owner waiver): the shared-credential contract line is a concise
+    receipt limitation in the route's documented contract text — no UI
+    feature, no new credential or authorization mechanism."""
+    from src.routers import review as review_router
+    doc = " ".join((review_router.__doc__ or "").split())
+    assert "a receipt means the decision is on the record against other GitHub accounts" in doc
+    assert "the owner verifies the thread" in doc
 
 
 def test_unreachable_advisor_is_an_error_not_a_reply(client, monkeypatch):
@@ -1155,6 +1309,12 @@ def test_advisor_prompt_keeps_the_authorizations_separate():
 
 
 # ── Privacy ──
+
+def test_the_example_config_documents_record_authors(settings):
+    """N2: the example config carries the record_authors allowlist key the
+    batch-ready gate reads."""
+    assert "record_authors" in settings
+
 
 def test_no_private_binding_is_tracked():
     """The terms live only in the untracked local config; skipped elsewhere."""

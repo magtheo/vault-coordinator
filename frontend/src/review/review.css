@@ -55,6 +55,7 @@ main article { max-width:840px; margin:0 auto; }
 .progress .done { border-color:var(--ok); } .progress .active { border-color:var(--accent); } .progress .gated { border-top-style:dashed; }
 .judgment { background:var(--surface); border:1px solid var(--warn); border-radius:12px; padding:18px 20px; }
 .judgment.accepted { border-color:var(--ok); }
+.judgment.uncertain { border-color:var(--warn); border-style:dashed; }
 .card { display:block; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:14px 18px; }
 .cards { display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); }
 button.card, a.card { display:flex; flex-direction:column; gap:4px; text-align:left; text-decoration:none; color:var(--text); }
