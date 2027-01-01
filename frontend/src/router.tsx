@@ -17,6 +17,7 @@ import {
  */
 
 export type Route =
+  | { name: "home" }
   | { name: "today" }
   | { name: "ask"; id: number }
   | { name: "ws" }
@@ -28,7 +29,10 @@ export type Route =
 
 export function parsePath(pathname: string): Route {
   const p = pathname.replace(/\/+$/, "") || "/";
-  if (p === "/" || p === "/today") return { name: "today" };
+  // Home (the operator dashboard) is the default entry; /overview is the
+  // standalone dashboard mount, kept as an alias inside the app.
+  if (p === "/" || p === "/home" || p === "/overview") return { name: "home" };
+  if (p === "/today") return { name: "today" };
   const ask = /^\/today\/ask\/(\d+)$/.exec(p);
   if (ask) return { name: "ask", id: Number(ask[1]) };
   if (p === "/workstreams") return { name: "ws" };
@@ -39,11 +43,13 @@ export function parsePath(pathname: string): Route {
   if (p === "/tasks") return { name: "tasks" };
   if (p === "/calendar") return { name: "calendar" };
   if (p === "/projects") return { name: "projects" };
-  return { name: "today" };
+  return { name: "home" };
 }
 
 export function routePath(r: Route): string {
   switch (r.name) {
+    case "home":
+      return "/";
     case "today":
       return "/today";
     case "ask":

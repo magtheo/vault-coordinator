@@ -167,6 +167,15 @@
   font-weight: 650;
 }
 
+/* Home joins the phone bar (six tabs): at the narrowest width the labels
+   compress so they never touch; the 44px targets keep their width. */
+@media (max-width: 419.5px) {
+  .tabbar .tab {
+    font-size: 0.625rem;
+    letter-spacing: -0.02em;
+  }
+}
+
 .tabbar .tab.on svg {
   color: var(--accent);
 }

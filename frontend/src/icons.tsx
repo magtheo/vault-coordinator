@@ -20,6 +20,15 @@ function base(children: React.ReactNode, size: number) {
   );
 }
 
+export const HomeIcon = ({ size = 22 }: P) =>
+  base(
+    <>
+      <path d="M4 11l8-7 8 7" />
+      <path d="M6 9.5V20h12V9.5" />
+    </>,
+    size,
+  );
+
 export const TodayIcon = ({ size = 22 }: P) =>
   base(
     <>
