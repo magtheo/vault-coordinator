@@ -42,11 +42,19 @@ def local_or_admin(request: Request) -> None:
 def loopback_posting(request: Request) -> None:
     """The live post must not fire from a trusted serve name: judging and
     drafting may happen anywhere on the tailnet, posting only from the
-    machine that owns the gh login (or with the coordinator token)."""
+    machine that owns the gh login (or with the coordinator token). The
+    Host header is the client's to choose, so the peer address must be
+    loopback too, and a request that came through a proxy (any forwarded
+    header) is never loopback, whatever its Host."""
     if is_admin(request):
         return
+    refused = HTTPException(403, "posting is loopback-only; open http://127.0.0.1:8656/ to post")
     if request.url.hostname not in LOOPBACK:
-        raise HTTPException(403, "posting is loopback-only; open http://127.0.0.1:8656/ to post")
+        raise refused
+    peer = request.client.host if request.client else ""
+    forwarded = any(h in request.headers for h in ("X-Forwarded-For", "X-Forwarded-Host"))
+    if peer not in LOOPBACK or forwarded:
+        raise refused
 
 
 def own_page(request: Request) -> None:

@@ -376,3 +376,28 @@ def test_trusted_serve_name_can_read_and_preview_but_not_confirm(client, gh, mon
                                  json={"token": preview["token"], "approved": True}, headers=served)
     assert confirm.status_code == 403 and "loopback-only" in confirm.json()["detail"]
     assert gh.posted == []
+
+
+def test_loopback_host_from_a_tailnet_peer_cannot_confirm(client, gh, monkeypatch):
+    """A tailnet client may choose Host: 127.0.0.1 (as through a serve forward);
+    the peer address, not the Host alone, keeps the post loopback-only."""
+    from src.routers import review as rv
+    monkeypatch.setattr(rv, "TRUSTED_NAMES", set())
+    spoofed = TestClient(app, base_url="http://127.0.0.1", client=("100.64.0.7", 0))
+    preview = spoofed.post("/api/review/decision/preview", json=draft(), headers=HEADERS).json()
+    assert preview["sent"] is False
+    confirm = spoofed.post("/api/review/decision/confirm",
+                           json={"token": preview["token"], "approved": True}, headers=HEADERS)
+    assert confirm.status_code == 403 and "loopback-only" in confirm.json()["detail"]
+    assert gh.posted == []
+
+
+def test_forwarded_request_cannot_confirm_even_from_a_loopback_peer(client, gh):
+    """A request that came through a proxy is never loopback, whatever its Host."""
+    proxied = TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 0))
+    preview = proxied.post("/api/review/decision/preview", json=draft(), headers=HEADERS).json()
+    confirm = proxied.post("/api/review/decision/confirm",
+                           json={"token": preview["token"], "approved": True},
+                           headers={**HEADERS, "X-Forwarded-For": "100.64.0.7"})
+    assert confirm.status_code == 403 and "loopback-only" in confirm.json()["detail"]
+    assert gh.posted == []
