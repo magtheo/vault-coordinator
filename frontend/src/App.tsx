@@ -7,6 +7,7 @@ import { TodaySchedule } from "./components/TodaySchedule";
 import { MachinesView } from "./components/MachinesView";
 import { ProjectsView } from "./components/ProjectsView";
 import { CalendarView } from "./components/CalendarView";
+import { Dashboard } from "./components/Dashboard";
 import {
   getTasks,
   getToday,
@@ -24,6 +25,7 @@ import { Conversations } from "./components/Conversations";
 import { AskDetail } from "./components/AskDetail";
 import { TodayView } from "./components/TodayView";
 import {
+  HomeIcon,
   TodayIcon,
   WsIcon,
   ProjectsIcon,
@@ -33,12 +35,14 @@ import {
 } from "./icons";
 
 /**
- * Cockpit v0 shell (cockpit-v0-design.md): one visual system for the
+ * Cockpit v0 shell (cockpit-v0-design.md) with the operator dashboard as
+ * the default home (overview-controller M0/M1): one visual system for the
  * whole app; phone gets a bottom bar in two groups, desktop a left rail
- * with Development and Personal. Workstreams is the central workspace.
- * Machines stays a sheet. Personal views keep their behaviour under the
- * new look. A demonstration banner sits on every development view in
- * fixture mode and never on a live read.
+ * with Development and Personal. Home (the dashboard) is the entry view;
+ * Workstreams is the central workspace; the workstreams section mounts in
+ * the Today view per the cockpit design. Machines stays a sheet. Personal
+ * views keep their behaviour under the new look. A demonstration banner
+ * sits on every development view in fixture mode and never on a live read.
  */
 
 export default function App() {
@@ -211,6 +215,8 @@ function Shell() {
 
   const view = (() => {
     switch (route.name) {
+      case "home":
+        return <Dashboard />;
       case "today":
         return wsEnabled ? <TodayView /> : <PersonalToday />;
       case "ask":
@@ -254,6 +260,9 @@ function Shell() {
     <div className="app-shell">
       <aside className="rail">
         <div className="rail-brand">vault</div>
+        <RailItem on={route.name === "home"} onClick={() => navigate("/")}>
+          <HomeIcon size={18} /> Home
+        </RailItem>
         <div className="rg">Development</div>
         <RailItem on={route.name === "today"} onClick={() => navigate("/today")}>
           <TodayIcon size={18} /> Today
@@ -306,6 +315,13 @@ function Shell() {
         <main className="content">{view}</main>
 
         <nav className="tabbar" aria-label="Primary">
+          <button
+            className={`tab ${route.name === "home" ? "on" : ""}`}
+            onClick={() => navigate("/")}
+          >
+            <HomeIcon />
+            Home
+          </button>
           <button
             className={`tab ${route.name === "today" ? "on" : ""}`}
             onClick={() => navigate("/today")}
