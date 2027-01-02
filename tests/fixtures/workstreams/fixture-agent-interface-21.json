@@ -1,0 +1,107 @@
+{
+ "issue": {
+  "html_url": "https://github.com/magtheo/workstreams/issues/21",
+  "number": 21,
+  "title": "agent-interface — the operator console workstream",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+   {
+    "name": "active"
+   }
+  ],
+  "body": "## Intention\n\nGive the operator one place to see what every agent is doing and to take over cleanly; the owner stays the decision maker."
+ },
+ "comments": [
+  {
+   "id": 2101,
+   "html_url": "https://github.com/magtheo/workstreams/issues/21#issuecomment-2101",
+   "created_at": "2026-12-01T09:00:00Z",
+   "updated_at": "2026-12-01T09:00:00Z",
+   "user": {
+    "login": "magtheo"
+   },
+   "body": "## attach:\nSession: `https://chat.example/agent-interface/adapter-session`\nPlatform: Orca\nHost: dev-server\nWorkspace: agent-interface\nWorkspace ID: ws-21\nPurpose: build the operator console adapter"
+  },
+  {
+   "id": 2102,
+   "html_url": "https://github.com/magtheo/workstreams/issues/21#issuecomment-2102",
+   "created_at": "2026-12-02T09:00:00Z",
+   "updated_at": "2026-12-02T09:00:00Z",
+   "user": {
+    "login": "magtheo"
+   },
+   "body": "## checkpoint:\nSession: `https://chat.example/agent-interface/adapter-session`\nPlatform: Orca\nHost: dev-server\nWorkspace: agent-interface\nResume: Adapter skeleton compiles; the console panel renders mock reads.\nFindings: The console needs one view per collaboration, not one per agent.\nDecisions: The read-only rule holds for v0; every action stays outside."
+  },
+  {
+   "id": 2103,
+   "html_url": "https://github.com/magtheo/workstreams/issues/21#issuecomment-2103",
+   "created_at": "2026-12-04T09:00:00Z",
+   "updated_at": "2026-12-04T09:00:00Z",
+   "user": {
+    "login": "agent-lead"
+   },
+   "body": "## checkpoint:\nSession: `https://chat.example/agent-interface/adapter-session`\nPlatform: Claude Web\nEnvironment: browser\nWorkspace: agent-interface\nResume: Event names settled; the wiring of the console list is next.\nAsk: Confirm the operator console shows conversations grouped per collaboration, or flat?"
+  },
+  {
+   "id": 2104,
+   "html_url": "https://github.com/magtheo/workstreams/issues/21#issuecomment-2104",
+   "created_at": "2026-12-05T09:00:00Z",
+   "updated_at": "2026-12-05T09:00:00Z",
+   "user": {
+    "login": "magtheo"
+   },
+   "body": "## attach:\nSession: `https://chat.example/agent-interface/review-desk`\nPlatform: Claude Web\nEnvironment: browser\nWorkspace: agent-interface-review\nPurpose: independent review of the console design"
+  },
+  {
+   "id": 2105,
+   "html_url": "https://github.com/magtheo/workstreams/issues/21#issuecomment-2105",
+   "created_at": "2026-12-06T09:00:00Z",
+   "updated_at": "2026-12-06T09:00:00Z",
+   "user": {
+    "login": "magtheo"
+   },
+   "body": "## checkpoint:\nSession: `https://chat.example/agent-interface/review-desk`\nPlatform: Claude Web\nEnvironment: browser\nWorkspace: agent-interface-review\nResume: Review notes drafted: the console must show source freshness next to every read.\nDecisions: Freshness labels appear next to each read, or the row is not shown."
+  },
+  {
+   "id": 2106,
+   "html_url": "https://github.com/magtheo/workstreams/issues/21#issuecomment-2106",
+   "created_at": "2026-12-08T09:00:00Z",
+   "updated_at": "2026-12-08T09:00:00Z",
+   "user": {
+    "login": "plan-runner"
+   },
+   "body": "## checkpoint:\nSession: `https://chat.example/agent-interface/review-desk`\nPlatform: Claude Web\nEnvironment: browser\nWorkspace: agent-interface-review\nResume: Review round two scheduled after the console wiring lands.\nAsk: Which screen is the console's home: Workstreams or a new Operators tab?"
+  },
+  {
+   "id": 2107,
+   "html_url": "https://github.com/magtheo/workstreams/issues/21#issuecomment-2107",
+   "created_at": "2026-12-09T09:00:00Z",
+   "updated_at": "2026-12-09T09:00:00Z",
+   "user": {
+    "login": "magtheo"
+   },
+   "body": "## attach:\nSession: `https://chat.example/agent-interface/cleanup-crew`\nPlatform: Orca\nHost: dev-server\nWorkspace: agent-interface-cleanup\nPurpose: retire the prototype panels"
+  },
+  {
+   "id": 2108,
+   "html_url": "https://github.com/magtheo/workstreams/issues/21#issuecomment-2108",
+   "created_at": "2026-12-10T09:00:00Z",
+   "updated_at": "2026-12-10T09:00:00Z",
+   "user": {
+    "login": "magtheo"
+   },
+   "body": "## checkpoint:\nSession: `https://chat.example/agent-interface/cleanup-crew`\nPlatform: Orca\nHost: dev-server\nWorkspace: agent-interface-cleanup\nResume: Prototype panels removed from the console bundle; the tree is clean."
+  },
+  {
+   "id": 2109,
+   "html_url": "https://github.com/magtheo/workstreams/issues/21#issuecomment-2109",
+   "created_at": "2026-12-11T09:00:00Z",
+   "updated_at": "2026-12-11T09:00:00Z",
+   "user": {
+    "login": "magtheo"
+   },
+   "body": "## detach:\nSession: `https://chat.example/agent-interface/cleanup-crew`\nReason: cleanup finished; the crew is retired"
+  }
+ ]
+}

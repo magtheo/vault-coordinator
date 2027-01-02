@@ -9,11 +9,14 @@ import { parsePath, routePath } from "./router";
  */
 
 describe("parsePath", () => {
-  it("opens Home for /, /home and /overview; Today at /today", () => {
+  it("opens Home for /, /home and /overview; the preference resolves / at runtime", () => {
     expect(parsePath("/")).toEqual({ name: "home" });
     expect(parsePath("/home")).toEqual({ name: "home" });
     expect(parsePath("/overview")).toEqual({ name: "home" });
     expect(parsePath("/today")).toEqual({ name: "today" });
+    // the per-device setting and the server default both resolve to the
+    // same two destinations; one build serves both
+    expect(parsePath("/workstreams")).toEqual({ name: "ws" });
   });
 
   it("parses the ask route from an id only", () => {
@@ -68,4 +71,9 @@ describe("routePath", () => {
       "/workstreams/a%20b",
     );
   });
+});
+
+it("preserves the workstream identity on a question deep link", () => {
+  const route = { name: "ask" as const, project: "terrain-assets", id: 1011 };
+  expect(parsePath(routePath(route))).toEqual(route);
 });

@@ -17,8 +17,9 @@ import {
   setUnauthorizedHandler,
 } from "./api";
 import { getToken, hasToken, setToken } from "./token";
-import { RouterProvider, useRouter, Ext } from "./router";
-import { WorkstreamsProvider, useWs, CHECKPOINT_LINK } from "./ws-data";
+import { RouterProvider, useRouter } from "./router";
+import { WorkstreamsProvider, usePortfolio , useRegistry } from "./ws-data";
+import { loadHomePref } from "./uiState";
 import { WorkstreamsList } from "./components/WorkstreamsList";
 import { Workspace } from "./components/Workspace";
 import { Conversations } from "./components/Conversations";
@@ -31,7 +32,6 @@ import {
   ProjectsIcon,
   TasksIcon,
   CalendarIcon,
-  ExtGlyph,
 } from "./icons";
 
 /**
@@ -69,9 +69,7 @@ export default function App() {
 
   return (
     <RouterProvider>
-      <WorkstreamsProvider>
-        <Shell />
-      </WorkstreamsProvider>
+      <Development />
     </RouterProvider>
   );
 }
@@ -158,6 +156,11 @@ function useCapabilities() {
   });
 }
 
+function Development() {
+  const enabled = Boolean(useCapabilities().data?.features.workstreams_overview);
+  return <WorkstreamsProvider enabled={enabled}><Shell /></WorkstreamsProvider>;
+}
+
 function Shell() {
   const { route, navigate } = useRouter();
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
@@ -203,7 +206,27 @@ function Shell() {
   });
   const fleetOk = (machinesQuery.data?.machines ?? []).every((m) => m.reachable);
 
+  // Entry resolution for the home route: "/" is the app entry — resolve
+  // the opening screen from the per-device preference ("Set as home"),
+  // falling back to the trial deployment's registry default, and only
+  // while the capability is enabled. The dashboard is the default. The
+  // redirect fires for a bare "/" entry only — never for /home (the Home
+  // buttons) or a dashboard deep link with a hash — so the dashboard is
+  // reachable in every mode, and a saved "today" is honoured on entry.
+  const registry = useRegistry();
+
   const wsEnabled = Boolean(capabilitiesQuery.data?.features.workstreams_overview);
+  useEffect(() => {
+    if (route.name !== "home") return;
+    if (window.location.pathname !== "/" || window.location.hash) return;
+    const saved = loadHomePref();
+    const workstreamsFirst = saved
+      ? saved === "workstreams"
+      : registry.homeDefault === "workstreams";
+    if (workstreamsFirst && wsEnabled) navigate("/workstreams", { replace: true });
+    else if (saved === "today") navigate("/today", { replace: true });
+  }, [route.name, registry.homeDefault, wsEnabled, navigate]);
+
   const wsSubProject =
     route.name === "workspace" || route.name === "conversations" ? route.project : null;
   const isDevelopment =
@@ -220,7 +243,7 @@ function Shell() {
       case "today":
         return wsEnabled ? <TodayView /> : <PersonalToday />;
       case "ask":
-        return <AskDetail id={route.id} />;
+        return wsEnabled ? <AskDetail key={route.project} id={route.id} /> : <NotEnabled />;
       case "ws":
         return wsEnabled ? (
           <WorkstreamsList />
@@ -231,7 +254,7 @@ function Shell() {
         return wsEnabled ? (
           <div className="ws-split">
             <WorkstreamsList compact />
-            <Workspace project={route.project} />
+            <Workspace key={route.project} project={route.project} />
           </div>
         ) : (
           <NotEnabled />
@@ -241,7 +264,7 @@ function Shell() {
           <div className="ws-split">
             <WorkstreamsList compact />
             <div>
-              <Conversations project={route.project} />
+              <Conversations key={route.project} project={route.project} />
             </div>
           </div>
         ) : (
@@ -260,7 +283,7 @@ function Shell() {
     <div className="app-shell">
       <aside className="rail">
         <div className="rail-brand">vault</div>
-        <RailItem on={route.name === "home"} onClick={() => navigate("/")}>
+        <RailItem on={route.name === "home"} onClick={() => navigate("/home")}>
           <HomeIcon size={18} /> Home
         </RailItem>
         <div className="rg">Development</div>
@@ -317,7 +340,7 @@ function Shell() {
         <nav className="tabbar" aria-label="Primary">
           <button
             className={`tab ${route.name === "home" ? "on" : ""}`}
-            onClick={() => navigate("/")}
+            onClick={() => navigate("/home")}
           >
             <HomeIcon />
             Home
@@ -399,18 +422,17 @@ function RailItem({
 }
 
 function WsRailBadge() {
-  const ws = useWs();
-  if (ws.coverage !== "complete" && ws.coverage !== "partial") return null;
-  if (ws.asks.length === 0) return null;
-  return <span className="qb">?{ws.asks.length}</span>;
+  const all = usePortfolio();
+  if (all.some(ws => ws.coverage !== "complete")) return null;
+  const count = all.reduce((n, ws) => n + ws.asks.length, 0);
+  return count ? <span className="qb">?{count}</span> : null;
 }
 
 function DemoBanner() {
-  const ws = useWs();
-  if (!ws.demo) return null;
+  if (!usePortfolio().some(ws => ws.demo)) return null;
   return (
     <div className="demo-banner" role="note">
-      DEMONSTRATION DATA · fictional fixture, not live
+      DEMONSTRATION DATA · includes fictional records
     </div>
   );
 }
@@ -420,12 +442,8 @@ function NotEnabled() {
     <div>
       <h1 className="pt">Workstreams</h1>
       <div className="off">
-        The workstreams overview is not enabled on this server (the
-        capability endpoint does not advertise it). Nothing is shown here
-        rather than an empty placeholder.{" "}
-        <Ext href={CHECKPOINT_LINK} className="l">
-          Lead checkpoint <ExtGlyph />
-        </Ext>
+        Workstreams are unavailable on this server.
+        <a href="/today" className="l">Open Today</a>
       </div>
     </div>
   );

@@ -1,0 +1,49 @@
+{
+ "issue": {
+  "html_url": "https://github.com/magtheo/workstreams/issues/8",
+  "number": 8,
+  "title": "terrain-assets — the map asset pipeline workstream",
+  "state": "open",
+  "state_reason": null,
+  "labels": [
+   {
+    "name": "active"
+   }
+  ],
+  "body": "## Intention\n\nKeep the map asset pipeline reproducible from source data to shipped tiles; the owner reviews every publish."
+ },
+ "comments": [
+  {
+   "id": 801,
+   "html_url": "https://github.com/magtheo/workstreams/issues/8#issuecomment-801",
+   "created_at": "2026-12-01T09:00:00Z",
+   "updated_at": "2026-12-01T09:00:00Z",
+   "user": {
+    "login": "magtheo"
+   },
+   "body": "## attach:\nSession: `https://chat.example/terrain-assets/survey-run`\nPlatform: Orca\nHost: dev-server\nWorkspace: terrain-assets\nWorkspace ID: ws-8\nPurpose: rebuild the tile pipeline"
+  },
+  {
+   "id": 802,
+   "html_url": "https://github.com/magtheo/workstreams/issues/8#issuecomment-802",
+   "created_at": "2026-12-03T09:00:00Z",
+   "updated_at": "2026-12-03T09:00:00Z",
+   "user": {
+    "login": "magtheo"
+   },
+   "body": "## checkpoint:\nSession: `https://chat.example/terrain-assets/survey-run`\nPlatform: Orca\nHost: dev-server\nWorkspace: terrain-assets\nResume: Source data validated; the tile build script runs end to end.\nDecisions: Tiles build from the validated source only; manual edits never ship."
+  },
+  {
+   "id": 803,
+   "html_url": "https://github.com/magtheo/workstreams/issues/8#issuecomment-803",
+   "created_at": "2026-12-06T09:00:00Z",
+   "updated_at": "2026-12-06T09:00:00Z",
+   "user": {
+    "login": "terrain-lead"
+   },
+   "body": "## checkpoint:\nSession: `https://chat.example/terrain-assets/survey-run`\nPlatform: Claude Web\nEnvironment: browser\nWorkspace: terrain-assets\nResume: Publish flow drafted; the owner review step is still open.\nAsk: Confirm the publish gate: owner review before every publish, or sample-based?"
+  }
+ ],
+ "coverage": "partial",
+ "coverage_reason": "comments page 2 read failed (HTTP 500) — staged"
+}

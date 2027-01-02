@@ -19,7 +19,7 @@ import {
 export type Route =
   | { name: "home" }
   | { name: "today" }
-  | { name: "ask"; id: number }
+  | { name: "ask"; id: number; project?: string }
   | { name: "ws" }
   | { name: "workspace"; project: string }
   | { name: "conversations"; project: string }
@@ -29,10 +29,15 @@ export type Route =
 
 export function parsePath(pathname: string): Route {
   const p = pathname.replace(/\/+$/, "") || "/";
-  // Home (the operator dashboard) is the default entry; /overview is the
-  // standalone dashboard mount, kept as an alias inside the app.
+  // "/", /home and the /overview alias are the HOME route: "/" resolves
+  // at runtime from the per-device preference (localStorage) with the
+  // optional server default as the fallback — one build serves both
+  // preferences. The operator dashboard is the default entry; a
+  // workstreams-first home is the trial deployment's advertised default.
   if (p === "/" || p === "/home" || p === "/overview") return { name: "home" };
   if (p === "/today") return { name: "today" };
+  const scoped = /^\/workstreams\/([a-z0-9-]+)\/ask\/(\d+)$/.exec(p);
+  if (scoped) return { name: "ask", project: scoped[1], id: Number(scoped[2]) };
   const ask = /^\/today\/ask\/(\d+)$/.exec(p);
   if (ask) return { name: "ask", id: Number(ask[1]) };
   if (p === "/workstreams") return { name: "ws" };
@@ -53,7 +58,7 @@ export function routePath(r: Route): string {
     case "today":
       return "/today";
     case "ask":
-      return `/today/ask/${r.id}`;
+      return r.project ? `/workstreams/${encodeURIComponent(r.project)}/ask/${r.id}` : `/today/ask/${r.id}`;
     case "ws":
       return "/workstreams";
     case "workspace":
@@ -71,7 +76,7 @@ export function routePath(r: Route): string {
 
 type RouterValue = {
   route: Route;
-  navigate: (path: string) => void;
+  navigate: (path: string, opts?: { replace?: boolean }) => void;
   back: () => void;
 };
 
@@ -86,10 +91,26 @@ export function RouterProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
-  const navigate = useCallback((path: string) => {
-    if (window.location.pathname === path) return;
-    window.history.pushState(null, "", path);
-    setRoute(parsePath(path));
+  const navigate = useCallback((path: string, opts?: { replace?: boolean }) => {
+    // Split the query off before parsing: routes are parsed from the
+    // pathname only; the query (for example ?conversation=) rides along.
+    // The hash is part of the URL too: the dashboard drives its sub-views
+    // from it, so a navigate that carries (or clears) a hash must count
+    // as a change and must be announced — pushState alone fires no
+    // hashchange, and the dashboard would keep its scoped sub-view.
+    const u = new URL(path, window.location.origin);
+    const samePath = window.location.pathname === u.pathname && window.location.search === u.search;
+    const sameHash = window.location.hash === u.hash;
+    if (samePath && sameHash && !opts?.replace) return;
+    const next = u.pathname + u.search + u.hash;
+    if (opts?.replace) {
+      window.history.replaceState(null, "", next);
+      setRoute(parsePath(u.pathname));
+      return;
+    }
+    window.history.pushState(null, "", next);
+    if (!sameHash) window.dispatchEvent(new Event("hashchange"));
+    setRoute(parsePath(u.pathname));
   }, []);
 
   const back = useCallback(() => {

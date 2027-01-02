@@ -267,6 +267,18 @@ def test_missing_config_names_the_fix(settings):
         overview.load_settings()
 
 
+def test_config_missing_fixed_records_names_them(settings, monkeypatch):
+    """F7: build_overview indexes cycle/design/review/later — a config
+    without them must fail with a readable ConfigError (the project view
+    calls this path), never KeyError mid-build."""
+    broken = dict(SETTINGS, records={"plan": ["issue", "o/game", 1]})
+    path = settings.parent / "broken.json"
+    path.write_text(json.dumps(broken))
+    monkeypatch.setenv("VC_OVERVIEW_CONFIG", str(path))
+    with pytest.raises(overview.ConfigError, match=r"cycle, design, review, later"):
+        asyncio.run(overview.load_overview())
+
+
 def test_example_config_builds_a_page(monkeypatch):
     monkeypatch.setenv("VC_OVERVIEW_CONFIG", str(Path(__file__).parent.parent / "overview.example.json"))
     example = overview.load_settings()

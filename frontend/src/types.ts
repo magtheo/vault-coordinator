@@ -3,7 +3,7 @@
 export interface WorkstreamsOverview {
   schema: number;
   project: string;
-  coverage: "complete" | "partial" | "unavailable";
+  coverage: "complete" | "partial" | "incomplete" | "unavailable";
   reason: string;
   fetched_at: string;
   projector: { repo: string; commit: string; path: string };
@@ -283,7 +283,3 @@ export interface JobLogResponse {
   job: string;
   log: string;
 }
-
-// ─── View state ────────────────────────────────────────────────────────
-
-export type View = "overview" | "today" | "tasks" | "calendar" | "projects";

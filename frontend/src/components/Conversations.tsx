@@ -3,12 +3,13 @@ import {
   useWs,
   fmtTime,
   initialsOf,
-  CHECKPOINT_LINK,
+
 } from "../ws-data";
 import { BackChevronIcon, ExtGlyph } from "../icons";
 import { useRouter, Ext } from "../router";
 import { ConversationRow } from "./WorkstreamsList";
 import { saveScroll, restoreScroll } from "../uiState";
+import { useContact } from "../ws-data";
 
 /**
  * Conversations and people (cockpit-v0-design.md): each recorded
@@ -21,11 +22,17 @@ import { saveScroll, restoreScroll } from "../uiState";
 export function Conversations({ project }: { project: string }) {
   const ws = useWs();
   const { back, navigate } = useRouter();
+  const { choose } = useContact(ws);
   useEffect(() => {
-    restoreScroll("conversations");
-    return () => saveScroll("conversations");
+    restoreScroll("conversations-" + project);
+    return () => saveScroll("conversations-" + project);
   }, []);
 
+  if (ws.coverage !== "complete") return (
+    <div className="off">Conversations unconfirmed · {ws.coverage}
+      <button className="btn-s" onClick={back}>Back</button>
+    </div>
+  );
   const checkedAt = ws.snap ? fmtTime(ws.snap.fetched_at) : "";
 
   return (
@@ -51,7 +58,15 @@ export function Conversations({ project }: { project: string }) {
       ) : (
         <div className="card">
           {ws.attached.map((s) => (
-            <ConversationRow key={s.session} s={s} />
+            <ConversationRow
+              key={s.session}
+              s={s}
+              onChoose={() => {
+                choose(s.session);
+                // the choice is addressable: the workspace route carries it
+                navigate(`/workstreams/${encodeURIComponent(project)}?conversation=${encodeURIComponent(s.session)}`);
+              }}
+            />
           ))}
         </div>
       )}
@@ -110,12 +125,7 @@ export function Conversations({ project }: { project: string }) {
         These are recorded conversations, not presence. Nothing here claims an
         agent is online or working.
       </p>
-      <div className="off">
-        Engineering checkpoint:{" "}
-        <Ext href={CHECKPOINT_LINK} className="l">
-          source of record <ExtGlyph />
-        </Ext>
-      </div>
+      {ws.issueUrl && <Ext href={ws.issueUrl} className="l">Workstream record <ExtGlyph /></Ext>}
       <p className="muted" style={{ margin: "8px 0 0" }}>
         <button
           className="back"
