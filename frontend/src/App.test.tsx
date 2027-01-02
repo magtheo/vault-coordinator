@@ -115,13 +115,65 @@ describe("app entry (home route resolution)", () => {
     await screen.findByRole("heading", { name: "Workstreams" });
   });
 
+  it("keeps the dashboard in step with the URL across Back and Forward", async () => {
+    vi.stubGlobal("fetch", backend("today"));
+    at("/");
+    renderApp();
+    await screen.findByRole("heading", { name: "Dashboard" });
+
+    // Drill into a sub-view with a real hash navigation, then go Home
+    // (a different pathname).
+    window.location.hash = "#/ws/game";
+    await screen.findByRole("button", { name: /← Dashboard/ });
+    screen.getAllByRole("button", { name: "Home" })[0].click();
+    await waitFor(() => expect(window.location.pathname).toBe("/home"));
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: /← Dashboard/ })).toBeNull(),
+    );
+
+    // Chromium fires popstate only when a traversal crosses pathnames —
+    // no hashchange — so the dashboard must resync from popstate itself.
+    // Simulate that exact event pair for both legs of the walk.
+    window.history.pushState(null, "", "/#/ws/game");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await screen.findByRole("button", { name: /← Dashboard/ });
+    expect(window.location.pathname + window.location.hash).toBe("/#/ws/game");
+
+    window.history.pushState(null, "", "/home");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: /← Dashboard/ })).toBeNull(),
+    );
+    expect(screen.getByRole("heading", { name: "Dashboard" })).toBeTruthy();
+
+    // A real traversal exercises the same walk with the engine's own
+    // events (jsdom fires both; Chromium fires popstate only).
+    window.history.back();
+    await waitFor(() =>
+      expect(window.location.pathname + window.location.hash).toBe("/#/ws/game"),
+    );
+    await screen.findByRole("button", { name: /← Dashboard/ });
+    window.history.forward();
+    await waitFor(() => expect(window.location.pathname).toBe("/home"));
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: /← Dashboard/ })).toBeNull(),
+    );
+  });
+
   it("never redirects a dashboard deep link, and Home resets the sub-view", async () => {
     vi.stubGlobal("fetch", backend("workstreams"));
     localStorage.setItem("vc-home", JSON.stringify({ mode: "workstreams" }));
     at("/#/ws/game");
     renderApp();
-    await waitFor(() => expect(screen.getByRole("heading", { name: "Dashboard" })).toBeTruthy());
+    await screen.findByRole("heading", { name: "Dashboard" });
+
+    // The redirect effect can only fire once capabilities and the
+    // registry have resolved; let that happen before asserting the hash
+    // guard did its job (R2: asserting too early passes with the guard
+    // reduced to pathname-only).
+    await new Promise((resolve) => setTimeout(resolve, 300));
     expect(window.location.pathname).toBe("/");
+    expect(window.location.hash).toBe("#/ws/game");
 
     // The scoped sub-view is showing; Home must clear the hash and the
     // dashboard must hear it (back to the top view).

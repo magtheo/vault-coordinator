@@ -17,6 +17,11 @@ export function Dashboard() {
   useEffect(() => {
     document.body.classList.add("overview-theme");
     const changed = () => {
+      // History traversal between pathnames fires popstate without a
+      // hashchange (Chromium), so this runs for both events; when the
+      // hash did not actually move there is nothing to resync, and the
+      // early return keeps the scroll restore from running twice.
+      if (window.location.hash === current.current) return;
       scroll.current[current.current] = window.scrollY;
       current.current = window.location.hash;
       setAdvising(false);
@@ -24,8 +29,10 @@ export function Dashboard() {
       setHash(window.location.hash);
     };
     window.addEventListener("hashchange", changed);
+    window.addEventListener("popstate", changed);
     return () => {
       window.removeEventListener("hashchange", changed);
+      window.removeEventListener("popstate", changed);
       document.body.classList.remove("overview-theme");
     };
   }, []);
