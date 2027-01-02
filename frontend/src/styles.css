@@ -39,6 +39,14 @@ html, body {
   font-size: 16px;
   line-height: 1.5;
   overscroll-behavior: none;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* Chrome stays unselectable; document text selects and copies. */
+button, [role="button"],
+.btn-primary, .btn-secondary, .btn-sm, .btn-xs, .btn-complete,
+.tab, .tab-bar, .tab-icon {
   -webkit-user-select: none;
   user-select: none;
 }
